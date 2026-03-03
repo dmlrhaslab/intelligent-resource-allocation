@@ -80,7 +80,7 @@ def main():
     )
 
     print("Starting training...")
-    print(f"  Iterations: 150")
+    print(f"  Iterations: 300")
     print(f"  Workers: 8")
     print(f"  Device: {'GPU' if torch.cuda.is_available() else 'CPU'}")
     print("=" * 70)
@@ -98,12 +98,12 @@ def main():
         "PPO",
         param_space=config.to_dict(),
         run_config=tune.RunConfig(
-            stop={"training_iteration": 150},
+            stop={"training_iteration": 300},
             checkpoint_config=tune.CheckpointConfig(
                 checkpoint_frequency=5,
                 num_to_keep=3,
             ),
-            storage_path=str(checkpoint_dir),  # ✅ ABSOLUTE PATH
+            storage_path=str(checkpoint_dir),  
             name="ppo_hpc_scheduler",
             verbose=1,
         ),
