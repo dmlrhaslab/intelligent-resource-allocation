@@ -15,7 +15,7 @@ from ray.rllib.algorithms.ppo import PPOConfig
 # Add src to path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from src.envs.base_env import SimpleHPCEnv
+from src.envs.base_bw_env import SimpleHPCEnv
 from src.data.data_preparation import DataPreparation
 
 
