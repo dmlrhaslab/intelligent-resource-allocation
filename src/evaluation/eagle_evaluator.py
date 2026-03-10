@@ -16,7 +16,7 @@ from typing import Dict, Optional
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from src.envs.eagle_metrics_env import EagleHPCEnvWithMetrics
+from src.envs.eagle_metrics import EagleHPCEnvWithMetrics
 
 
 def evaluate_ppo_checkpoint(

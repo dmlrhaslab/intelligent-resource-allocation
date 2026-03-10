@@ -3,7 +3,7 @@ Baseline scheduling policies
 """
 
 from typing import Dict
-from ..envs.metrics_env import SimpleHPCEnvWithMetrics
+from ..envs.bw_metrics import SimpleHPCEnvWithMetrics
 
 
 def evaluate_fcfs(env: SimpleHPCEnvWithMetrics) -> Dict:

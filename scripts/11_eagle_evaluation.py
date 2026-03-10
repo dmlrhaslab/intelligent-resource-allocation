@@ -1,8 +1,18 @@
 """
-11_eagle_evaluate.py
-====================
+11_eagle_evaluation.py
+======================
 Evaluate trained PPO agent vs baselines on the Eagle test set.
-Adapts the BW evaluation script to the Eagle environment and metrics.
+
+Key fix: all methods evaluate on the SAME fixed window of jobs
+(eval_start_idx=0 by default) so comparisons are meaningful.
+Previously, random episode sampling caused each method to see
+different jobs, making results incomparable.
+
+NOTE on checkpoints:
+  Checkpoints trained with obs_dim=332 (eagle_env v1) are incompatible
+  with the current env (obs_dim=452). If a mismatch is detected, the
+  PPO evaluation is skipped and only baselines are run.
+  Retrain with 10_eagle_train.py to get a compatible checkpoint.
 """
 
 import sys
@@ -32,7 +42,7 @@ from src.evaluation.visualizations import plot_comparison, save_metrics
 PROJECT_ROOT   = Path(__file__).parent.parent
 DATA_PROCESSED = PROJECT_ROOT / "data" / "processed"
 SPLIT_INFO     = DATA_PROCESSED / "split_infoEagle.json"
-CHECKPOINT_DIR = PROJECT_ROOT / "checkpoints" / "ppo_eagle_scheduler"
+CHECKPOINT_DIR = PROJECT_ROOT / "checkpoints"   # searches all subdirs
 RESULTS_DIR    = PROJECT_ROOT / "results" / "eagle"
 
 
@@ -45,12 +55,26 @@ def load_split_info() -> dict:
 
 
 def find_best_checkpoint(checkpoint_dir: Path) -> Path:
-    """Find the checkpoint with the highest number (last saved)."""
-    ppo_dirs = sorted(checkpoint_dir.glob("PPO_*"), key=lambda p: p.stat().st_mtime)
+    """
+    Find the most recently modified PPO experiment across all subdirs.
+    Searches checkpoints/*/PPO_* — works for ppo_eagle_v3, v4, etc.
+    """
+    ppo_dirs = sorted(
+        [p for p in checkpoint_dir.glob("*/PPO_*") if p.is_dir()],
+        key=lambda p: p.stat().st_mtime,
+    )
+    # Also check direct children for backwards compat
+    ppo_dirs += sorted(
+        [p for p in checkpoint_dir.glob("PPO_*") if p.is_dir()],
+        key=lambda p: p.stat().st_mtime,
+    )
+
     if not ppo_dirs:
-        raise FileNotFoundError(f"No PPO experiment found in {checkpoint_dir}")
+        raise FileNotFoundError(f"No PPO experiment found under {checkpoint_dir}")
+
     latest_exp = ppo_dirs[-1]
     print(f"  Experiment dir: {latest_exp.name}")
+    print(f"  Full path:      {latest_exp}")
 
     checkpoints = list(latest_exp.glob("checkpoint_*"))
     if not checkpoints:
@@ -61,10 +85,7 @@ def find_best_checkpoint(checkpoint_dir: Path) -> Path:
 
 
 def load_dataset_to_ray(parquet_path: str) -> tuple:
-    """
-    Load test dataset once into Ray object store.
-    Same preprocessing as train script — must be identical.
-    """
+    """Load test dataset once into Ray object store."""
     NEEDED_COLS = [
         "submit_time", "wallclock_req", "nodes_req", "processors_req",
         "gpus_req", "mem_req", "qos", "run_time",
@@ -73,16 +94,16 @@ def load_dataset_to_ray(parquet_path: str) -> tuple:
     df = pd.read_parquet(parquet_path, columns=NEEDED_COLS)
     df = df.sort_values("submit_time").reset_index(drop=True)
 
-    qos_order = {"standby": 0, "normal": 1, "high": 2}
-    df["qos_enc"]      = df["qos"].map(qos_order).fillna(1).astype("float32")
-    n = len(df)
+    qos_order      = {"standby": 0, "normal": 1, "high": 2}
+    df["qos_enc"]  = df["qos"].map(qos_order).fillna(1).astype("float32")
+    n              = len(df)
     df["user_freq"]    = (df["user"].map(df["user"].value_counts()) / n).astype("float32")
     df["account_freq"] = (df["account"].map(df["account"].value_counts()) / n).astype("float32")
     partition_cats     = pd.Categorical(df["partition"])
     df["partition_enc"] = partition_cats.codes.astype("float32")
-    n_partitions       = float(max(partition_cats.codes.max(), 1))
+    n_partitions        = float(max(partition_cats.codes.max(), 1))
     t0 = df["submit_time"].min()
-    df["submit_sec"]   = (df["submit_time"] - t0).dt.total_seconds().astype("float32")
+    df["submit_sec"] = (df["submit_time"] - t0).dt.total_seconds().astype("float32")
     df = df.drop(columns=["user", "account", "partition", "qos", "submit_time"])
     for col in ["wallclock_req", "nodes_req", "processors_req",
                 "gpus_req", "mem_req", "run_time"]:
@@ -97,26 +118,37 @@ def load_dataset_to_ray(parquet_path: str) -> tuple:
     return data_ref, len(data_array)
 
 
-def evaluate_ppo(checkpoint_path: Path, env_config: dict, n_episodes: int = 3) -> dict:
-    """Load PPO checkpoint and run evaluation episodes."""
+def evaluate_ppo(checkpoint_path: Path, env_config: dict, n_episodes: int = 3) -> dict | None:
+    """
+    Load PPO checkpoint and run evaluation episodes.
+    Returns None if the checkpoint is incompatible with the current env.
+    All episodes use the same fixed window (eval_start_idx in env_config).
+    """
     from ray.rllib.algorithms.ppo import PPO as PPOAlgo
     from ray.tune.registry import register_env
 
     register_env("eagle-scheduler", lambda cfg: EagleHPCEnv(cfg))
 
     print(f"  Loading checkpoint: {checkpoint_path.name}")
-    algo = PPOAlgo.from_checkpoint(str(checkpoint_path))
+    try:
+        algo = PPOAlgo.from_checkpoint(str(checkpoint_path))
+    except RuntimeError as e:
+        if "size mismatch" in str(e) or "observation_space" in str(e):
+            print(f"\n  ✗ Checkpoint incompatible with current env (obs space mismatch).")
+            print(f"    Checkpoint obs_dim != current obs_dim (452).")
+            print(f"    Retrain with 10_eagle_train.py to generate a compatible checkpoint.")
+            print(f"    Skipping PPO evaluation — running baselines only.\n")
+            return None
+        raise
 
     all_metrics = []
     for ep in range(n_episodes):
-        env = EagleHPCEnvWithMetrics(env_config)
+        env    = EagleHPCEnvWithMetrics(env_config)
         obs, _ = env.reset()
-        done = False
-        steps = 0
+        done   = False
         while not done:
             action = algo.compute_single_action(obs, explore=False)
             obs, _, done, _, info = env.step(action)
-            steps += 1
         m = env.get_metrics()
         all_metrics.append(m)
         print(f"    Episode {ep+1}/{n_episodes}: "
@@ -124,7 +156,6 @@ def evaluate_ppo(checkpoint_path: Path, env_config: dict, n_episodes: int = 3) -
               f"wait={m['avg_wait_time_h']:.2f}h | "
               f"core_waste={m['avg_core_waste_pct']:.1f}%")
 
-    # Average scalar metrics
     scalar_keys = [
         "jobs_completed", "jobs_started",
         "avg_wait_time_h", "avg_turnaround_h", "avg_slowdown",
@@ -132,8 +163,8 @@ def evaluate_ppo(checkpoint_path: Path, env_config: dict, n_episodes: int = 3) -
     ]
     averaged = {k: float(np.mean([m[k] for m in all_metrics if k in m]))
                 for k in scalar_keys}
-    averaged["completed_jobs_details"]  = all_metrics[-1].get("completed_jobs_details", [])
-    averaged["utilisation_snapshots"]   = all_metrics[-1].get("utilisation_snapshots", [])
+    averaged["completed_jobs_details"] = all_metrics[-1].get("completed_jobs_details", [])
+    averaged["utilisation_snapshots"]  = all_metrics[-1].get("utilisation_snapshots", [])
     return averaged
 
 
@@ -156,28 +187,43 @@ def main():
         checkpoint = find_best_checkpoint(CHECKPOINT_DIR)
         print(f"Checkpoint:    {checkpoint}\n")
     except FileNotFoundError as e:
-        print(f"ERROR: {e}")
-        print("Run 10_eagle_train.py first.")
-        sys.exit(1)
+        print(f"WARNING: {e}")
+        print("Skipping PPO evaluation — running baselines only.\n")
+        checkpoint = None
 
     # Init Ray and load dataset once
     ray.init(ignore_reinit_error=True)
     print("Loading test dataset into Ray object store...")
     data_ref, n_test = load_dataset_to_ray(test_path)
 
+    # ── Fixed evaluation window ───────────────────────────────────────────────
+    # All methods must see the exact same jobs to produce comparable results.
+    # eval_start_idx=0 means always start from the beginning of the test set.
+    eval_start_idx = 0
+
     env_config = {
-        "data_ref":         data_ref,
-        "window_size":      32,
-        "max_jobs_episode": episode_jobs,
-        "backfill_enabled": True,
+        "data_ref":          data_ref,
+        "window_size":       32,
+        "max_jobs_episode":  episode_jobs,
+        "backfill_enabled":  True,
+        "eps_look":          0.15,
+        "eval_start_idx":    eval_start_idx,
     }
+
+    print(f"Eval window:   jobs [{eval_start_idx} → {eval_start_idx + episode_jobs}] "
+          f"(fixed — all methods see identical jobs)\n")
 
     results = {}
 
     # ── PPO ───────────────────────────────────────────────────────────────────
-    print("\n[1] PPO Agent...")
-    results["PPO (Eagle)"] = evaluate_ppo(checkpoint, env_config, n_episodes=3)
-    print(f"  ✓ {results['PPO (Eagle)']['jobs_completed']:.0f} jobs completed\n")
+    if checkpoint is not None:
+        print("\n[1] PPO Agent...")
+        ppo_result = evaluate_ppo(checkpoint, env_config, n_episodes=3)
+        if ppo_result is not None:
+            results["PPO (Eagle)"] = ppo_result
+            print(f"  ✓ {results['PPO (Eagle)']['jobs_completed']:.0f} jobs completed\n")
+    else:
+        print("[1] PPO Agent: skipped (no checkpoint)\n")
 
     # ── Baselines ─────────────────────────────────────────────────────────────
     baselines = {
@@ -188,7 +234,8 @@ def main():
         "Random":        evaluate_random,
     }
 
-    for i, (name, fn) in enumerate(baselines.items(), 2):
+    start_idx = 2 if checkpoint is not None else 1
+    for i, (name, fn) in enumerate(baselines.items(), start_idx):
         print(f"[{i}] {name}...")
         env = EagleHPCEnvWithMetrics(env_config)
         results[name] = fn(env)
@@ -214,25 +261,26 @@ def main():
               f"{m.get('avg_gpu_waste_pct',0):>7.1f} "
               f"{m.get('jobs_completed',0):>7}")
 
-    # ── Improvements vs primary baseline ──────────────────────────────────────
-    print("\n" + "=" * 70)
-    print("PPO IMPROVEMENTS vs FCFS+BestFit")
-    print("=" * 70)
-    ppo  = results.get("PPO (Eagle)", {})
-    base = results.get("FCFS+BestFit", {})
-    for metric, label in [
-        ("avg_wait_time_h",    "Wait time"),
-        ("avg_slowdown",       "Slowdown"),
-        ("avg_core_waste_pct", "Core waste"),
-        ("avg_mem_waste_pct",  "Mem waste"),
-    ]:
-        if base.get(metric, 0) > 0:
-            imp = (base[metric] - ppo.get(metric, 0)) / base[metric] * 100
-            print(f"  {label:<16}: {imp:+.1f}%  "
-                  f"({base[metric]:.2f} → {ppo.get(metric,0):.2f})")
+    # ── Improvements vs primary baseline (only if PPO ran) ────────────────────
+    if "PPO (Eagle)" in results:
+        print("\n" + "=" * 70)
+        print("PPO IMPROVEMENTS vs FCFS+BestFit")
+        print("=" * 70)
+        ppo  = results["PPO (Eagle)"]
+        base = results.get("FCFS+BestFit", {})
+        for metric, label in [
+            ("avg_wait_time_h",    "Wait time"),
+            ("avg_slowdown",       "Slowdown"),
+            ("avg_core_waste_pct", "Core waste"),
+            ("avg_mem_waste_pct",  "Mem waste"),
+        ]:
+            if base.get(metric, 0) > 0:
+                imp = (base[metric] - ppo.get(metric, 0)) / base[metric] * 100
+                print(f"  {label:<16}: {imp:+.1f}%  "
+                      f"({base[metric]:.2f} → {ppo.get(metric,0):.2f})")
 
     # ── Save ──────────────────────────────────────────────────────────────────
-    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    timestamp    = datetime.now().strftime("%Y%m%d_%H%M%S")
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
 
     metrics_path = RESULTS_DIR / f"eval_{timestamp}.json"

@@ -2,15 +2,18 @@
 12_eagle_analyse_training.py
 ============================
 Analyse training convergence from Ray Tune logs.
-Adapts the BW analysis script to the Eagle experiment structure.
 
-Reads progress.csv from the latest PPO experiment and produces:
+Reads progress.csv from the LATEST PPO experiment across all subdirs
+of checkpoints/ — works for ppo_eagle_v3, v4, etc. automatically.
+
+Produces:
   - Episode return over iterations
   - Episode length over iterations
   - Policy loss over iterations
   - Convergence assessment (improving / plateauing / unstable)
 """
 
+from datetime import datetime
 import json
 import sys
 from pathlib import Path
@@ -22,18 +25,32 @@ import matplotlib.pyplot as plt
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 # ── Paths ─────────────────────────────────────────────────────────────────────
+timestamp      = datetime.now().strftime("%Y%m%d_%H%M%S")
 PROJECT_ROOT   = Path(__file__).parent.parent
-CHECKPOINT_DIR = PROJECT_ROOT / "checkpoints" / "ppo_eagle_scheduler"
-RESULTS_DIR    = PROJECT_ROOT / "results" / "eagle" / "training_analysis"
+CHECKPOINT_DIR = PROJECT_ROOT / "checkpoints"   # searches all subdirs
+RESULTS_DIR    = PROJECT_ROOT / "results" / "eagle" / f"training_analysis_{timestamp}"
 
 
 def find_latest_experiment(checkpoint_dir: Path) -> Path:
-    ppo_dirs = sorted(checkpoint_dir.glob("PPO_*"),
-                      key=lambda p: p.stat().st_mtime)
+    """
+    Find the most recently modified PPO experiment across all subdirs.
+    Searches checkpoints/*/PPO_* and checkpoints/PPO_* for backwards compat.
+    """
+    ppo_dirs = sorted(
+        [p for p in checkpoint_dir.glob("*/PPO_*") if p.is_dir()],
+        key=lambda p: p.stat().st_mtime,
+    )
+    ppo_dirs += sorted(
+        [p for p in checkpoint_dir.glob("PPO_*") if p.is_dir()],
+        key=lambda p: p.stat().st_mtime,
+    )
+
     if not ppo_dirs:
-        raise FileNotFoundError(f"No PPO experiment found in {checkpoint_dir}")
+        raise FileNotFoundError(f"No PPO experiment found under {checkpoint_dir}")
+
     latest = ppo_dirs[-1]
     print(f"  Experiment: {latest.name}")
+    print(f"  Full path:  {latest}")
     return latest
 
 
@@ -71,6 +88,7 @@ def plot_convergence(df: pd.DataFrame, output_dir: Path):
     # ── Identify columns ──────────────────────────────────────────────────────
     reward_col = _find_col(df, [
         "env_runners/episode_return_mean",
+        "env_runners/episode_reward_mean",
         "episode_reward_mean",
         "episode_return_mean",
     ])
@@ -91,17 +109,16 @@ def plot_convergence(df: pd.DataFrame, output_dir: Path):
     ax = axes[0, 0]
     if reward_col:
         ax.plot(x, df[reward_col], linewidth=1.5, color="#2ecc71", alpha=0.8)
-        # Smoothed trend
         window = max(10, len(df) // 20)
         smooth = df[reward_col].rolling(window, min_periods=1).mean()
-        ax.plot(x, smooth, linewidth=2, color="#1a7a44", label=f"Rolling mean ({window} iters)")
+        ax.plot(x, smooth, linewidth=2, color="#1a7a44",
+                label=f"Rolling mean ({window} iters)")
         ax.set_title("Episode Return", fontweight="bold")
         ax.set_xlabel("Iteration")
         ax.set_ylabel("Return")
         ax.legend(fontsize=9)
         ax.grid(alpha=0.3)
 
-        # Stats
         early = df[reward_col].iloc[:min(10, len(df))].mean()
         late  = df[reward_col].iloc[-min(10, len(df)):].mean()
         best  = df[reward_col].max()
@@ -155,7 +172,7 @@ def plot_convergence(df: pd.DataFrame, output_dir: Path):
                 ha="center", va="center", fontsize=10)
         ax.axis("off")
 
-    # 4. Reward distribution over training — histogram of last 50 vs first 50
+    # 4. Return distribution: first 50 vs last 50 iterations
     ax = axes[1, 1]
     if reward_col and len(df) >= 20:
         n = min(50, len(df) // 4)
@@ -178,12 +195,12 @@ def plot_convergence(df: pd.DataFrame, output_dir: Path):
     plt.close()
     print(f"\n  Plot saved: {path}")
 
-    # ── Convergence assessment ─────────────────────────────────────────────────
+    # ── Convergence assessment ────────────────────────────────────────────────
     print(f"\n{'CONVERGENCE ASSESSMENT':─<50}")
     if reward_col and len(df) >= 40:
-        n = min(20, len(df) // 5)
-        early_r = df[reward_col].iloc[:n].mean()
-        late_r  = df[reward_col].iloc[-n:].mean()
+        n        = min(20, len(df) // 5)
+        early_r  = df[reward_col].iloc[:n].mean()
+        late_r   = df[reward_col].iloc[-n:].mean()
         late_std = df[reward_col].iloc[-n:].std()
         early_std = df[reward_col].iloc[:n].std()
 
@@ -191,17 +208,16 @@ def plot_convergence(df: pd.DataFrame, output_dir: Path):
         print(f"  Stability:  {'STABILISING (variance ↓)' if late_std < early_std else 'UNSTABLE (variance ↑)'}")
 
         last_n = min(30, len(df))
-        slope = np.polyfit(range(last_n), df[reward_col].iloc[-last_n:], 1)[0]
+        slope  = np.polyfit(range(last_n), df[reward_col].iloc[-last_n:], 1)[0]
         print(f"  Plateau:    {'YES — consider stopping' if abs(slope) < 1.0 else 'NO — still progressing'}")
         print(f"  Slope (last {last_n} iters): {slope:+.2f} per iteration")
 
     # ── vf_clip_param warning ─────────────────────────────────────────────────
     if reward_col:
         max_r = df[reward_col].max()
-        if max_r > 100:
-            print(f"\n  ⚠ WARNING: max return={max_r:.0f} >> vf_clip_param=10")
-            print(f"    Set vf_clip_param ≈ {max_r * 0.3:.0f} in next training run")
-            print(f"    Current value suppresses value function learning")
+        if max_r > 150:
+            print(f"\n  ⚠ WARNING: max return={max_r:.0f} > vf_clip_param=200")
+            print(f"    Consider raising vf_clip_param to {int(max_r * 1.5)} in next run")
 
 
 def main():
@@ -214,7 +230,6 @@ def main():
 
     print(f"\n  Iterations loaded: {len(df)}")
 
-    # Show available metric columns
     metric_cols = [c for c in df.columns
                    if any(k in c.lower() for k in
                           ["reward", "return", "loss", "len", "lr", "entropy"])]
@@ -224,7 +239,7 @@ def main():
 
     plot_convergence(df, RESULTS_DIR)
 
-    csv_path = RESULTS_DIR / "training_metrics.csv"
+    csv_path = RESULTS_DIR / f"training_metrics_{timestamp}.csv"
     df.to_csv(csv_path, index=False)
     print(f"\n  Full metrics CSV: {csv_path}")
 
