@@ -4,18 +4,19 @@
 PPO training script for the Eagle HPC scheduler.
 
 Uses RLlib with event-driven EagleHPCEnv.
-Episodes are defined by a fixed number of jobs (default: 20000),
+Episodes are defined by a fixed number of jobs (default: 2000),
 sampled randomly from the training set to ensure diverse coverage
 of the 2018-2022 workload patterns.
-
-Random episode sampling avoids the temporal-gap problem seen with BW
-(where fixed time windows could yield near-empty episodes).
 """
 
+import os
 import sys
 import json
 import argparse
 from pathlib import Path
+
+#os.environ.setdefault("OMP_NUM_THREADS", "2")
+#os.environ.setdefault("MKL_NUM_THREADS", "2")
 
 import torch
 import ray
@@ -43,28 +44,37 @@ def load_split_info() -> dict:
 
 def main():
     parser = argparse.ArgumentParser(description="Train PPO scheduler on Eagle workload")
-    parser.add_argument("--iterations",   type=int,   default=300,
-                        help="Training iterations (default: 300)")
+    parser.add_argument("--iterations",   type=int,   default=500,
+                        help="Training iterations (default: 500)")
     parser.add_argument("--workers",      type=int,   default=4,
                         help="Parallel env runners (default: 4)")
-    parser.add_argument("--episode-jobs", type=int,   default=20000,
-                        help="Jobs per episode (default: 20000)")
+    parser.add_argument("--envs-per-worker", type=int, default=1,
+                        help="Envs per runner (default: 1, CPU-only)")
+    parser.add_argument("--episode-jobs", type=int,   default=2000,
+                        help="Jobs per episode (default: 2000)")
     parser.add_argument("--window-size",  type=int,   default=32,
                         help="Queue observation window (default: 32)")
-    # Reward weights — ablation-ready
-    parser.add_argument("--alpha",    type=float, default=0.4,
-                        help="Wait-time penalty weight (default: 0.4)")
-    parser.add_argument("--beta",     type=float, default=0.2,
-                        help="Core waste penalty weight (default: 0.2)")
-    parser.add_argument("--gamma",    type=float, default=0.2,
-                        help="Memory waste penalty weight (default: 0.2)")
-    parser.add_argument("--delta",    type=float, default=0.1,
-                        help="GPU waste penalty weight (default: 0.1)")
-    parser.add_argument("--eps",      type=float, default=0.1,
-                        help="Throughput bonus weight (default: 0.1)")
-    parser.add_argument("--eps-look", type=float, default=0.15,
-                        help="Lookahead bonus weight (default: 0.15)")
+    parser.add_argument("--sample-timeout", type=float, default=600.0,
+                        help="Seconds to wait for samples from workers (default: 600)")
+    parser.add_argument("--ray-address", type=str, default=None,
+                        help="Endereço do cluster Ray (ex: ray://10.0.0.1:10001). "
+                             "Se omitido, inicia Ray local.")
+    # Reward weights
+    parser.add_argument("--alpha",    type=float, default=0.4)
+    parser.add_argument("--beta",     type=float, default=0.2)
+    parser.add_argument("--gamma",    type=float, default=0.2)
+    parser.add_argument("--delta",    type=float, default=0.1)
+    parser.add_argument("--eps",      type=float, default=0.1)
+    parser.add_argument("--eps-look", type=float, default=0.15)
     args = parser.parse_args()
+
+    n_runners       = args.workers
+    envs_per_runner = args.envs_per_worker
+    episode_steps   = args.episode_jobs
+
+    train_batch      = n_runners * episode_steps * 2   # ~16000 steps
+    minibatch        = max(500, train_batch // 8)      # ~2000 steps
+    rollout_fragment = episode_steps                   # 1 episode per rollout
 
     print("\n" + "=" * 70)
     print("EAGLE PPO TRAINING")
@@ -74,24 +84,32 @@ def main():
     episode_jobs = args.episode_jobs or info.get("episode_jobs", 5000)
     train_path   = info["train_parquet"]
 
-    print(f"\n  Train dataset:  {train_path}")
-    print(f"  Train jobs:     {info['n_train']:,}")
-    print(f"  Period:         {info['train_start']} → {info['train_end']}")
-    print(f"\n  Episode jobs:   {episode_jobs:,}")
-    print(f"  Window size:    {args.window_size}")
-    print(f"  Iterations:     {args.iterations}")
-    print(f"  Workers:        {args.workers}")
-    print(f"  Device:         {'GPU' if torch.cuda.is_available() else 'CPU'}")
-    print(f"\n  Reward weights: α={args.alpha} β={args.beta} "
-          f"y={args.gamma} δ={args.delta} ε={args.eps} ε_look={args.eps_look}")
+    print(f"\n  Train dataset:    {train_path}")
+    print(f"  Train jobs:       {info['n_train']:,}")
+    print(f"  Period:           {info['train_start']} → {info['train_end']}")
+    print(f"\n  Episode jobs:     {episode_jobs:,}")
+    print(f"  Window size:      {args.window_size}")
+    print(f"  Iterations:       {args.iterations}")
+    print(f"  Workers:          {n_runners}  x  {envs_per_runner} envs = "
+          f"{n_runners * envs_per_runner} total envs")
+    print(f"  Train batch:      {train_batch:,} steps")
+    print(f"  Minibatch:        {minibatch:,} steps")
+    print(f"  Rollout fragment: {rollout_fragment:,} steps")
+    print(f"  Sample timeout:   {args.sample_timeout:.0f}s")
+    print(f"  Device:           {'GPU' if torch.cuda.is_available() else 'CPU'}")
+    print(f"\n  Reward weights:   α={args.alpha} β={args.beta} "
+          f"γ={args.gamma} δ={args.delta} ε={args.eps} ε_look={args.eps_look}")
     print("=" * 70 + "\n")
 
     # ── Ray init ──────────────────────────────────────────────────────────────
-    ray.init(ignore_reinit_error=True)
+    if args.ray_address:
+        ray.init(address=args.ray_address, ignore_reinit_error=True)
+    else:
+        ray.init(ignore_reinit_error=True)
 
-    # Load dataset ONCE in the driver process and store in Ray object store.
-    # All workers receive a reference — Ray serves the data via shared memory
-    # so there is only ONE copy in RAM regardless of worker count.
+    print(f"Ray cluster resources: {ray.cluster_resources()}\n")
+
+    # Load dataset ONCE in driver; workers receive a zero-copy reference.
     print("Loading dataset into Ray object store (once)...")
     import pandas as pd
     import numpy as np
@@ -144,13 +162,6 @@ def main():
     register_env("eagle-scheduler", lambda cfg: EagleHPCEnv(cfg))
 
     # ── PPO config ────────────────────────────────────────────────────────────
-    # Observation dim:
-    #   window_size(32) × JOB_FEATS(10)  = 320  pending queue window
-    #   RUN_WINDOW(16)  × RUN_FEATS(7)   = 112  running jobs window
-    #   QUEUE_AGG_FEATS                  =   8  aggregate queue stats
-    #   N_POOLS×2 + 1 + 3               =  12  cluster state
-    #                             Total  = 452
-    # Action dim = 5 (defer, standard, large, huge, gpu)
     config = (
         PPOConfig()
         .api_stack(
@@ -162,20 +173,24 @@ def main():
             env_config=env_config,
         )
         .env_runners(
-            num_env_runners=args.workers,
-            num_envs_per_env_runner=1,
+            num_env_runners=n_runners,
+            num_envs_per_env_runner=envs_per_runner,
+            sample_timeout_s=args.sample_timeout,
+            rollout_fragment_length=rollout_fragment,
         )
         .framework("torch")
         .training(
-            lr=3e-4,
+            lr=1e-4,
             gamma=0.99,
-            train_batch_size_per_learner=8_000,
-            minibatch_size=512,
-            num_epochs=20,
-            entropy_coeff=0.02,
+            train_batch_size_per_learner=train_batch,
+            minibatch_size=minibatch,
+            num_epochs=10,
+            entropy_coeff=0.05,
             clip_param=0.2,
-            # vf_clip_param must be >> max observed episode return.
-            vf_clip_param=200.0,
+            vf_clip_param=50.0,
+            use_kl_loss=False,
+            kl_coeff=0.0,
+            kl_target=0.01,
             model={
                 "fcnet_hiddens": [256, 256],
                 "fcnet_activation": "tanh",
@@ -187,7 +202,8 @@ def main():
         )
         .debugging(log_level="WARN")
         .reporting(
-            min_sample_timesteps_per_iteration=2_000,
+            # Must be >= train_batch to avoid empty iterations.
+            min_sample_timesteps_per_iteration=train_batch,
         )
     )
 
@@ -206,7 +222,7 @@ def main():
                 num_to_keep=5,
             ),
             storage_path=str(CHECKPOINT_DIR),
-            name="ppo_eagle_v4",
+            name="ppo_eagle_v9",
             verbose=1,
         ),
     )

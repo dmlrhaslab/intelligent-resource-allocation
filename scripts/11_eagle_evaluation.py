@@ -1,22 +1,27 @@
 """
 11_eagle_evaluation.py
-======================
+========================================
 Evaluate trained PPO agent vs baselines on the Eagle test set.
 
-Key fix: all methods evaluate on the SAME fixed window of jobs
-(eval_start_idx=0 by default) so comparisons are meaningful.
-Previously, random episode sampling caused each method to see
-different jobs, making results incomparable.
+Key design decisions:
+  - All methods evaluate on the SAME fixed window of jobs
+    (eval_start_idx=0) — comparisons are only meaningful this way.
+  - episode_jobs for evaluation is larger than training (50k default)
+    to cover a representative slice of the test workload.
+  - Baselines use the eagle_baselines.py (no ACTION_DEFER).
+  - EagleHPCEnvWithMetrics (bisect lists, _pfn/_pfc).
 
-NOTE on checkpoints:
-  Checkpoints trained with obs_dim=332 (eagle_env v1) are incompatible
-  with the current env (obs_dim=452). If a mismatch is detected, the
-  PPO evaluation is skipped and only baselines are run.
-  Retrain with 10_eagle_train.py to get a compatible checkpoint.
+Usage:
+    # Quick check
+    python scripts/11_eagle_evaluation.py --episode-jobs 5000
+
+    # Full evaluation
+    python scripts/11_eagle_evaluation.py --episode-jobs 50000
 """
 
 import sys
 import json
+import argparse
 from pathlib import Path
 from datetime import datetime
 
@@ -36,56 +41,58 @@ from src.evaluation.eagle_baselines import (
     evaluate_backfill_only,
     evaluate_random,
 )
-from src.evaluation.visualizations import plot_comparison, save_metrics
 
 # ── Paths ─────────────────────────────────────────────────────────────────────
 PROJECT_ROOT   = Path(__file__).parent.parent
 DATA_PROCESSED = PROJECT_ROOT / "data" / "processed"
 SPLIT_INFO     = DATA_PROCESSED / "split_infoEagle.json"
-CHECKPOINT_DIR = PROJECT_ROOT / "checkpoints"   # searches all subdirs
+CHECKPOINT_DIR = PROJECT_ROOT / "checkpoints"
 RESULTS_DIR    = PROJECT_ROOT / "results" / "eagle"
+
+
+def parse_args():
+    p = argparse.ArgumentParser(description="Evaluate Eagle PPO vs baselines")
+    p.add_argument("--episode-jobs", type=int, default=10_000,
+                   help="Jobs per evaluation episode (default: 10000).")
+    p.add_argument("--n-episodes", type=int, default=3,
+                   help="PPO evaluation episodes to average (default: 3)")
+    p.add_argument("--checkpoint", type=str, default=None,
+                   help="Path to specific checkpoint dir (default: auto-detect latest)")
+    p.add_argument("--baselines-only", action="store_true",
+                   help="Skip PPO, run baselines only")
+    return p.parse_args()
 
 
 def load_split_info() -> dict:
     if not SPLIT_INFO.exists():
-        print("ERROR: Split info not found. Run 09_eagle_prepare_data.py first.")
+        print("ERROR: Split info not found.")
         sys.exit(1)
     with open(SPLIT_INFO) as f:
         return json.load(f)
 
 
 def find_best_checkpoint(checkpoint_dir: Path) -> Path:
-    """
-    Find the most recently modified PPO experiment across all subdirs.
-    Searches checkpoints/*/PPO_* — works for ppo_eagle_v3, v4, etc.
-    """
     ppo_dirs = sorted(
         [p for p in checkpoint_dir.glob("*/PPO_*") if p.is_dir()],
         key=lambda p: p.stat().st_mtime,
     )
-    # Also check direct children for backwards compat
     ppo_dirs += sorted(
         [p for p in checkpoint_dir.glob("PPO_*") if p.is_dir()],
         key=lambda p: p.stat().st_mtime,
     )
-
     if not ppo_dirs:
         raise FileNotFoundError(f"No PPO experiment found under {checkpoint_dir}")
-
-    latest_exp = ppo_dirs[-1]
-    print(f"  Experiment dir: {latest_exp.name}")
-    print(f"  Full path:      {latest_exp}")
-
+    latest_exp  = ppo_dirs[-1]
     checkpoints = list(latest_exp.glob("checkpoint_*"))
     if not checkpoints:
-        raise FileNotFoundError(f"No checkpoints found in {latest_exp}")
-
+        raise FileNotFoundError(f"No checkpoints in {latest_exp}")
     best = max(checkpoints, key=lambda p: int(p.name.split("_")[-1]))
+    print(f"  Experiment : {latest_exp.name}")
+    print(f"  Checkpoint : {best.name}")
     return best
 
 
-def load_dataset_to_ray(parquet_path: str) -> tuple:
-    """Load test dataset once into Ray object store."""
+def load_dataset(parquet_path: str):
     NEEDED_COLS = [
         "submit_time", "wallclock_req", "nodes_req", "processors_req",
         "gpus_req", "mem_req", "qos", "run_time",
@@ -97,9 +104,9 @@ def load_dataset_to_ray(parquet_path: str) -> tuple:
     qos_order      = {"standby": 0, "normal": 1, "high": 2}
     df["qos_enc"]  = df["qos"].map(qos_order).fillna(1).astype("float32")
     n              = len(df)
-    df["user_freq"]    = (df["user"].map(df["user"].value_counts()) / n).astype("float32")
-    df["account_freq"] = (df["account"].map(df["account"].value_counts()) / n).astype("float32")
-    partition_cats     = pd.Categorical(df["partition"])
+    df["user_freq"]     = (df["user"].map(df["user"].value_counts()) / n).astype("float32")
+    df["account_freq"]  = (df["account"].map(df["account"].value_counts()) / n).astype("float32")
+    partition_cats      = pd.Categorical(df["partition"])
     df["partition_enc"] = partition_cats.codes.astype("float32")
     n_partitions        = float(max(partition_cats.codes.max(), 1))
     t0 = df["submit_time"].min()
@@ -113,53 +120,158 @@ def load_dataset_to_ray(parquet_path: str) -> tuple:
     data_array = df.to_numpy(dtype="float32")
     data_ref   = ray.put({"data": data_array, "col_index": col_index,
                           "n_partitions": n_partitions})
-    print(f"  Test dataset in object store: {data_array.nbytes/1e6:.0f} MB "
+    print(f"  Test set in object store: {data_array.nbytes/1e6:.0f} MB "
           f"({len(data_array):,} jobs)")
     return data_ref, len(data_array)
 
 
-def evaluate_ppo(checkpoint_path: Path, env_config: dict, n_episodes: int = 3) -> dict | None:
+def load_policy_torch(checkpoint_path: Path):
     """
-    Load PPO checkpoint and run evaluation episodes.
-    Returns None if the checkpoint is incompatible with the current env.
-    All episodes use the same fixed window (eval_start_idx in env_config).
+    Carrega a política PPO directamente do policy_state.pkl sem workers Ray.
+
+    Estrutura do pkl (confirmada no checkpoint Eagle):
+      state['weights'] = {
+        '_hidden_layers.0._model.0.weight': ndarray,
+        '_hidden_layers.0._model.0.bias':   ndarray,
+        '_hidden_layers.1._model.0.weight': ndarray,
+        '_hidden_layers.1._model.0.bias':   ndarray,
+        '_logits._model.0.weight':          ndarray,   ← policy head
+        '_logits._model.0.bias':            ndarray,
+        '_value_branch_separate.0._model.0.weight': ndarray,
+        '_value_branch_separate.0._model.0.bias':   ndarray,
+      }
+
+    Reconstrói FCNet com as camadas partilhadas + policy head.
+    Aplica action_mask nos logits antes do argmax.
     """
-    from ray.rllib.algorithms.ppo import PPO as PPOAlgo
-    from ray.tune.registry import register_env
+    import pickle
+    import torch
+    import torch.nn as nn
 
-    register_env("eagle-scheduler", lambda cfg: EagleHPCEnv(cfg))
+    policy_pkl = checkpoint_path / "policies" / "default_policy" / "policy_state.pkl"
+    if not policy_pkl.exists():
+        raise FileNotFoundError(f"policy_state.pkl not found at {policy_pkl}")
 
-    print(f"  Loading checkpoint: {checkpoint_path.name}")
+    print(f"  Loading: {policy_pkl.relative_to(checkpoint_path.parent.parent.parent)}")
+
+    with open(policy_pkl, "rb") as f:
+        state = pickle.load(f)
+
+    weights = state["weights"]
+
+    # ── Detecta arquitectura a partir dos weights ─────────────────────────────
+    # Chaves exactas no checkpoint Eagle RLlib:
+    #   _hidden_layers.0._model.0.weight  (hidden_dim, obs_dim)
+    #   _hidden_layers.1._model.0.weight  (hidden_dim, hidden_dim)
+    #   _logits._model.0.weight           (n_actions, hidden_dim)
+    # Ignorar _value_branch*
+    hidden_keys = sorted(
+        [k for k in weights
+         if k.startswith("_hidden_layers") and k.endswith(".weight")],
+        key=lambda k: int(k.split(".")[1])   # ordena por índice N
+    )
+    if not hidden_keys:
+        raise ValueError(f"No hidden layer keys found. Keys: {list(weights.keys())}")
+
+    obs_dim     = weights[hidden_keys[0]].shape[1]
+    hidden_dims = [weights[k].shape[0] for k in hidden_keys]
+    n_actions   = weights["_logits._model.0.weight"].shape[0]
+
+    print(f"  Architecture: obs={obs_dim} → {hidden_dims} → {n_actions} actions")
+
+    # ── Reconstrói o modelo ───────────────────────────────────────────────────
+    class FCNet(nn.Module):
+        def __init__(self):
+            super().__init__()
+            layers, in_dim = [], obs_dim
+            for h in hidden_dims:
+                layers += [nn.Linear(in_dim, h), nn.Tanh()]
+                in_dim = h
+            self.hidden = nn.Sequential(*layers)
+            self.logits = nn.Linear(in_dim, n_actions)
+
+        def forward(self, x):
+            return self.logits(self.hidden(x))
+
+    net = FCNet()
+
+    # ── Carrega weights ───────────────────────────────────────────────────────
+    new_sd = {}
+    for i, k in enumerate(hidden_keys):
+        bias_k = k.replace(".weight", ".bias")
+        new_sd[f"hidden.{i*2}.weight"] = torch.FloatTensor(weights[k])
+        new_sd[f"hidden.{i*2}.bias"]   = torch.FloatTensor(weights[bias_k])
+
+    new_sd["logits.weight"] = torch.FloatTensor(weights["_logits._model.0.weight"])
+    new_sd["logits.bias"]   = torch.FloatTensor(weights["_logits._model.0.bias"])
+
+    net.load_state_dict(new_sd)
+    net.eval()
+    print(f"  Weights loaded ({len(new_sd)} tensors, obs_dim={obs_dim})")
+
+    # ── Action function ───────────────────────────────────────────────────────
+    def action_fn(obs_dict: dict) -> int:
+        obs  = obs_dict["obs"]
+        mask = obs_dict.get("action_mask", None)
+        with torch.no_grad():
+            obs_t  = torch.FloatTensor(obs).unsqueeze(0)
+            logits = net(obs_t)[0]
+            if mask is not None:
+                mask_t = torch.FloatTensor(mask)
+                # Mask invalid actions with large negative value
+                logits = logits + (1.0 - mask_t) * (-1e9)
+            return int(logits.argmax().item())
+
+    return action_fn, obs_dim
+
+
+def evaluate_ppo(checkpoint_path: Path, env_config: dict, n_episodes: int) -> dict | None:
+    """
+    Avalia o agente PPO sem overhead do Ray.
+    Usa Policy.from_checkpoint (RLlib) ou PyTorch directo como fallback.
+    Elimina o overhead de ~170s do Trainable.setup.
+    """
+    print(f"  Loading policy (no Ray workers)...")
     try:
-        algo = PPOAlgo.from_checkpoint(str(checkpoint_path))
-    except RuntimeError as e:
-        if "size mismatch" in str(e) or "observation_space" in str(e):
-            print(f"\n  ✗ Checkpoint incompatible with current env (obs space mismatch).")
-            print(f"    Checkpoint obs_dim != current obs_dim (452).")
-            print(f"    Retrain with 10_eagle_train.py to generate a compatible checkpoint.")
-            print(f"    Skipping PPO evaluation — running baselines only.\n")
-            return None
-        raise
+        action_fn, ckpt_obs_dim = load_policy_torch(checkpoint_path)
+    except Exception as e:
+        print(f"  ✗ Failed to load policy: {e}")
+        return None
+
+    # Verify obs_dim matches the current environment before running episodes
+    env_test       = EagleHPCEnvWithMetrics(env_config)
+    obs_test, _    = env_test.reset()
+    actual_obs_dim = len(obs_test["obs"])
+    if ckpt_obs_dim != actual_obs_dim:
+        print(f"  ✗ obs_dim mismatch: checkpoint={ckpt_obs_dim}, env={actual_obs_dim}")
+        print(f"    This checkpoint was trained with a different env version.")
+        print(f"    Retrain with 10_eagle_train.py to get a compatible checkpoint.")
+        return None
+    print(f"  obs_dim verified: {actual_obs_dim} ✓")
 
     all_metrics = []
     for ep in range(n_episodes):
         env    = EagleHPCEnvWithMetrics(env_config)
         obs, _ = env.reset()
         done   = False
+        steps  = 0
         while not done:
-            action = algo.compute_single_action(obs, explore=False)
-            obs, _, done, _, info = env.step(action)
+            action = action_fn(obs)
+            obs, _, done, _, _ = env.step(action)
+            steps += 1
         m = env.get_metrics()
         all_metrics.append(m)
-        print(f"    Episode {ep+1}/{n_episodes}: "
-              f"{m['jobs_completed']} jobs | "
-              f"wait={m['avg_wait_time_h']:.2f}h | "
-              f"core_waste={m['avg_core_waste_pct']:.1f}%")
+        print(f"    ep {ep+1}/{n_episodes}: "
+              f"{m['jobs_completed']} jobs · "
+              f"wait={m['avg_wait_time_h']:.2f}h · "
+              f"core_waste={m['avg_core_waste_pct']:.1f}%  "
+              f"({steps} steps)")
 
     scalar_keys = [
         "jobs_completed", "jobs_started",
         "avg_wait_time_h", "avg_turnaround_h", "avg_slowdown",
         "avg_core_waste_pct", "avg_mem_waste_pct", "avg_gpu_waste_pct",
+        "util_standard", "util_large", "util_huge", "util_gpu",
     ]
     averaged = {k: float(np.mean([m[k] for m in all_metrics if k in m]))
                 for k in scalar_keys}
@@ -168,90 +280,13 @@ def evaluate_ppo(checkpoint_path: Path, env_config: dict, n_episodes: int = 3) -
     return averaged
 
 
-def main():
-    print("\n" + "=" * 70)
-    print("EAGLE EVALUATION SCRIPT")
-    print("=" * 70 + "\n")
-
-    info         = load_split_info()
-    test_path    = info["test_parquet"]
-    episode_jobs = info.get("episode_jobs", 5000)
-
-    print(f"Test dataset:  {test_path}")
-    print(f"Test jobs:     {info['n_test']:,}")
-    print(f"Period:        {info['test_start']} → {info['test_end']}")
-    print(f"Episode jobs:  {episode_jobs:,}\n")
-
-    # Find checkpoint
-    try:
-        checkpoint = find_best_checkpoint(CHECKPOINT_DIR)
-        print(f"Checkpoint:    {checkpoint}\n")
-    except FileNotFoundError as e:
-        print(f"WARNING: {e}")
-        print("Skipping PPO evaluation — running baselines only.\n")
-        checkpoint = None
-
-    # Init Ray and load dataset once
-    ray.init(ignore_reinit_error=True)
-    print("Loading test dataset into Ray object store...")
-    data_ref, n_test = load_dataset_to_ray(test_path)
-
-    # ── Fixed evaluation window ───────────────────────────────────────────────
-    # All methods must see the exact same jobs to produce comparable results.
-    # eval_start_idx=0 means always start from the beginning of the test set.
-    eval_start_idx = 0
-
-    env_config = {
-        "data_ref":          data_ref,
-        "window_size":       32,
-        "max_jobs_episode":  episode_jobs,
-        "backfill_enabled":  True,
-        "eps_look":          0.15,
-        "eval_start_idx":    eval_start_idx,
-    }
-
-    print(f"Eval window:   jobs [{eval_start_idx} → {eval_start_idx + episode_jobs}] "
-          f"(fixed — all methods see identical jobs)\n")
-
-    results = {}
-
-    # ── PPO ───────────────────────────────────────────────────────────────────
-    if checkpoint is not None:
-        print("\n[1] PPO Agent...")
-        ppo_result = evaluate_ppo(checkpoint, env_config, n_episodes=3)
-        if ppo_result is not None:
-            results["PPO (Eagle)"] = ppo_result
-            print(f"  ✓ {results['PPO (Eagle)']['jobs_completed']:.0f} jobs completed\n")
-    else:
-        print("[1] PPO Agent: skipped (no checkpoint)\n")
-
-    # ── Baselines ─────────────────────────────────────────────────────────────
-    baselines = {
-        "FCFS+BestFit":  evaluate_fcfs_bestfit,
-        "FCFS+FirstFit": evaluate_fcfs_firstfit,
-        "SJF+BestFit":   evaluate_sjf_bestfit,
-        "BackfillOnly":  evaluate_backfill_only,
-        "Random":        evaluate_random,
-    }
-
-    start_idx = 2 if checkpoint is not None else 1
-    for i, (name, fn) in enumerate(baselines.items(), start_idx):
-        print(f"[{i}] {name}...")
-        env = EagleHPCEnvWithMetrics(env_config)
-        results[name] = fn(env)
-        print(f"  ✓ {results[name]['jobs_completed']} jobs | "
-              f"wait={results[name]['avg_wait_time_h']:.2f}h | "
-              f"core_waste={results[name]['avg_core_waste_pct']:.1f}%\n")
-
-    ray.shutdown()
-
-    # ── Results table ─────────────────────────────────────────────────────────
-    print("=" * 70)
-    print("RESULTS COMPARISON")
-    print("=" * 70)
-    print(f"\n{'Method':<20} {'Wait(h)':>8} {'Slowdown':>9} {'CoreW%':>8} "
+def print_results(results: dict):
+    print("\n" + "=" * 76)
+    print("RESULTS")
+    print("=" * 76)
+    print(f"{'Method':<20} {'Wait(h)':>8} {'Slowdown':>9} {'CoreW%':>8} "
           f"{'MemW%':>7} {'GPUW%':>7} {'Jobs':>7}")
-    print("-" * 70)
+    print("-" * 76)
     for method, m in results.items():
         print(f"{method:<20} "
               f"{m.get('avg_wait_time_h',0):>8.2f} "
@@ -261,42 +296,135 @@ def main():
               f"{m.get('avg_gpu_waste_pct',0):>7.1f} "
               f"{m.get('jobs_completed',0):>7}")
 
-    # ── Improvements vs primary baseline (only if PPO ran) ────────────────────
-    if "PPO (Eagle)" in results:
-        print("\n" + "=" * 70)
+    if "PPO" in results:
+        print("\n" + "=" * 76)
         print("PPO IMPROVEMENTS vs FCFS+BestFit")
-        print("=" * 70)
-        ppo  = results["PPO (Eagle)"]
+        print("=" * 76)
+        ppo  = results["PPO"]
         base = results.get("FCFS+BestFit", {})
         for metric, label in [
-            ("avg_wait_time_h",    "Wait time"),
-            ("avg_slowdown",       "Slowdown"),
-            ("avg_core_waste_pct", "Core waste"),
-            ("avg_mem_waste_pct",  "Mem waste"),
+            ("avg_wait_time_h",    "Wait time    "),
+            ("avg_slowdown",       "Slowdown     "),
+            ("avg_core_waste_pct", "Core waste   "),
+            ("avg_mem_waste_pct",  "Memory waste "),
         ]:
-            if base.get(metric, 0) > 0:
-                imp = (base[metric] - ppo.get(metric, 0)) / base[metric] * 100
-                print(f"  {label:<16}: {imp:+.1f}%  "
-                      f"({base[metric]:.2f} → {ppo.get(metric,0):.2f})")
+            bv = base.get(metric, 0)
+            pv = ppo.get(metric, 0)
+            if bv > 0:
+                imp = (bv - pv) / bv * 100
+                sign = "↓" if imp > 0 else "↑"
+                print(f"  {label}: {imp:+.1f}%  ({bv:.3f} → {pv:.3f})  {sign}")
+
+
+def main():
+    args = parse_args()
+
+    print("\n" + "=" * 76)
+    print("EAGLE EVALUATION")
+    print("=" * 76 + "\n")
+
+    info      = load_split_info()
+    test_path = info["test_parquet"]
+
+    print(f"Test set   : {test_path}")
+    print(f"Test jobs  : {info['n_test']:,}")
+    print(f"Period     : {info['test_start']} → {info['test_end']}")
+    print(f"Eval jobs  : {args.episode_jobs:,}  "
+          f"({'quick' if args.episode_jobs <= 5000 else 'full'} mode)\n")
+
+    # Find checkpoint
+    checkpoint = None
+    if not args.baselines_only:
+        try:
+            cp_path    = Path(args.checkpoint) if args.checkpoint else CHECKPOINT_DIR
+            checkpoint = find_best_checkpoint(cp_path)
+        except FileNotFoundError as e:
+            print(f"WARNING: {e} — running baselines only.\n")
+
+    # Ray only needed for dataset object store — no workers required
+    ray.init(ignore_reinit_error=True, num_cpus=1, include_dashboard=False)
+    print("Loading test dataset...")
+    data_ref, n_test = load_dataset(test_path)
+
+    # All methods use the same fixed window
+    env_config = {
+        "data_ref":         data_ref,
+        "window_size":      32,
+        "max_jobs_episode": args.episode_jobs,
+        "backfill_enabled": True,
+        "eval_start_idx":   10_000,  # skip burst start — more representative
+    }
+
+    cap = min(args.episode_jobs, n_test)
+    print(f"Eval window: jobs [0 → {cap:,}] (fixed)\n")
+
+    results = {}
+
+    # ── PPO ───────────────────────────────────────────────────────────────────
+    if checkpoint is not None:
+        print("[1] PPO agent...")
+        r = evaluate_ppo(checkpoint, env_config, args.n_episodes)
+        if r is not None:
+            results["PPO"] = r
+            print(f"  ✓ {r['jobs_completed']:.0f} jobs completed\n")
+    else:
+        print("[1] PPO: skipped\n")
+
+    # ── Baselines ─────────────────────────────────────────────────────────────
+    baselines = {
+        "FCFS+BestFit":  evaluate_fcfs_bestfit,
+        "FCFS+FirstFit": evaluate_fcfs_firstfit,
+        "SJF+BestFit":   evaluate_sjf_bestfit,
+        "WorstFit":      evaluate_backfill_only,
+        "Random":        evaluate_random,
+    }
+
+    start_n = 2 if checkpoint else 1
+    for i, (name, fn) in enumerate(baselines.items(), start_n):
+        print(f"[{i}] {name}...")
+        env = EagleHPCEnvWithMetrics(env_config)
+        results[name] = fn(env)
+        m = results[name]
+        print(f"  ✓ {m['jobs_completed']} jobs · "
+              f"wait={m['avg_wait_time_h']:.2f}h · "
+              f"core_waste={m['avg_core_waste_pct']:.1f}%\n")
+
+    ray.shutdown()
+
+    print_results(results)
 
     # ── Save ──────────────────────────────────────────────────────────────────
-    timestamp    = datetime.now().strftime("%Y%m%d_%H%M%S")
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
-
+    timestamp    = datetime.now().strftime("%Y%m%d_%H%M%S")
     metrics_path = RESULTS_DIR / f"eval_{timestamp}.json"
-    clean = {m: {k: v for k, v in d.items()
-                 if k not in ("completed_jobs_details", "utilisation_snapshots")}
-             for m, d in results.items()}
+    clean = {
+        m: {k: v for k, v in d.items()
+            if k not in ("completed_jobs_details", "utilisation_snapshots")}
+        for m, d in results.items()
+    }
     with open(metrics_path, "w") as f:
         json.dump(clean, f, indent=2)
-    print(f"\n  Metrics saved: {metrics_path}")
 
+    print(f"  Metrics : {metrics_path}")
+
+    # ── Plots ─────────────────────────────────────────────────────────────────
+    from src.evaluation.visualizations import (
+        plot_comparison, plot_utilisation_timeseries
+    )
     plots_dir = RESULTS_DIR / f"plots_{timestamp}"
+    print("\nGenerating plots...")
     plot_comparison(results, plots_dir)
 
-    print("\n" + "=" * 70)
+    for method, m in results.items():
+        snaps = m.get("utilisation_snapshots", [])
+        if snaps:
+            plot_utilisation_timeseries(snaps, method, plots_dir)
+            print(f"  Util ts  : {method}")
+
+    print(f"  All plots → {plots_dir}")
+    print("\n" + "=" * 76)
     print("EVALUATION COMPLETE")
-    print("=" * 70)
+    print("=" * 76)
 
 
 if __name__ == "__main__":

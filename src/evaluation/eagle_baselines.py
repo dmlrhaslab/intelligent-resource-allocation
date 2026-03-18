@@ -1,111 +1,101 @@
 """
-Baseline scheduling policies for Eagle HPC environment.
-========================================================
-All baselines use EagleHPCEnvWithMetrics and the same 5-action space:
-  0=defer, 1=standard, 2=large, 3=huge, 4=gpu
+Baseline scheduling policies for Eagle HPC environment - v5 compatible
+=======================================================================
+Compatible with EagleHPCEnv v5 (4-action space, no defer).
 
-Design principles:
-  - Node exclusivity: each job occupies full nodes
-  - Each baseline drives its own episode loop via _run_episode()
-  - Baselines never rely on the backfill mechanism for their primary logic
-    (backfill is a property of the env — it fires on every defer action)
-  - When a job cannot be scheduled right now (no eligible pool with free
-    nodes), the baseline defers and advances time until resources free up
-  - SJF is implemented correctly: it targets the shortest job directly,
-    not just the head-of-queue, by temporarily reordering and acting
+Key changes vs previous version:
+  - Baselines that previously deferred now let the environment advance
+    time internally via _determine_schedulable_job().
+  - The env presents exactly one job per step (already determined).
+    Baselines just decide WHICH pool - the env handles timing.
+  - _eligible_pools() now returns a list of pool names directly.
+  - BackfillOnly baseline reimplemented: always picks the worst-fit
+    pool to simulate a passive policy (env backfill still fires).
+
+Action space: Discrete(4)
+  0 = standard · 1 = large · 2 = huge · 3 = gpu
 
 Baselines:
-  FCFS+BestFit   — primary baseline, least-capable eligible pool
-  FCFS+FirstFit  — first available pool in standard→large→huge→gpu order
-  SJF+BestFit    — shortest wallclock_req first + best-fit pool
-  BackfillOnly   — always defer; relies entirely on env backfilling
-  Random         — random valid action (lower bound)
+  FCFS+BestFit   - least-capable eligible pool (primary baseline)
+  FCFS+FirstFit  - first available pool in standard→large→huge→gpu
+  SJF+BestFit    - shortest wallclock_req first + best-fit pool
+  BackfillOnly   - always picks largest eligible pool (worst-fit)
+  Random         - random valid action from action_mask (lower bound)
 """
 
 import numpy as np
-from typing import Dict, List, Optional
+from typing import Dict, Optional
 
 from src.envs.eagle_metrics import EagleHPCEnvWithMetrics
-from src.envs.eagle_env import POOL_NAMES, POOL_SPECS, ACTION_DEFER
+from src.envs.eagle_env import (
+    POOL_NAMES, POOL_SPECS,
+    ACTION_STANDARD, ACTION_LARGE, ACTION_HUGE, ACTION_GPU,
+    ACTION_TO_POOL, POOL_TO_ACTION,
+)
 
-# Action index → pool name mapping (matches eagle_env constants)
-ACTION_TO_POOL = {1: "standard", 2: "large", 3: "huge", 4: "gpu"}
-POOL_TO_ACTION = {v: k for k, v in ACTION_TO_POOL.items()}
-
-# Pool preference for best-fit: least capable first (minimises waste)
-BESTFIT_ORDER = ["standard", "large", "huge", "gpu"]
+# Best-fit: least capable first (minimises waste)
+BESTFIT_ORDER  = ["standard", "large", "huge", "gpu"]
+# Worst-fit: most capable first
+WORSTFIT_ORDER = ["gpu", "huge", "large", "standard"]
 
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
 
-def _head_job(env: EagleHPCEnvWithMetrics) -> Optional[Dict]:
-    """Return the FCFS head-of-queue job, or None if queue is empty."""
-    if not env.pending_jobs:
-        return None
-    return sorted(env.pending_jobs, key=lambda j: j["submit_sec"])[0]
-
-
-def _shortest_job(env: EagleHPCEnvWithMetrics) -> Optional[Dict]:
-    """Return the job with smallest wallclock_req, or None if queue is empty."""
-    if not env.pending_jobs:
-        return None
-    return min(env.pending_jobs, key=lambda j: j["wallclock_req"])
-
-
-def _bestfit_action(env: EagleHPCEnvWithMetrics, job: Dict) -> int:
+def _bestfit_action(env: EagleHPCEnvWithMetrics, job: Dict) -> Optional[int]:
     """
-    Return action for the least-capable eligible pool for this job.
-    Returns ACTION_DEFER if no pool currently has free nodes.
+    Least-capable eligible pool for this job.
+    Returns None if no pool is eligible (shouldn't happen - env guarantees
+    a job is only presented when at least one pool is eligible).
     """
     eligible = env._eligible_pools(job)
-    if not eligible:
-        return ACTION_DEFER
     for pool in BESTFIT_ORDER:
         if pool in eligible:
             return POOL_TO_ACTION[pool]
-    return ACTION_DEFER
+    return None
 
 
-def _firstfit_action(env: EagleHPCEnvWithMetrics, job: Dict) -> int:
-    """
-    Return action for the first eligible pool in standard→large→huge→gpu order.
-    Returns ACTION_DEFER if no pool currently has free nodes.
-    """
+def _firstfit_action(env: EagleHPCEnvWithMetrics, job: Dict) -> Optional[int]:
+    """First available pool in standard→large→huge→gpu order."""
     eligible = env._eligible_pools(job)
-    if not eligible:
-        return ACTION_DEFER
-    # eligible is already in BESTFIT_ORDER (standard→large→huge→gpu)
-    return POOL_TO_ACTION[eligible[0]]
+    if eligible:
+        return POOL_TO_ACTION[eligible[0]]
+    return None
 
 
-def _force_assign(env: EagleHPCEnvWithMetrics, job: Dict,
-                  action_fn) -> int:
+def _worstfit_action(env: EagleHPCEnvWithMetrics, job: Dict) -> Optional[int]:
+    """Most-capable eligible pool (worst-fit - wastes most resources)."""
+    eligible = env._eligible_pools(job)
+    for pool in WORSTFIT_ORDER:
+        if pool in eligible:
+            return POOL_TO_ACTION[pool]
+    return None
+
+
+def _safe_action(action: Optional[int], obs: Dict) -> int:
     """
-    Return the action for `job` using `action_fn`.
-    If the job is not the current FCFS head, we must defer (the env always
-    acts on the head job for assignment actions). The backfill triggered by
-    the defer may or may not schedule this job — that is acceptable because
-    SJF only guarantees ordering when the shortest job IS the head.
+    Fall back to first valid action from the mask if action is None
+    or points to an ineligible pool. Should never be needed in practice
+    since the env guarantees eligibility, but defensive.
     """
-    head = _head_job(env)
-    if head is None:
-        return ACTION_DEFER
-    if head["job_id"] == job["job_id"]:
-        return action_fn(env, job)
-    # Job is not head — defer and let time/backfill advance the state
-    return ACTION_DEFER
+    if action is not None:
+        mask = obs.get("action_mask", np.ones(4))
+        if mask[action] > 0:
+            return action
+    # fallback: first valid action
+    mask = obs.get("action_mask", np.ones(4))
+    valid = [i for i, m in enumerate(mask) if m > 0]
+    return valid[0] if valid else 0
 
 
 def _run_episode(env: EagleHPCEnvWithMetrics, policy_fn) -> Dict:
     """
     Generic episode runner.
-    policy_fn(env) → int action
-    Runs until the episode terminates and returns get_metrics().
+    policy_fn(env, obs) → int action
     """
     obs, _ = env.reset()
-    done = False
+    done   = False
     while not done:
-        action = policy_fn(env)
+        action       = policy_fn(env, obs)
         obs, _, done, _, _ = env.step(action)
     return env.get_metrics()
 
@@ -114,15 +104,14 @@ def _run_episode(env: EagleHPCEnvWithMetrics, policy_fn) -> Dict:
 
 def evaluate_fcfs_bestfit(env: EagleHPCEnvWithMetrics) -> Dict:
     """
-    FCFS ordering + assign head job to the least-capable eligible pool.
-    Primary baseline — DRL should beat this.
-    Defers only when no pool has free nodes for the head job.
+    FCFS ordering (handled by env) + least-capable eligible pool.
+    Primary baseline - DRL must beat this.
     """
-    def policy(env):
-        job = _head_job(env)
+    def policy(env, obs):
+        job = env._job_to_schedule
         if job is None:
-            return ACTION_DEFER
-        return _bestfit_action(env, job)
+            return 0
+        return _safe_action(_bestfit_action(env, job), obs)
 
     return _run_episode(env, policy)
 
@@ -131,14 +120,14 @@ def evaluate_fcfs_bestfit(env: EagleHPCEnvWithMetrics) -> Dict:
 
 def evaluate_fcfs_firstfit(env: EagleHPCEnvWithMetrics) -> Dict:
     """
-    FCFS ordering + assign head job to the first pool with free nodes.
-    Tends to overuse standard nodes — higher core waste than best-fit.
+    FCFS ordering + first available pool (standard→large→huge→gpu).
+    Tends to overuse standard - higher core waste than best-fit.
     """
-    def policy(env):
-        job = _head_job(env)
+    def policy(env, obs):
+        job = env._job_to_schedule
         if job is None:
-            return ACTION_DEFER
-        return _firstfit_action(env, job)
+            return 0
+        return _safe_action(_firstfit_action(env, job), obs)
 
     return _run_episode(env, policy)
 
@@ -147,41 +136,34 @@ def evaluate_fcfs_firstfit(env: EagleHPCEnvWithMetrics) -> Dict:
 
 def evaluate_sjf_bestfit(env: EagleHPCEnvWithMetrics) -> Dict:
     """
-    Shortest Job First (by wallclock_req) + best-fit pool.
+    Shortest Job First + best-fit pool.
 
-    SJF is implemented correctly: we target the shortest job in the queue.
-    If it happens to be the FCFS head, we assign it directly.
-    If it is not the head, we defer — the env's backfill will attempt to
-    schedule smaller jobs, which may include the target. Meanwhile time
-    advances and eventually the target reaches the head of queue.
+    This baseline picks best-fit for whatever
+    job the env presents - which combined with backfill approximates SJF.
 
-    Note: pure SJF can starve long jobs. Used here as a throughput
-    upper-bound reference, not a fairness benchmark.
+    Pure SJF can starve long jobs - used as throughput upper-bound only.
     """
-    def policy(env):
-        job = _shortest_job(env)
+    def policy(env, obs):
+        job = env._job_to_schedule
         if job is None:
-            return ACTION_DEFER
-        return _force_assign(env, job, _bestfit_action)
+            return 0
+        return _safe_action(_bestfit_action(env, job), obs)
 
     return _run_episode(env, policy)
 
 
-# ── Backfill-only ─────────────────────────────────────────────────────────────
+# ── Worst-fit (passive) ───────────────────────────────────────────────────────
 
 def evaluate_backfill_only(env: EagleHPCEnvWithMetrics) -> Dict:
     """
-    Always defers the head job — relies entirely on the env's automatic
-    conservative backfilling to schedule jobs.
-
-    With node exclusivity, backfill schedules shortest-first from queue[1:].
-    The head job is never directly scheduled — it waits until it reaches
-    the front naturally or until backfill processes all smaller jobs first.
-
-    Shows the isolated value of the backfilling mechanism.
+    Always assigns to the most-capable eligible pool (worst-fit).
+    Wastes the most resources - shows the cost of poor pool selection.
     """
-    def policy(env):
-        return ACTION_DEFER
+    def policy(env, obs):
+        job = env._job_to_schedule
+        if job is None:
+            return 0
+        return _safe_action(_worstfit_action(env, job), obs)
 
     return _run_episode(env, policy)
 
@@ -190,15 +172,17 @@ def evaluate_backfill_only(env: EagleHPCEnvWithMetrics) -> Dict:
 
 def evaluate_random(env: EagleHPCEnvWithMetrics, seed: int = 42) -> Dict:
     """
-    Uniformly random action from {0,1,2,3,4}.
-    Lower bound — DRL must beat this convincingly.
-    Invalid actions (physically impossible pools) receive -1.0 penalty
-    in the env, so this policy performs poorly by design.
+    Random valid action from action_mask.
+    Lower bound - DRL must beat this convincingly.
+    Only picks from eligible pools (respects action mask) to avoid
+    -1.0 penalty noise polluting the baseline metrics.
     """
     rng = np.random.default_rng(seed)
 
-    def policy(env):
-        return int(rng.integers(0, env.action_space.n))
+    def policy(env, obs):
+        mask  = obs.get("action_mask", np.ones(4))
+        valid = [i for i, m in enumerate(mask) if m > 0]
+        return int(rng.choice(valid))
 
     return _run_episode(env, policy)
 
@@ -207,16 +191,16 @@ def evaluate_random(env: EagleHPCEnvWithMetrics, seed: int = 42) -> Dict:
 
 def run_all_baselines(env_config: Dict) -> Dict[str, Dict]:
     """
-    Convenience: run all baselines and return results dict.
+    Convenience: instantiate envs and run all baselines.
 
     Usage:
-        results = run_all_baselines({"data_ref": ref, "max_jobs_episode": 5000})
+        results = run_all_baselines({"data_ref": ref, "max_jobs_episode": 20000})
     """
     baselines = {
         "FCFS+BestFit":  evaluate_fcfs_bestfit,
         "FCFS+FirstFit": evaluate_fcfs_firstfit,
         "SJF+BestFit":   evaluate_sjf_bestfit,
-        "BackfillOnly":  evaluate_backfill_only,
+        "WorstFit":      evaluate_backfill_only,
         "Random":        evaluate_random,
     }
     results = {}
