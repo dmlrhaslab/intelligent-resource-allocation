@@ -6,14 +6,15 @@ Analyse training convergence from Ray Tune logs.
 Reads progress.csv from the LATEST PPO experiment across all subdirs
 of checkpoints/
 
-Produces 4 panels:
-  1. Episode return over iterations (with smoothing)
-  2. Episode length over iterations
-  3. Entropy + KL coeff - key PPO health indicators
-  4. Return distribution: early vs late training
+Produces detailed diagnostics:
+  - Episode return and length
+  - Losses (Policy vs VF vs Total) on log scale
+  - Entropy + KL coefficient
+  - VF Explained Variance
+  - Policy stability (Approx KL + Grad Norm)
+  - Return distribution: early vs late training
 
-Console output includes convergence assessment and PPO health check
-(kl_coeff collapse, entropy, vf_explained_var).
+Console output includes convergence assessment and detailed PPO health check.
 """
 
 from datetime import datetime
@@ -86,212 +87,196 @@ def _find_col(df: pd.DataFrame, candidates: list) -> str | None:
 def plot_convergence(df: pd.DataFrame, output_dir: Path):
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    # ── Identify columns ──────────────────────────────────────────────────────
-    reward_col = _find_col(df, [
-        "env_runners/episode_return_mean",
-        "env_runners/episode_reward_mean",
-        "episode_reward_mean",
-        "episode_return_mean",
-    ])
-    len_col = _find_col(df, [
-        "env_runners/episode_len_mean",
-        "episode_len_mean",
-    ])
-    loss_col = _find_col(df, [c for c in df.columns
-                               if "policy_loss" in c.lower()])
-    vf_loss_col  = _find_col(df, [c for c in df.columns if "vf_loss" in c.lower()])
-    entropy_col  = _find_col(df, [c for c in df.columns
-                                   if "entropy" in c.lower() and "coeff" not in c.lower()])
-    kl_coeff_col = _find_col(df, [c for c in df.columns if "cur_kl_coeff" in c])
-    vf_exp_col   = _find_col(df, [c for c in df.columns if "vf_explained" in c.lower()])
+    # ── Identify important columns ────────────────────────────────────────────
+    reward_col      = _find_col(df, ["env_runners/episode_return_mean", "env_runners/episode_reward_mean",
+                                     "episode_reward_mean", "episode_return_mean"])
+    len_col         = _find_col(df, ["env_runners/episode_len_mean", "episode_len_mean"])
+    policy_loss_col = _find_col(df, [c for c in df.columns if "policy_loss" in c.lower()])
+    vf_loss_col     = _find_col(df, [c for c in df.columns if "vf_loss" in c.lower()])
+    total_loss_col  = _find_col(df, [c for c in df.columns if "total_loss" in c.lower()])
+    entropy_col     = _find_col(df, [c for c in df.columns if "entropy" in c.lower() and "coeff" not in c.lower()])
+    kl_coeff_col    = _find_col(df, [c for c in df.columns if "cur_kl_coeff" in c])
+    approx_kl_col   = _find_col(df, [c for c in df.columns if any(k in c.lower() for k in ["mean_kl", "approx_kl"])])
+    vf_exp_col      = _find_col(df, [c for c in df.columns if "vf_explained" in c.lower()])
+    grad_norm_col   = _find_col(df, [c for c in df.columns if "grad_norm" in c.lower()])
 
-    iter_col = "training_iteration" if "training_iteration" in df.columns else None
-    x = df[iter_col] if iter_col else df.index
+    x = df["training_iteration"] if "training_iteration" in df.columns else df.index
 
-    # ── Figure ────────────────────────────────────────────────────────────────
-    fig, axes = plt.subplots(2, 2, figsize=(15, 10))
-    fig.suptitle("Eagle PPO - Training Convergence", fontsize=15, fontweight="bold")
+    fig, axes = plt.subplots(3, 2, figsize=(16, 14))
+    fig.suptitle("Eagle PPO Training Analysis - Detailed Diagnostics", fontsize=16, fontweight="bold")
 
-    # ── Panel 1: Episode return ───────────────────────────────────────────────
+    # 1. Episode Return
     ax = axes[0, 0]
-    if reward_col:
+    if reward_col and df[reward_col].notna().any():
         valid = df[reward_col].dropna()
-        ax.plot(x[:len(valid)], valid, linewidth=1.5, color="#2ecc71", alpha=0.8)
-        window = max(10, len(df) // 20)
-        smooth = valid.rolling(window, min_periods=1).mean()
-        ax.plot(x[:len(smooth)], smooth, linewidth=2, color="#1a7a44",
-                label=f"Rolling mean ({window} iters)")
-        ax.set_title("Episode Return", fontweight="bold")
-        ax.set_xlabel("Iteration")
+        ax.plot(x[:len(valid)], valid, linewidth=1.2, color="#2ecc71", alpha=0.7)
+        smooth = valid.rolling(15, min_periods=1).mean()
+        ax.plot(x[:len(smooth)], smooth, linewidth=2.5, color="#27ae60", label="Smoothed (15 iters)")
+        ax.set_title("Episode Return")
         ax.set_ylabel("Return")
-        ax.legend(fontsize=9)
+        ax.legend()
         ax.grid(alpha=0.3)
-
-        early = valid.iloc[:min(10, len(valid))].mean()
-        late  = valid.iloc[-min(10, len(valid)):].mean()
-        best  = valid.max()
-        print(f"\n{'EPISODE RETURN':─<50}")
-        print(f"  Initial (first 10):  {early:>12.2f}")
-        print(f"  Final (last 10):     {late:>12.2f}")
-        print(f"  Best:                {best:>12.2f}")
-        if abs(early) > 0:
-            print(f"  Improvement:         {(late-early)/abs(early)*100:>+11.1f}%")
     else:
-        ax.text(0.5, 0.5, "Episode return not found", ha="center", va="center")
+        ax.text(0.5, 0.5, "Episode return data not found", ha="center", va="center")
         ax.axis("off")
 
-    # ── Panel 2: Episode length ───────────────────────────────────────────────
+    # 2. Episode Length
     ax = axes[0, 1]
-    if len_col:
+    if len_col and df[len_col].notna().any():
         valid = df[len_col].dropna()
-        ax.plot(x[:len(valid)], valid, linewidth=1.5, color="#3498db", alpha=0.8)
-        smooth = valid.rolling(max(10, len(df)//20), min_periods=1).mean()
-        ax.plot(x[:len(smooth)], smooth, linewidth=2, color="#1a5276")
-        ax.set_title("Episode Length (steps)", fontweight="bold")
-        ax.set_xlabel("Iteration")
-        ax.set_ylabel("Steps per episode")
+        ax.plot(x[:len(valid)], valid, color="#3498db")
+        ax.set_title("Episode Length")
+        ax.set_ylabel("Steps")
         ax.grid(alpha=0.3)
-
-        early = valid.iloc[:min(10, len(valid))].mean()
-        late  = valid.iloc[-min(10, len(valid)):].mean()
-        print(f"\n{'EPISODE LENGTH':─<50}")
-        print(f"  Initial: {early:.0f}  →  Final: {late:.0f}  "
-              f"(Δ {late-early:+.0f} steps)")
     else:
-        ax.text(0.5, 0.5, "Episode length not found", ha="center", va="center")
+        ax.text(0.5, 0.5, "Episode length data not found", ha="center", va="center")
         ax.axis("off")
 
-    # ── Panel 3: Entropy + KL coeff (PPO health) ──────────────────────────────
+    # 3. Losses (Policy vs VF vs Total)
     ax = axes[1, 0]
-    plotted = False
+    if vf_loss_col and policy_loss_col and df[vf_loss_col].notna().any():
+        ax.plot(x, df[vf_loss_col], label="VF Loss", color="#e74c3c", linewidth=1.5)
+        ax.plot(x, df[policy_loss_col], label="Policy Loss", color="#3498db", linewidth=1.5)
+        if total_loss_col and df[total_loss_col].notna().any():
+            ax.plot(x, df[total_loss_col], label="Total Loss", color="#9b59b6", linestyle="--", linewidth=1.5)
+        ax.set_title("Losses (log scale)")
+        ax.set_yscale("log")
+        ax.legend()
+        ax.grid(alpha=0.3)
+    else:
+        ax.text(0.5, 0.5, "Loss data not found", ha="center", va="center")
+        ax.axis("off")
 
+    # 4. Entropy + KL Coefficient
+    ax = axes[1, 1]
     if entropy_col and df[entropy_col].notna().any():
-        valid_ent = df[entropy_col].dropna()
-        ax.plot(x[:len(valid_ent)], valid_ent, linewidth=1.5,
-                color="#9b59b6", alpha=0.8, label="Entropy")
-        ax.set_ylabel("Entropy", color="#9b59b6")
-        ax.tick_params(axis="y", labelcolor="#9b59b6")
-        # Red zone below 0.3 - entropy is dangerously low
-        ax.axhline(0.3, color="#9b59b6", linestyle="--", alpha=0.4, linewidth=1)
-        ax.text(x.iloc[0], 0.32, "min healthy (0.3)",
-                color="#9b59b6", fontsize=8)
-        plotted = True
+        ax.plot(x, df[entropy_col], label="Entropy", color="#9b59b6", linewidth=1.8)
+        ax.axhline(0.3, color="red", linestyle="--", alpha=0.6, label="Critical (0.3)")
+        ax.set_ylabel("Entropy")
+        ax.set_title("Entropy & KL Coefficient")
+        ax.grid(alpha=0.3)
 
         if kl_coeff_col and df[kl_coeff_col].notna().any():
             ax2 = ax.twinx()
-            # kl_coeff can collapse to ~0 - use log scale to show collapse
             kl_vals = df[kl_coeff_col].apply(lambda v: max(float(str(v)), 1e-10))
-            ax2.semilogy(x, kl_vals, linewidth=1.5, color="#e67e22",
-                         alpha=0.8, label="kl_coeff")
-            ax2.set_ylabel("kl_coeff (log scale)", color="#e67e22")
-            ax2.tick_params(axis="y", labelcolor="#e67e22")
-            # Expected value if fixed at 0.2
-            ax2.axhline(0.2, color="#e67e22", linestyle="--", alpha=0.4, linewidth=1)
-            ax2.text(x.iloc[-1], 0.22, "target (0.2)",
-                     color="#e67e22", fontsize=8, ha="right")
-
-        ax.set_title("Entropy & KL coeff - PPO health", fontweight="bold")
-        ax.set_xlabel("Iteration")
-        ax.grid(alpha=0.3)
-
-        early = valid_ent.iloc[:min(10, len(valid_ent))].mean()
-        late  = valid_ent.iloc[-min(10, len(valid_ent)):].mean()
-        print(f"\n{'ENTROPY':─<50}")
-        print(f"  Initial: {early:.4f}  →  Final: {late:.4f}  "
-              f"{'✓ healthy' if late > 0.5 else '⚠  LOW - increase entropy_coeff'}")
-
-    if not plotted and loss_col:
-        valid = df[loss_col].dropna()
-        ax.plot(x[:len(valid)], valid, linewidth=1.5, color="#e74c3c", alpha=0.8)
-        ax.set_title("Policy Loss", fontweight="bold")
-        ax.set_xlabel("Iteration")
-        ax.set_ylabel("Loss")
-        ax.grid(alpha=0.3)
-    elif not plotted:
+            ax2.semilogy(x, kl_vals, label="KL coeff", color="#f39c12", linewidth=1.8)
+            ax2.set_ylabel("KL coeff (log scale)")
+            ax2.axhline(0.2, color="#f39c12", linestyle="--", alpha=0.5)
+            ax2.legend(loc="upper right")
+        ax.legend(loc="upper left")
+    else:
         ax.text(0.5, 0.5, "Entropy/KL data not found", ha="center", va="center")
         ax.axis("off")
 
-    # ── Panel 4: Return distribution ─────────────────────────────────────────
-    ax = axes[1, 1]
-    if reward_col and len(df) >= 20:
-        valid = df[reward_col].dropna()
-        n = min(50, len(valid) // 4)
-        ax.hist(valid.iloc[:n], bins=25, alpha=0.6,
-                color="#e67e22", label=f"First {n} iters")
-        ax.hist(valid.iloc[-n:], bins=25, alpha=0.6,
-                color="#2ecc71", label=f"Last {n} iters")
-        ax.set_title("Return Distribution: Early vs Late Training", fontweight="bold")
-        ax.set_xlabel("Episode return")
-        ax.set_ylabel("Count")
-        ax.legend(fontsize=9)
+    # 5. VF Explained Variance
+    ax = axes[2, 0]
+    if vf_exp_col and df[vf_exp_col].notna().any():
+        ax.plot(x, df[vf_exp_col], color="#1abc9c", linewidth=2)
+        ax.axhline(0.5, color="orange", linestyle="--", label="Acceptable")
+        ax.axhline(0.8, color="green", linestyle="--", label="Good")
+        ax.set_title("VF Explained Variance")
+        ax.set_ylabel("Explained Variance")
+        ax.set_ylim(0, 1)
+        ax.legend()
         ax.grid(alpha=0.3)
     else:
-        ax.text(0.5, 0.5, "Insufficient data", ha="center", va="center")
+        ax.text(0.5, 0.5, "VF Explained Variance not found", ha="center", va="center")
+        ax.axis("off")
+
+    # 6. Policy Stability (Approx KL + Grad Norm)
+    # 6. Policy Stability (KL & Grad Norm) - versão melhorada
+    ax = axes[2, 1]
+    plotted = False
+
+    kl_col = _find_col(df, ["info/learner/default_policy/learner_stats/kl", "kl"])
+    if kl_col and df[kl_col].notna().any():
+        ax.plot(x, df[kl_col], label="KL Divergence", color="#e67e22", linewidth=1.8)
+        plotted = True
+
+    # Procura Grad Norm
+    grad_col = _find_col(df, ["info/learner/default_policy/learner_stats/grad_gnorm", "grad_gnorm", "grad_norm"])
+    if grad_col and df[grad_col].notna().any():
+        ax.plot(x, df[grad_col], label="Grad Norm", color="#34495e", linewidth=1.8)
+        plotted = True
+
+    if plotted:
+        ax.set_title("Policy Stability (KL & Grad Norm)")
+        ax.legend()
+        ax.grid(alpha=0.3)
+        ax.set_yscale('log')   
+    else:
+        ax.text(0.5, 0.5, "Policy stability metrics not found\n(kl / grad_gnorm)", 
+                ha="center", va="center")
         ax.axis("off")
 
     plt.tight_layout()
-    path = output_dir / "training_convergence.png"
+    path = output_dir / "training_diagnostics.png"
     plt.savefig(path, dpi=300, bbox_inches="tight")
     plt.close()
-    print(f"\n  Plot saved: {path}")
+    print(f"  Detailed diagnostics plot saved: {path}")
 
-    # ── Convergence assessment ────────────────────────────────────────────────
-    print(f"\n{'CONVERGENCE ASSESSMENT':─<50}")
-    if reward_col and len(df) >= 40:
-        valid    = df[reward_col].dropna()
-        n        = min(20, len(valid) // 5)
-        early_r  = valid.iloc[:n].mean()
-        late_r   = valid.iloc[-n:].mean()
+    # ── Console Diagnostics ───────────────────────────────────────────────────
+    print(f"\n{'CONVERGENCE ASSESSMENT':─<60}")
+    if reward_col and len(df) >= 30:
+        valid = df[reward_col].dropna()
+        n = min(20, len(valid) // 5)
+        early_r = valid.iloc[:n].mean()
+        late_r  = valid.iloc[-n:].mean()
         late_std = valid.iloc[-n:].std()
-        early_std = valid.iloc[:n].std()
 
         print(f"  Trend:      {'IMPROVING ↑' if late_r > early_r else 'NOT improving ↓'}")
-        print(f"  Stability:  {'STABILISING (variance ↓)' if late_std < early_std else 'UNSTABLE (variance ↑)'}")
+        print(f"  Stability:  {'STABILISING' if late_std < valid.iloc[:n].std() else 'UNSTABLE'}")
 
         last_n = min(30, len(valid))
-        slope  = np.polyfit(range(last_n), valid.iloc[-last_n:], 1)[0]
+        slope = np.polyfit(range(last_n), valid.iloc[-last_n:], 1)[0]
         print(f"  Plateau:    {'YES - consider stopping' if abs(slope) < 1.0 else 'NO - still progressing'}")
         print(f"  Slope (last {last_n} iters): {slope:+.2f} per iteration")
 
-    # ── PPO health summary ────────────────────────────────────────────────────
-    print(f"\n{'PPO HEALTH (last iteration)':─<50}")
+    # ── PPO Health Summary ────────────────────────────────────────────────────
+    print(f"\n{'PPO HEALTH (last iteration)':─<60}")
 
     if kl_coeff_col and df[kl_coeff_col].notna().any():
         last_kl = float(str(df[kl_coeff_col].iloc[-1]))
-        status  = "✓ OK" if last_kl > 0.01 else "✗ COLLAPSED - use_kl_loss=False recommended"
-        print(f"  kl_coeff (last):     {last_kl:.2e}  {status}")
+        status = "✓ OK" if last_kl > 0.01 else "✗ COLLAPSED - use_kl_loss=False recommended"
+        print(f"  kl_coeff (last):     {last_kl:.2e}   {status}")
 
     if entropy_col and df[entropy_col].notna().any():
         last_ent = df[entropy_col].iloc[-1]
-        status   = "✓ healthy" if last_ent > 0.5 else "⚠  LOW - increase entropy_coeff"
-        print(f"  entropy (last):      {last_ent:.4f}  {status}")
+        status = "✓ healthy" if last_ent > 0.5 else "⚠ LOW - increase entropy_coeff"
+        print(f"  entropy (last):      {last_ent:.4f}   {status}")
 
     if vf_exp_col and df[vf_exp_col].notna().any():
         last_vf = df[vf_exp_col].iloc[-1]
-        status  = "✓ OK" if last_vf > 0.5 else "⚠  WEAK - increase train_batch or epochs"
-        print(f"  vf_explained (last): {last_vf:.3f}  {status}")
+        status = "✓ Good" if last_vf > 0.7 else "⚠ Weak - increase batch size or epochs" if last_vf > 0.4 else "✗ Very weak"
+        print(f"  vf_explained (last): {last_vf:.3f}   {status}")
 
-    if vf_loss_col and loss_col:
+    if vf_loss_col and policy_loss_col:
         last_vfl = abs(df[vf_loss_col].iloc[-1])
-        last_pl  = abs(df[loss_col].iloc[-1])
-        ratio    = last_vfl / max(last_pl, 1e-6)
-        status   = "⚠  VF dominates - reduce vf_clip_param" if ratio > 20 else "✓ balanced"
-        print(f"  vf_loss/policy_loss: {ratio:.0f}x  {status}")
+        last_pl  = abs(df[policy_loss_col].iloc[-1])
+        ratio    = last_vfl / max(last_pl, 1e-8)
+        status   = "⚠ VF dominates strongly - reduce vf_clip_param" if ratio > 50 else \
+                   "⚠ VF dominates - reduce vf_clip_param" if ratio > 20 else "✓ Balanced"
+        print(f"  vf_loss / policy_loss: {ratio:.0f}x   {status}")
+
+    if approx_kl_col and df[approx_kl_col].notna().any():
+        print(f"  approx_kl (last):    {df[approx_kl_col].iloc[-1]:.4f}")
+
+    if grad_norm_col and df[grad_norm_col].notna().any():
+        print(f"  grad_norm (last):    {df[grad_norm_col].iloc[-1]:.2f}")
 
 
 def main():
-    print("\n" + "=" * 70)
+    print("\n" + "=" * 80)
     print("EAGLE TRAINING ANALYSIS")
-    print("=" * 70 + "\n")
+    print("=" * 80 + "\n")
 
     exp_dir = find_latest_experiment(CHECKPOINT_DIR)
     df      = load_training_results(exp_dir)
 
     print(f"\n  Iterations loaded: {len(df)}")
 
-    metric_cols = [c for c in df.columns
-                   if any(k in c.lower() for k in
-                          ["reward", "return", "loss", "len", "entropy", "kl_coeff"])]
+    metric_cols = [c for c in df.columns if any(k in c.lower() for k in
+                  ["reward", "return", "loss", "len", "entropy", "kl", "vf", "grad"])]
     print(f"\n  Key metrics available:")
     for c in sorted(metric_cols):
         print(f"    {c}")
@@ -302,9 +287,9 @@ def main():
     df.to_csv(csv_path, index=False)
     print(f"\n  Full metrics CSV: {csv_path}")
 
-    print("\n" + "=" * 70)
+    print("\n" + "=" * 80)
     print("ANALYSIS COMPLETE")
-    print("=" * 70)
+    print("=" * 80)
 
 
 if __name__ == "__main__":

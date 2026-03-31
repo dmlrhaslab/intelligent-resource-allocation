@@ -60,12 +60,12 @@ def main():
                         help="Endereço do cluster Ray (ex: ray://10.0.0.1:10001). "
                              "Se omitido, inicia Ray local.")
     # Reward weights
-    parser.add_argument("--alpha",    type=float, default=0.4)
-    parser.add_argument("--beta",     type=float, default=0.2)
-    parser.add_argument("--gamma",    type=float, default=0.2)
-    parser.add_argument("--delta",    type=float, default=0.1)
-    parser.add_argument("--eps",      type=float, default=0.1)
-    parser.add_argument("--eps-look", type=float, default=0.15)
+    parser.add_argument("--alpha",    type=float, default=0.35)
+    parser.add_argument("--beta",     type=float, default=0.12)
+    parser.add_argument("--gamma",    type=float, default=0.12)
+    parser.add_argument("--delta",    type=float, default=0.06)
+    parser.add_argument("--eps",      type=float, default=0.60)
+    parser.add_argument("--eps-look", type=float, default=0.80)
     args = parser.parse_args()
 
     n_runners       = args.workers
@@ -180,20 +180,23 @@ def main():
         )
         .framework("torch")
         .training(
-            lr=1e-4,
-            gamma=0.99,
+            lr=5e-5,
+            gamma=0.97,
             train_batch_size_per_learner=train_batch,
             minibatch_size=minibatch,
-            num_epochs=10,
-            entropy_coeff=0.05,
+            num_epochs=15,
+            entropy_coeff=0.015,
             clip_param=0.2,
-            vf_clip_param=50.0,
+            vf_clip_param=0.6,
+            vf_loss_coeff=0.4,
+            grad_clip=0.8,
             use_kl_loss=False,
             kl_coeff=0.0,
             kl_target=0.01,
             model={
                 "fcnet_hiddens": [256, 256],
                 "fcnet_activation": "tanh",
+                "vf_share_layers": False,
             },
         )
         .learners(
@@ -222,7 +225,7 @@ def main():
                 num_to_keep=5,
             ),
             storage_path=str(CHECKPOINT_DIR),
-            name="ppo_eagle_v9",
+            name="ppo_eagle_v11",
             verbose=1,
         ),
     )

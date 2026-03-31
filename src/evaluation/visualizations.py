@@ -42,7 +42,7 @@ def save_metrics(metrics_dict: Dict[str, Dict], output_path: str | Path):
     output_path.parent.mkdir(parents=True, exist_ok=True)
     clean = {
         method: {k: v for k, v in m.items()
-                 if k not in ("completed_jobs_details", "utilisation_snapshots")}
+                 if k not in ("completed_jobs_details", "utilization_snapshots")}
         for method, m in metrics_dict.items()
     }
     with open(output_path, "w") as f:
@@ -57,7 +57,7 @@ def plot_comparison(metrics_dict: Dict[str, Dict], output_dir: str | Path):
     Produces two figures:
       1. comparison_bar.png   — 6-panel bar chart (main dissertation figure)
       2. comparison_radar.png — radar chart for quick visual summary
-      3. utilisation.png      — pool utilisation breakdown (if data available)
+      3. utilization.png      — pool utilization breakdown (if data available)
       4. action_dist.png      — action distribution per method (if data available)
     """
     output_dir = Path(output_dir)
@@ -65,7 +65,7 @@ def plot_comparison(metrics_dict: Dict[str, Dict], output_dir: str | Path):
 
     _plot_bar(metrics_dict, output_dir)
     _plot_radar(metrics_dict, output_dir)
-    _plot_pool_utilisation(metrics_dict, output_dir)
+    _plot_pool_utilization(metrics_dict, output_dir)
     _plot_action_distribution(metrics_dict, output_dir)
 
     print(f"  Plots saved → {output_dir}")
@@ -190,13 +190,13 @@ def _plot_radar(metrics_dict: Dict[str, Dict], output_dir: Path):
     print(f"  Radar chart: {path.name}")
 
 
-# ── 3. Pool utilisation ───────────────────────────────────────────────────────
+# ── 3. Pool utilization ───────────────────────────────────────────────────────
 
-def _plot_pool_utilisation(metrics_dict: Dict[str, Dict], output_dir: Path):
+def _plot_pool_utilization(metrics_dict: Dict[str, Dict], output_dir: Path):
     pool_keys = ["util_standard", "util_large", "util_huge", "util_gpu"]
     pool_labels = ["Standard", "Large", "Huge", "GPU"]
 
-    # Only include methods that have utilisation data
+    # Only include methods that have utilization data
     methods = [m for m in metrics_dict
                if any(k in metrics_dict[m] for k in pool_keys)]
     if not methods:
@@ -214,17 +214,17 @@ def _plot_pool_utilisation(metrics_dict: Dict[str, Dict], output_dir: Path):
 
     ax.set_xticks(x)
     ax.set_xticklabels(pool_labels, fontsize=11)
-    ax.set_ylabel("Utilisation (%)", fontsize=11)
-    ax.set_title("Pool utilisation by method", fontsize=13, fontweight="bold")
+    ax.set_ylabel("utilization (%)", fontsize=11)
+    ax.set_title("Pool utilization by method", fontsize=13, fontweight="bold")
     ax.legend(fontsize=9, frameon=False)
     ax.grid(axis="y", alpha=0.3, linestyle="--")
     ax.set_ylim(0, 110)
 
     plt.tight_layout()
-    path = output_dir / "utilisation.png"
+    path = output_dir / "utilization.png"
     plt.savefig(path, dpi=300, bbox_inches="tight")
     plt.close()
-    print(f"  Utilisation: {path.name}")
+    print(f"  utilization: {path.name}")
 
 
 # ── 4. Action distribution ────────────────────────────────────────────────────
@@ -264,13 +264,13 @@ def _plot_action_distribution(metrics_dict: Dict[str, Dict], output_dir: Path):
     print(f"  Action dist: {path.name}")
 
 
-# ── Utilisation time series (single method) ───────────────────────────────────
+# ── utilization time series (single method) ───────────────────────────────────
 
-def plot_utilisation_timeseries(snapshots: list, method: str,
+def plot_utilization_timeseries(snapshots: list, method: str,
                                 output_dir: str | Path):
     """
-    Plot cluster utilisation over simulation time for a single method.
-    snapshots = utilisation_snapshots from get_metrics()
+    Plot cluster utilization over simulation time for a single method.
+    snapshots = utilization_snapshots from get_metrics()
     """
     if not snapshots:
         return
@@ -278,15 +278,15 @@ def plot_utilisation_timeseries(snapshots: list, method: str,
     output_dir.mkdir(parents=True, exist_ok=True)
 
     times = [s["time_days"] for s in snapshots]
-    util  = [s["utilisation"] * 100 for s in snapshots]
+    util  = [s["utilization"] * 100 for s in snapshots]
     pend  = [s["pending"] for s in snapshots]
 
     fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(12, 6), sharex=True)
 
     ax1.plot(times, util, linewidth=1, color=_color(method), alpha=0.8)
     ax1.fill_between(times, util, alpha=0.15, color=_color(method))
-    ax1.set_ylabel("Cluster utilisation (%)", fontsize=10)
-    ax1.set_title(f"Cluster utilisation over time — {method}",
+    ax1.set_ylabel("Cluster utilization (%)", fontsize=10)
+    ax1.set_title(f"Cluster utilization over time — {method}",
                   fontsize=12, fontweight="bold")
     ax1.set_ylim(0, 105)
     ax1.grid(alpha=0.3)
@@ -298,6 +298,6 @@ def plot_utilisation_timeseries(snapshots: list, method: str,
 
     plt.tight_layout()
     safe_name = method.replace("+", "_").replace(" ", "_")
-    path = output_dir / f"utilisation_ts_{safe_name}.png"
+    path = output_dir / f"utilization_ts_{safe_name}.png"
     plt.savefig(path, dpi=300, bbox_inches="tight")
     plt.close()

@@ -1,5 +1,5 @@
 """
-Eagle HPC Scheduling Environment - v7
+Eagle HPC Scheduling Environment 
 ======================================
 Clean separation of concerns:
   - Job scheduling : FCFS + conservative backfilling (environment)
@@ -77,7 +77,7 @@ MAX_MEM_MB      = 768 * 1024      # max memory per node in MB (huge pool)
 MAX_WAIT_REF_S  = 24 * 3600.0    # 24h reference for wait time normalisation
 MAX_GPUS        = 128             # upper bound for GPU requests
 
-# Hard episode timeout- if simulated time exceeds 14 days, terminate the
+# Hard episode timeout - if simulated time exceeds 14 days, terminate the
 # episode. Prevents a single worker from blocking indefinitely when the
 # sampled window contains many multi-day jobs that saturate the cluster.
 EPISODE_TIMEOUT_S = 14 * 86400.0
@@ -93,7 +93,7 @@ IS_BACKFILL_FEATS  = 1    # binary flag: is current job a backfill candidate?
 
 class EagleHPCEnv(gym.Env):
     """
-    Eagle HPC scheduling environment v7.
+    Eagle HPC scheduling environment.
 
     Implements a discrete event simulation of the Eagle HPC cluster.
     The environment handles job arrivals, FCFS ordering, conservative
@@ -122,12 +122,12 @@ class EagleHPCEnv(gym.Env):
         self.eval_start_idx   = config.get("eval_start_idx", None)   # fixed start for evaluation
 
         # Reward weights- balance between competing objectives
-        self.alpha    = config.get("alpha",    0.4)   # wait time penalty weight
-        self.beta     = config.get("beta",     0.2)   # core waste penalty weight
-        self.gamma    = config.get("gamma",    0.2)   # memory waste penalty weight
-        self.delta    = config.get("delta",    0.1)   # GPU waste penalty weight
-        self.eps      = config.get("eps",      0.1)   # throughput bonus per completed job
-        self.eps_look = config.get("eps_look", 0.15)  # lookahead bonus for schedulable head
+        self.alpha    = config.get("alpha",    0.35)   # wait time penalty weight
+        self.beta     = config.get("beta",     0.12)   # core waste penalty weight
+        self.gamma    = config.get("gamma",    0.12)   # memory waste penalty weight
+        self.delta    = config.get("delta",    0.06)   # GPU waste penalty weight
+        self.eps      = config.get("eps",      0.6)   # throughput bonus per completed job
+        self.eps_look = config.get("eps_look", 0.8)  # lookahead bonus for schedulable head
 
         # Load dataset- either from a Ray object store reference (training,
         # zero-copy shared across workers) or directly from a parquet file
@@ -233,13 +233,18 @@ class EagleHPCEnv(gym.Env):
 
         Action: Discrete(4)- one integer index per pool.
         """
-        cluster_feats = N_POOLS * 2 + 1 + 3 + 4  # free_cores + free_nodes per pool, GPU util, core util, queue, time
+        cluster_feats = 12
+        #cluster_feats = N_POOLS * 2 + 1 + 3 + 4  # free_cores + free_nodes per pool, GPU util, core util, queue, time
+
         self._obs_dim = (self.window_size * JOB_FEATS
                          + RUN_WINDOW * RUN_FEATS
                          + QUEUE_AGG_FEATS
                          + POOL_RELEASE_FEATS
                          + IS_BACKFILL_FEATS
                          + cluster_feats)
+
+        assert self._obs_dim == 457, f"Expected 457, got {self._obs_dim}"
+        
         self.observation_space = spaces.Dict({
             "obs":         spaces.Box(low=0.0, high=1.0,
                                       shape=(self._obs_dim,), dtype=np.float32),
@@ -264,7 +269,7 @@ class EagleHPCEnv(gym.Env):
         super().reset(seed=seed)
 
         # Simulation clock and episode counters
-        self.current_time   = 0.0
+        self.current_time   = 0.0  # current time in seconds since first job in episode
         self.job_idx        = 0    # pointer into _episode_indices (next job to arrive)
         self.step_count     = 0
         self.jobs_started   = 0
@@ -302,14 +307,16 @@ class EagleHPCEnv(gym.Env):
 
         # Select episode window
         if self.eval_start_idx is not None:
+            # Avaliation mode- use fixed window for reproducibility
             start_idx = min(self.eval_start_idx, max(0, self.n_jobs - self.max_jobs_episode))
         else:
+            # Training mode- sample random window of max_jobs_episode consecutive jobs
             max_start = max(0, self.n_jobs - self.max_jobs_episode)
             start_idx = int(self.np_random.integers(0, max_start + 1)) if max_start > 0 else 0
         end_idx = min(start_idx + self.max_jobs_episode, self.n_jobs)
         self._episode_indices = np.arange(start_idx, end_idx, dtype=np.int32)
 
-        # Normalise submit times relative to the first job in the episode window
+        # Normalise submit times relative to the first job in the episode window to avoid large absolute values
         ci = self._col_index
         first_submit = float(self._data[self._episode_indices[0], ci["submit_sec"]])
         self._episode_time_offset = first_submit
@@ -328,7 +335,7 @@ class EagleHPCEnv(gym.Env):
         self._determine_schedulable_job()
         return self._get_obs(), {}
 
-    # ── Eligibility- single source of truth ─────────────────────────────────
+    # ── Eligibility ─────────────────────────────────
 
     def _eligible_pools_mask(self, job: Dict,
                               against_capacity: bool = False) -> np.ndarray:
@@ -545,15 +552,18 @@ class EagleHPCEnv(gym.Env):
 
         Returns the time delta elapsed (0.0 if no advance was possible).
         """
+        # Determine time until next arrival and completion
         n_ep = len(self._episode_indices)
         next_arrival    = (self._ep_submit_secs[self.job_idx]
                            if self.job_idx < n_ep else float("inf"))
         next_completion = self._running_keys[0] if self.running_jobs else float("inf")
 
+        # Advance to the nearest event- if both are in the past (shouldn't happen), no advance.
         dt_arrival    = (next_arrival - self.current_time
                          if next_arrival > self.current_time else float("inf"))
         dt_completion = next_completion
 
+        # Sanity check- if both next_arrival and next_completion are in the past, we have a bug
         dt = min(dt_arrival, dt_completion)
         if dt == float("inf") or dt <= 0.0:
             return 0.0
@@ -561,6 +571,7 @@ class EagleHPCEnv(gym.Env):
         delta = dt
         self.current_time += delta
 
+        # Update pending job ages and running job remaining times.
         if delta > 0.0:
             for j in self.pending_jobs:
                 j["age"] += delta
@@ -571,6 +582,7 @@ class EagleHPCEnv(gym.Env):
                 self.running_jobs[i]["remaining"] = r
                 self._running_keys[i]             = r
 
+        # Return the actual time advanced
         return delta
 
     def _assign_job(self, job: Dict, pool: str):
@@ -665,6 +677,7 @@ class EagleHPCEnv(gym.Env):
             if spec_r["gpus"] > 0:
                 self.free_gpu_slots += job["nodes_req"] * spec_r["gpus"]
 
+            # Update with job completed   
             self.jobs_completed += 1
 
             # Accumulate episode metrics
@@ -728,8 +741,8 @@ class EagleHPCEnv(gym.Env):
            1.0 if the current job is a backfill candidate, 0.0 if FCFS head.
 
         6. Cluster state (12 features):
-           Free cores and free nodes per pool (8), GPU slot utilisation (1),
-           global core utilisation (1), queue pressure (1), elapsed time (1).
+           Free cores and free nodes per pool (8), GPU slot utilization (1),
+           global core utilization (1), queue pressure (1), elapsed time (1).
 
         7. Action mask (N_ACTIONS features, returned separately):
            1.0 for valid pool assignments, 0.0 for invalid ones. Applied by
@@ -817,9 +830,9 @@ class EagleHPCEnv(gym.Env):
             buf[off + i*2]     = self.pool_free_cores[name] / self._pool_max_cores[i]
             buf[off + i*2 + 1] = self.pool_free_nodes[name] / self._pool_nodes_cap[i]
         off2 = off + N_POOLS * 2
-        buf[off2]   = self.free_gpu_slots / self._max_gpu_slots          # GPU utilisation
+        buf[off2]   = self.free_gpu_slots / self._max_gpu_slots          # GPU utilization
         used_cores  = self._total_cores - sum(self.pool_free_cores.values())
-        buf[off2+1] = used_cores / self._total_cores                     # global core utilisation
+        buf[off2+1] = used_cores / self._total_cores                     # global core utilization
         buf[off2+2] = min(len(self.pending_jobs) / 200.0, 1.0)          # queue pressure
         buf[off2+3] = min(self.current_time / (86400.0 * 30), 1.0)      # elapsed simulation time
 
@@ -843,7 +856,7 @@ class EagleHPCEnv(gym.Env):
         The agent selects a pool (action 0-3). If valid, the job is assigned
         and a shaped reward is returned. If invalid, a -1.0 penalty applies.
 
-        Reward components:
+        Reward components (antes da normalização):
             r_wait  = -alpha * min(wait_time / 24h, 1.0)
             r_core  = -beta  * core_waste_fraction
             r_mem   = -gamma * mem_waste_fraction
@@ -851,10 +864,9 @@ class EagleHPCEnv(gym.Env):
             r_look  = +eps_look if FCFS head is now schedulable
             r_thru  = +eps for each job that completes during time advance
 
-        Episode ends when:
-            - All jobs in the episode window have been processed.
-            - jobs_started >= max_jobs_episode (job count limit).
-            - current_time >= EPISODE_TIMEOUT_S (14-day simulation limit).
+        Final Normalization:
+            reward = reward / 15.0
+            (opcional: clip between -8 e 8 to more stable)
         """
         reward = 0.0
 
@@ -877,12 +889,21 @@ class EagleHPCEnv(gym.Env):
                 r_mem   = -self.gamma * running["mem_waste"]
                 r_gpu   = -self.delta * running["gpu_waste"]
                 r_look  = self._lookahead_bonus()
+
                 reward += r_wait + r_core + r_mem + r_gpu + r_look
             else:
                 reward -= 1.0  # invalid action penalty
 
         # Collect throughput bonuses from jobs completing during time advance
         reward += self._complete_jobs()
+
+        # ====================== REWARD NORMALIZATIOn ======================
+        #Normalize the scal of the reward to help the Critic learn better and reduce gradient explosion
+        reward = reward / 15.0                  
+
+        # Optional clipping
+        reward = np.clip(reward, -8.0, 8.0)
+        # =====================================================================
 
         has_next    = self._determine_schedulable_job()
         max_reached = self.jobs_started >= self.max_jobs_episode
