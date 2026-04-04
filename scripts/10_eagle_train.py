@@ -7,6 +7,12 @@ Uses RLlib with event-driven EagleHPCEnv.
 Episodes are defined by a fixed number of jobs (default: 2000),
 sampled randomly from the training set to ensure diverse coverage
 of the 2018-2022 workload patterns.
+
+Changes vs previous version:
+  - Removed user_freq, account_freq, partition_enc preprocessing.
+    These features introduced dataset-level leakage and are no longer
+    part of the observation space.
+  - n_partitions removed from data_ref payload.
 """
 
 import os
@@ -14,9 +20,6 @@ import sys
 import json
 import argparse
 from pathlib import Path
-
-#os.environ.setdefault("OMP_NUM_THREADS", "2")
-#os.environ.setdefault("MKL_NUM_THREADS", "2")
 
 import torch
 import ray
@@ -44,28 +47,28 @@ def load_split_info() -> dict:
 
 def main():
     parser = argparse.ArgumentParser(description="Train PPO scheduler on Eagle workload")
-    parser.add_argument("--iterations",   type=int,   default=500,
-                        help="Training iterations (default: 500)")
-    parser.add_argument("--workers",      type=int,   default=4,
-                        help="Parallel env runners (default: 4)")
-    parser.add_argument("--envs-per-worker", type=int, default=1,
+    parser.add_argument("--iterations",      type=int,   default=250,
+                        help="Training iterations (default: 250)")
+    parser.add_argument("--workers",         type=int,   default=8,
+                        help="Parallel env runners (default: 8)")
+    parser.add_argument("--envs-per-worker", type=int,   default=1,
                         help="Envs per runner (default: 1, CPU-only)")
-    parser.add_argument("--episode-jobs", type=int,   default=2000,
+    parser.add_argument("--episode-jobs",    type=int,   default=2000,
                         help="Jobs per episode (default: 2000)")
-    parser.add_argument("--window-size",  type=int,   default=32,
+    parser.add_argument("--window-size",     type=int,   default=32,
                         help="Queue observation window (default: 32)")
-    parser.add_argument("--sample-timeout", type=float, default=600.0,
+    parser.add_argument("--sample-timeout",  type=float, default=600.0,
                         help="Seconds to wait for samples from workers (default: 600)")
-    parser.add_argument("--ray-address", type=str, default=None,
-                        help="Endereço do cluster Ray (ex: ray://10.0.0.1:10001). "
-                             "Se omitido, inicia Ray local.")
+    parser.add_argument("--ray-address",     type=str,   default=None,
+                        help="Ray cluster address (e.g. ray://10.0.0.1:10001). "
+                             "If omitted, starts a local Ray instance.")
     # Reward weights
-    parser.add_argument("--alpha",    type=float, default=0.35)
-    parser.add_argument("--beta",     type=float, default=0.12)
-    parser.add_argument("--gamma",    type=float, default=0.12)
-    parser.add_argument("--delta",    type=float, default=0.06)
-    parser.add_argument("--eps",      type=float, default=0.60)
-    parser.add_argument("--eps-look", type=float, default=0.80)
+    parser.add_argument("--alpha",    type=float, default=0.35) #0.45 #0.4
+    parser.add_argument("--beta",     type=float, default=0.08) #0.1 #0.08
+    parser.add_argument("--gamma",    type=float, default=0.33) #0.25 #0.3
+    parser.add_argument("--delta",    type=float, default=0.20) #0.25 #0.2
+    parser.add_argument("--eps",      type=float, default=0.45) #0.3 #0.35
+    parser.add_argument("--eps-look", type=float, default=0.35) #0.3 #0.25
     args = parser.parse_args()
 
     n_runners       = args.workers
@@ -114,25 +117,23 @@ def main():
     import pandas as pd
     import numpy as np
 
+    # Only job-intrinsic features - no user/account/partition to avoid leakage.
     NEEDED_COLS = [
         "submit_time", "wallclock_req", "nodes_req", "processors_req",
         "gpus_req", "mem_req", "qos", "run_time",
-        "user", "account", "partition",
     ]
     df = pd.read_parquet(train_path, columns=NEEDED_COLS)
     df = df.sort_values("submit_time").reset_index(drop=True)
 
-    qos_order      = {"standby": 0, "normal": 1, "high": 2}
-    df["qos_enc"]  = df["qos"].map(qos_order).fillna(1).astype("float32")
-    n              = len(df)
-    df["user_freq"]    = (df["user"].map(df["user"].value_counts()) / n).astype("float32")
-    df["account_freq"] = (df["account"].map(df["account"].value_counts()) / n).astype("float32")
-    partition_cats     = pd.Categorical(df["partition"])
-    df["partition_enc"] = partition_cats.codes.astype("float32")
-    n_partitions        = float(max(partition_cats.codes.max(), 1))
+    # QoS: ordinal encoding standby(0) < normal(1) < high(2)
+    qos_order     = {"standby": 0, "normal": 1, "high": 2}
+    df["qos_enc"] = df["qos"].map(qos_order).fillna(1).astype("float32")
+
+    # Submit time: seconds relative to dataset start
     t0 = df["submit_time"].min()
     df["submit_sec"] = (df["submit_time"] - t0).dt.total_seconds().astype("float32")
-    df = df.drop(columns=["user", "account", "partition", "qos", "submit_time"])
+
+    df = df.drop(columns=["qos", "submit_time"])
     for col in ["wallclock_req", "nodes_req", "processors_req",
                 "gpus_req", "mem_req", "run_time"]:
         df[col] = df[col].astype("float32")
@@ -140,23 +141,23 @@ def main():
     col_index  = {c: i for i, c in enumerate(df.columns)}
     data_array = df.to_numpy(dtype="float32")
 
-    data_ref = ray.put({"data": data_array, "col_index": col_index,
-                        "n_partitions": n_partitions})
+    # Note: n_partitions removed - partition_enc no longer in observation space.
+    data_ref = ray.put({"data": data_array, "col_index": col_index})
     print(f"  Dataset in object store: {data_array.nbytes / 1e9:.2f} GB "
           f"({len(data_array):,} jobs, shared across all workers)")
     del df, data_array
 
     env_config = {
-        "data_ref":          data_ref,
-        "window_size":       args.window_size,
-        "max_jobs_episode":  episode_jobs,
-        "backfill_enabled":  True,
-        "alpha":             args.alpha,
-        "beta":              args.beta,
-        "gamma":             args.gamma,
-        "delta":             args.delta,
-        "eps":               args.eps,
-        "eps_look":          args.eps_look,
+        "data_ref":         data_ref,
+        "window_size":      args.window_size,
+        "max_jobs_episode": episode_jobs,
+        "backfill_enabled": True,
+        "alpha":            args.alpha,
+        "beta":             args.beta,
+        "gamma":            args.gamma,
+        "delta":            args.delta,
+        "eps":              args.eps,
+        "eps_look":         args.eps_look,
     }
 
     register_env("eagle-scheduler", lambda cfg: EagleHPCEnv(cfg))
@@ -180,16 +181,17 @@ def main():
         )
         .framework("torch")
         .training(
-            lr=5e-5,
-            gamma=0.97,
-            train_batch_size_per_learner=train_batch,
-            minibatch_size=minibatch,
-            num_epochs=15,
-            entropy_coeff=0.015,
-            clip_param=0.2,
-            vf_clip_param=0.6,
-            vf_loss_coeff=0.4,
-            grad_clip=0.8,
+            lr=3e-4, #1eee-4
+            gamma=0.98, #0.97
+            train_batch_size_per_learner=train_batch * 2, # Remove * 2
+            #minibatch_size=minibatch,
+            minibatch_size=max(1000, train_batch // 8),
+            num_epochs=10, #8
+            entropy_coeff=0.02, #0.03
+            clip_param=0.3, 
+            vf_clip_param=6.0, #5.0
+            vf_loss_coeff=1.0, #0.8
+            grad_clip=0.6, #0.5 #0.6
             use_kl_loss=False,
             kl_coeff=0.0,
             kl_target=0.01,
@@ -225,7 +227,7 @@ def main():
                 num_to_keep=5,
             ),
             storage_path=str(CHECKPOINT_DIR),
-            name="ppo_eagle_v11",
+            name="ppo_eagle_v12",
             verbose=1,
         ),
     )

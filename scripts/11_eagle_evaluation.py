@@ -11,11 +11,19 @@ Usage:
     python scripts/11_eagle_evaluation.py --episode-jobs 5000 --n-windows 3
     python scripts/11_eagle_evaluation.py --eval-starts "0,100000,500000"
     python scripts/11_eagle_evaluation.py --baselines-only
+
+Changes vs previous version:
+  - load_dataset: removed user_freq, account_freq, partition_enc preprocessing
+    and n_partitions from the data_ref payload (no longer in observation space).
+  - ObsPadWrapper: updated hardcoded obs_dim constants to reflect the new
+    environment obs_dim.
+    The wrapper is only applied when a genuine mismatch is detected at runtime.
 """
 
 import sys
 import json
 import argparse
+import contextlib
 from pathlib import Path
 from datetime import datetime
 
@@ -43,13 +51,13 @@ RESULTS_DIR    = PROJECT_ROOT / "results" / "eagle" / "evaluation"
 
 def parse_args():
     p = argparse.ArgumentParser()
-    p.add_argument("--episode-jobs", type=int, default=10_000)
-    p.add_argument("--n-windows",    type=int, default=3)
-    p.add_argument("--eval-starts",  type=str, default=None,
+    p.add_argument("--episode-jobs",   type=int,   default=10_000)
+    p.add_argument("--n-windows",      type=int,   default=3)
+    p.add_argument("--eval-starts",    type=str,   default=None,
                    help="Comma-separated start indices, e.g. '0,100000,500000'")
-    p.add_argument("--checkpoint",   type=str, default=None)
+    p.add_argument("--checkpoint",     type=str,   default=None)
     p.add_argument("--baselines-only", action="store_true")
-    p.add_argument("--warmup", type=float, default=0.0,
+    p.add_argument("--warmup",         type=float, default=0.0,
                    help="Pre-fill cluster to this utilization before each window "
                         "(0.0 = disabled, 0.7 = 70%% occupied). "
                         "Uses synthetic jobs with real workload footprints.")
@@ -83,37 +91,45 @@ def find_best_checkpoint(checkpoint_dir: Path) -> Path:
 
 
 def load_dataset(parquet_path: str):
+    """
+    Load and preprocess the test dataset into the Ray object store.
+
+    Only job-intrinsic features are retained. User/account/partition features
+    are excluded - they are no longer part of the observation space and their
+    inclusion would introduce dataset-level leakage.
+    """
     NEEDED_COLS = [
         "submit_time", "wallclock_req", "nodes_req", "processors_req",
         "gpus_req", "mem_req", "qos", "run_time",
-        "user", "account", "partition",
     ]
     df = pd.read_parquet(parquet_path, columns=NEEDED_COLS)
     df = df.sort_values("submit_time").reset_index(drop=True)
-    qos_order = {"standby": 0, "normal": 1, "high": 2}
+
+    qos_order     = {"standby": 0, "normal": 1, "high": 2}
     df["qos_enc"] = df["qos"].map(qos_order).fillna(1).astype("float32")
-    n = len(df)
-    df["user_freq"]     = (df["user"].map(df["user"].value_counts()) / n).astype("float32")
-    df["account_freq"]  = (df["account"].map(df["account"].value_counts()) / n).astype("float32")
-    partition_cats      = pd.Categorical(df["partition"])
-    df["partition_enc"] = partition_cats.codes.astype("float32")
-    n_partitions        = float(max(partition_cats.codes.max(), 1))
+
     t0 = df["submit_time"].min()
     df["submit_sec"] = (df["submit_time"] - t0).dt.total_seconds().astype("float32")
-    df = df.drop(columns=["user", "account", "partition", "qos", "submit_time"])
-    for col in ["wallclock_req", "nodes_req", "processors_req", "gpus_req", "mem_req", "run_time"]:
+
+    df = df.drop(columns=["qos", "submit_time"])
+    for col in ["wallclock_req", "nodes_req", "processors_req",
+                "gpus_req", "mem_req", "run_time"]:
         df[col] = df[col].astype("float32")
+
     col_index  = {c: i for i, c in enumerate(df.columns)}
     data_array = df.to_numpy(dtype="float32")
-    data_ref   = ray.put({"data": data_array, "col_index": col_index,
-                          "n_partitions": n_partitions})
+
+    # n_partitions removed - partition_enc no longer in observation space.
+    data_ref = ray.put({"data": data_array, "col_index": col_index})
     print(f"  Dataset in object store: {data_array.nbytes/1e6:.0f} MB ({len(data_array):,} jobs)")
     return data_ref, len(data_array)
 
 
 def load_policy_once(checkpoint_path: Path):
     """Load policy ONCE — reused across all windows."""
-    import pickle, torch, torch.nn as nn
+    import pickle
+    import torch
+    import torch.nn as nn
 
     policy_pkl = checkpoint_path / "policies" / "default_policy" / "policy_state.pkl"
     print(f"  Loading: {policy_pkl.relative_to(checkpoint_path.parent.parent.parent)}")
@@ -139,6 +155,7 @@ def load_policy_once(checkpoint_path: Path):
                 in_dim = h
             self.hidden = nn.Sequential(*layers)
             self.logits = nn.Linear(in_dim, n_actions)
+
         def forward(self, x):
             return self.logits(self.hidden(x))
 
@@ -165,14 +182,29 @@ def load_policy_once(checkpoint_path: Path):
     return action_fn, obs_dim
 
 
-def run_ppo_on_window(action_fn, env) -> dict:
-    """Run PPO on a given environment (may include padding wrapper)."""
+def run_ppo_on_window(action_fn, env, render_path=None) -> dict:
+    "Run the PPO policy"
     obs, _ = env.reset()
     done   = False
     steps  = 0
-    while not done:
-        obs, _, done, _, _ = env.step(action_fn(obs))
-        steps += 1
+
+    render_file = open(render_path, "w", encoding="utf-8") if render_path else None
+
+    try:
+        while not done:
+            action = action_fn(obs)
+            obs, _, done, _, _ = env.step(action)
+            steps += 1
+            if steps % 50 == 0 or done:
+                if render_file:
+                    with contextlib.redirect_stdout(render_file):
+                        env.render(last_action=action)
+                else:
+                    env.render(last_action=action)
+    finally:
+        if render_file:
+            render_file.close()
+
     m = env.get_metrics()
     m["steps"] = steps
     return m
@@ -187,12 +219,12 @@ def print_results(results: dict):
     print("-" * 76)
     for method, m in results.items():
         print(f"{method:<20} "
-              f"{m.get('avg_wait_time_h',0):>8.2f} "
-              f"{m.get('avg_slowdown',0):>9.2f} "
-              f"{m.get('avg_core_waste_pct',0):>8.1f} "
-              f"{m.get('avg_mem_waste_pct',0):>7.1f} "
-              f"{m.get('avg_gpu_waste_pct',0):>7.1f} "
-              f"{int(m.get('jobs_completed',0)):>7}")
+              f"{m.get('avg_wait_time_h', 0):>8.2f} "
+              f"{m.get('avg_slowdown', 0):>9.2f} "
+              f"{m.get('avg_core_waste_pct', 0):>8.1f} "
+              f"{m.get('avg_mem_waste_pct', 0):>7.1f} "
+              f"{m.get('avg_gpu_waste_pct', 0):>7.1f} "
+              f"{int(m.get('jobs_completed', 0)):>7}")
 
     if "PPO" in results:
         print("\n" + "=" * 76)
@@ -221,15 +253,59 @@ def average_across_windows(all_results: list) -> dict:
         "avg_core_waste_pct", "avg_mem_waste_pct", "avg_gpu_waste_pct",
         "util_standard", "util_large", "util_huge", "util_gpu",
     ]
-    methods = all_results[0].keys()
+    methods  = all_results[0].keys()
     averaged = {}
     for method in methods:
         vals = [r[method] for r in all_results if method in r]
         averaged[method] = {k: float(np.mean([v[k] for v in vals if k in v]))
                             for k in scalar_keys}
-        averaged[method]["utilisation_snapshots"] = vals[-1].get("utilisation_snapshots", [])
+        averaged[method]["utilization_snapshots"] = vals[-1].get("utilization_snapshots", [])
     return averaged
 
+
+# ── Obs-dim padding wrapper ───────────────────────────────────────────────────
+
+class ObsPadWrapper:
+    """
+    Compatibility shim for checkpoints trained with a different obs_dim.
+
+    Pads the observation vector with zeros at the end to match the
+    checkpoint's expected input size. Applied automatically when a mismatch
+    between ckpt_obs_dim and env_obs_dim is detected at startup.
+
+    This allows old checkpoints to be evaluated against the updated environment without 
+    retraining, accepting a minor quality degradation
+    from the mismatched features.
+    """
+
+    def __init__(self, env, pad_to: int):
+        self.env    = env
+        self.pad_to = pad_to
+
+    def _pad(self, obs_dict: dict) -> dict:
+        obs = obs_dict["obs"]
+        deficit = self.pad_to - len(obs)
+        if deficit > 0:
+            obs_dict = dict(obs_dict)
+            obs_dict["obs"] = np.pad(obs, (0, deficit), mode="constant")
+        return obs_dict
+
+    def reset(self, **kwargs):
+        obs_dict, info = self.env.reset(**kwargs)
+        return self._pad(obs_dict), info
+
+    def step(self, action):
+        obs_dict, reward, terminated, truncated, info = self.env.step(action)
+        return self._pad(obs_dict), reward, terminated, truncated, info
+
+    def get_metrics(self):
+        return self.env.get_metrics()
+    
+    def render(self, **kwargs):        
+        return self.env.render(**kwargs)
+
+
+# ── Main ──────────────────────────────────────────────────────────────────────
 
 def main():
     args = parse_args()
@@ -264,7 +340,7 @@ def main():
     data_ref, _ = load_dataset(test_path)
 
     # ── Load policy ONCE ──────────────────────────────────────────────────────
-    action_fn   = None
+    action_fn    = None
     ckpt_obs_dim = None
     if not args.baselines_only:
         try:
@@ -275,33 +351,41 @@ def main():
         except Exception as e:
             print(f"WARNING: Could not load PPO — {e}\nRunning baselines only.\n")
 
-    # ── Verify obs_dim and apply padding if needed ─────────────────────────────
-    force_pad = False
+    # ── Verify obs_dim compatibility ──────────────────────────────────────────
+    # Current env obs_dim is 441 (window_size=32).
+    # Old checkpoints trained before the eligible-mask addition used 457.
+    # The ObsPadWrapper handles any such mismatch transparently.
+    needs_pad = False
     if action_fn is not None:
         print("  Verifying obs_dim compatibility...")
-
-        test_config = {
-            "data_ref": data_ref,
+        probe_config = {
+            "data_ref":         data_ref,
             "max_jobs_episode": 10,
             "backfill_enabled": True,
-            "eval_start_idx": 0,
-            "window_size": 32,
+            "eval_start_idx":   0,
+            "window_size":      32,
         }
+        probe_env  = EagleHPCEnvWithMetrics(probe_config)
+        actual_dim = len(probe_env.reset()[0]["obs"])
+        probe_env  = None  # release
 
-        test_env = EagleHPCEnvWithMetrics(test_config)
-        actual_dim = len(test_env.reset()[0]["obs"])
-
-        print(f"  Checkpoint obs_dim = {ckpt_obs_dim}")
+        print(f"  Checkpoint obs_dim  = {ckpt_obs_dim}")
         print(f"  Environment obs_dim = {actual_dim}")
 
         if ckpt_obs_dim == actual_dim:
             print("  ✓ obs_dim matched perfectly!\n")
         else:
-            print(f"  ⚠ Mismatch detected ({ckpt_obs_dim} vs {actual_dim})")
-            print("     → Applying automatic padding for compatibility with checkpoint\n")
-            force_pad = True
+            diff = ckpt_obs_dim - actual_dim
+            print(f"  ⚠ Mismatch: checkpoint expects {ckpt_obs_dim}, "
+                  f"env produces {actual_dim} (diff={diff:+d})")
+            if diff > 0:
+                print(f"    → Padding env obs with {diff} zeros for compatibility\n")
+                needs_pad = True
+            else:
+                print(f"    → WARNING: checkpoint obs_dim < env obs_dim. "
+                      f"Evaluation may be unreliable.\n")
 
-    # ── Run all windows ───────────────────────────────────────────────────────
+    # ── Baselines registry ────────────────────────────────────────────────────
     baselines = {
         "FCFS+BestFit":  evaluate_fcfs_bestfit,
         "FCFS+FirstFit": evaluate_fcfs_firstfit,
@@ -310,6 +394,7 @@ def main():
         "Random":        evaluate_random,
     }
 
+    # ── Run all windows ───────────────────────────────────────────────────────
     all_window_results = []
 
     for w_idx, start in enumerate(starts):
@@ -328,38 +413,18 @@ def main():
         }
         window_results = {}
 
-        # PPO (with optional padding wrapper)
+        # PPO
         if action_fn is not None:
             print("  [1] PPO...")
-
-            base_env = EagleHPCEnvWithMetrics(dict(env_config))
-
-            # Apply padding wrapper only if mismatch exists
-            if force_pad and ckpt_obs_dim == 461 and actual_dim == 457:
-                class ObsPadWrapper:
-                    """Wrapper that adds 4 zero features to match checkpoint obs_dim=461"""
-                    def __init__(self, env):
-                        self.env = env
-                    def reset(self, **kwargs):
-                        obs_dict, info = self.env.reset(**kwargs)
-                        obs_dict["obs"] = np.pad(obs_dict["obs"], (0, 4), mode='constant')
-                        return obs_dict, info
-                    def step(self, action):
-                        obs_dict, reward, terminated, truncated, info = self.env.step(action)
-                        obs_dict["obs"] = np.pad(obs_dict["obs"], (0, 4), mode='constant')
-                        return obs_dict, reward, terminated, truncated, info
-                    def get_metrics(self):
-                        return self.env.get_metrics()
-
-                env = ObsPadWrapper(base_env)
-            else:
-                env = base_env
-
-            m = run_ppo_on_window(action_fn, env)
+            base_env    = EagleHPCEnvWithMetrics(dict(env_config))
+            env         = ObsPadWrapper(base_env, ckpt_obs_dim) if needs_pad else base_env
+            render_path = RESULTS_DIR / f"render_ppo_win{w_idx+1}.txt"
+            m           = run_ppo_on_window(action_fn, env, render_path=render_path)
             window_results["PPO"] = m
             print(f"    ✓ {m['jobs_completed']} jobs · "
-                  f"wait={m['avg_wait_time_h']:.2f}h · "
-                  f"core_waste={m['avg_core_waste_pct']:.1f}%  ({m['steps']} steps)")
+                f"wait={m['avg_wait_time_h']:.2f}h · "
+                f"core_waste={m['avg_core_waste_pct']:.1f}%  ({m['steps']} steps)")
+            print(f"    Render → {render_path}")
 
         # Baselines
         start_n = 2 if action_fn else 1
@@ -383,7 +448,7 @@ def main():
     averaged = average_across_windows(all_window_results)
     print_results(averaged)
 
-    # Per-window table
+    # Per-window breakdown
     print(f"\n{'─' * 76}")
     print("PER-WINDOW BREAKDOWN  (wait_h / slowdown / core_waste%)")
     print(f"{'─' * 76}")
@@ -394,11 +459,10 @@ def main():
         row = f"{method:<20}"
         for wr in all_window_results:
             if method in wr:
-                m = wr[method]
-                row += f"  {m['avg_wait_time_h']:>4.1f}h"
+                row += f"  {wr[method]['avg_wait_time_h']:>4.1f}h"
         print(row)
 
-    # ── Save ──────────────────────────────────────────────────────────────────
+    # ── Save results ──────────────────────────────────────────────────────────
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     scalar_keys = [
@@ -411,7 +475,9 @@ def main():
     per_window_path = RESULTS_DIR / f"eval_per_window_{timestamp}.json"
     with open(per_window_path, "w") as f:
         json.dump([{
-            "window": i+1, "start_idx": s, "end_idx": s + args.episode_jobs,
+            "window":   i + 1,
+            "start_idx": s,
+            "end_idx":   s + args.episode_jobs,
             "results": {
                 method: {k: v for k, v in m.items() if k in scalar_keys}
                 for method, m in wr.items()
@@ -429,20 +495,19 @@ def main():
     # ── Plots ─────────────────────────────────────────────────────────────────
     try:
         from src.evaluation.visualizations import plot_comparison, plot_utilization_timeseries
-        EVAL_DIR  = RESULTS_DIR
-        plots_dir = EVAL_DIR / f"plots_{timestamp}"
+        plots_dir = RESULTS_DIR / f"plots_{timestamp}"
         plots_dir.mkdir(parents=True, exist_ok=True)
 
         plot_comparison(averaged, plots_dir)
         print(f"\n  Plots → {plots_dir}")
 
-        print("  Utilisation timeseries:")
+        print("  Utilization timeseries:")
         for w_idx, (start, wr) in enumerate(zip(starts, all_window_results)):
-            win_label  = f"win{w_idx+1}_jobs{start//1000}k"
-            win_dir    = plots_dir / win_label
+            win_label = f"win{w_idx+1}_jobs{start//1000}k"
+            win_dir   = plots_dir / win_label
             win_dir.mkdir(parents=True, exist_ok=True)
             for method, m in wr.items():
-                snaps = m.get("utilisation_snapshots", [])
+                snaps = m.get("utilization_snapshots", [])
                 if snaps:
                     plot_utilization_timeseries(snaps, method, win_dir)
                     safe = method.replace("+", "_").replace(" ", "_")
