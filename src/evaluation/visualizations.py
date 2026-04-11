@@ -1,28 +1,27 @@
 """
-Visualization and metrics saving utilities 
+Visualization and metrics saving utilities
 ===========================================================
 All metric keys match EagleHPCEnvWithMetrics.get_metrics() output:
   avg_wait_time_h, avg_turnaround_h, avg_slowdown,
   avg_core_waste_pct, avg_mem_waste_pct, avg_gpu_waste_pct,
-  util_standard, util_large, util_huge, util_gpu
+  util_standard, util_large, util_huge, util_gpu,
+  invalid_action_rate, throughput_jobs_per_hour,
+  wait_time_std_h, p95_wait_time_h, jain_fairness_index
 """
 
 import json
 import numpy as np
 import matplotlib.pyplot as plt
-import matplotlib.gridspec as gridspec
 from pathlib import Path
 from typing import Dict
 
 
 # ── Colour palette ────────────────────────────────────────────────────────────
-# PPO gets a distinct colour; baselines share a neutral palette.
 METHOD_COLORS = {
     "PPO":           "#2ecc71",
     "PPO (Eagle)":   "#2ecc71",
-    "FCFS+BestFit":  "#3498db",
-    "FCFS+FirstFit": "#5dade2",
-    "SJF+BestFit":   "#f39c12",
+    "FCFS+FirstFit": "#3498db",
+    "MemoryFitBest": "#f39c12",
     "WorstFit":      "#e74c3c",
     "BackfillOnly":  "#e74c3c",
     "Random":        "#95a5a6",
@@ -54,11 +53,12 @@ def save_metrics(metrics_dict: Dict[str, Dict], output_path: str | Path):
 
 def plot_comparison(metrics_dict: Dict[str, Dict], output_dir: str | Path):
     """
-    Produces two figures:
-      1. comparison_bar.png   — 6-panel bar chart (main dissertation figure)
-      2. comparison_radar.png — radar chart for quick visual summary
-      3. utilization.png      — pool utilization breakdown (if data available)
-      4. action_dist.png      — action distribution per method (if data available)
+    Produces figures:
+      1. comparison_bar.png    - 6-panel bar chart (main dissertation figure)
+      2. comparison_radar.png  - radar chart for quick visual summary
+      3. utilization.png       - pool utilization breakdown
+      4. action_dist.png       - action distribution per method (PPO only)
+      5. fairness_bar.png      - Jain Fairness Index + wait time distribution
     """
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -67,6 +67,7 @@ def plot_comparison(metrics_dict: Dict[str, Dict], output_dir: str | Path):
     _plot_radar(metrics_dict, output_dir)
     _plot_pool_utilization(metrics_dict, output_dir)
     _plot_action_distribution(metrics_dict, output_dir)
+    _plot_fairness(metrics_dict, output_dir)
 
     print(f"  Plots saved → {output_dir}")
 
@@ -78,16 +79,16 @@ def _plot_bar(metrics_dict: Dict[str, Dict], output_dir: Path):
     colors  = [_color(m) for m in methods]
 
     panels = [
-        ("avg_wait_time_h",    "Avg wait time (h)",        False),
-        ("avg_turnaround_h",   "Avg turnaround (h)",       False),
-        ("avg_slowdown",       "Avg slowdown",             False),
-        ("avg_core_waste_pct", "Core waste (%)",           False),
-        ("avg_mem_waste_pct",  "Memory waste (%)",         False),
-        ("jobs_completed",     "Jobs completed",           True),
+        ("avg_wait_time_h",    "Avg wait time (h)",   False),
+        ("avg_turnaround_h",   "Avg turnaround (h)",  False),
+        ("avg_slowdown",       "Avg slowdown",        False),
+        ("avg_core_waste_pct", "Core waste (%)",      False),
+        ("avg_mem_waste_pct",  "Memory waste (%)",    False),
+        ("jobs_completed",     "Jobs completed",      True),
     ]
 
     fig, axes = plt.subplots(2, 3, figsize=(16, 9))
-    fig.suptitle("Scheduling policy comparison — Eagle cluster",
+    fig.suptitle("Scheduling policy comparison - Eagle cluster",
                  fontsize=14, fontweight="bold", y=1.01)
 
     for ax, (key, label, higher_is_better) in zip(axes.flat, panels):
@@ -102,7 +103,7 @@ def _plot_bar(metrics_dict: Dict[str, Dict], output_dir: Path):
 
         # Value labels
         for bar, v in zip(bars, values):
-            h = bar.get_height()
+            h   = bar.get_height()
             fmt = f"{v:.0f}" if v >= 100 else f"{v:.2f}"
             ax.text(bar.get_x() + bar.get_width() / 2, h * 1.01,
                     fmt, ha="center", va="bottom", fontsize=8)
@@ -139,7 +140,7 @@ def _plot_bar(metrics_dict: Dict[str, Dict], output_dir: Path):
 def _plot_radar(metrics_dict: Dict[str, Dict], output_dir: Path):
     """
     Radar / spider chart. Metrics are normalised so that 1.0 = worst,
-    0.0 = best — so a smaller area means better performance.
+    0.0 = best - so a smaller area means better performance.
     """
     radar_metrics = [
         ("avg_wait_time_h",    "Wait\ntime"),
@@ -152,16 +153,12 @@ def _plot_radar(metrics_dict: Dict[str, Dict], output_dir: Path):
     keys   = [r[0] for r in radar_metrics]
     N      = len(keys)
 
-    # Raw values per method
-    raw = {m: [metrics_dict[m].get(k, 0) for k in keys]
-           for m in metrics_dict}
-
-    # Normalise 0–1 across methods (1 = worst)
+    raw     = {m: [metrics_dict[m].get(k, 0) for k in keys] for m in metrics_dict}
     col_max = [max(raw[m][i] for m in raw) for i in range(N)]
     col_max = [v if v > 0 else 1 for v in col_max]
     norm    = {m: [raw[m][i] / col_max[i] for i in range(N)] for m in raw}
 
-    angles = [n / N * 2 * np.pi for n in range(N)]
+    angles  = [n / N * 2 * np.pi for n in range(N)]
     angles += angles[:1]
 
     fig, ax = plt.subplots(figsize=(7, 7), subplot_kw=dict(polar=True))
@@ -193,7 +190,7 @@ def _plot_radar(metrics_dict: Dict[str, Dict], output_dir: Path):
 # ── 3. Pool utilization ───────────────────────────────────────────────────────
 
 def _plot_pool_utilization(metrics_dict: Dict[str, Dict], output_dir: Path):
-    pool_keys = ["util_standard", "util_large", "util_huge", "util_gpu"]
+    pool_keys   = ["util_standard", "util_large", "util_huge", "util_gpu"]
     pool_labels = ["Standard", "Large", "Huge", "GPU"]
 
     # Only include methods that have utilization data
@@ -202,8 +199,8 @@ def _plot_pool_utilization(metrics_dict: Dict[str, Dict], output_dir: Path):
     if not methods:
         return
 
-    x      = np.arange(len(pool_labels))
-    width  = 0.8 / max(len(methods), 1)
+    x       = np.arange(len(pool_labels))
+    width   = 0.8 / max(len(methods), 1)
     offsets = np.linspace(-(len(methods)-1)/2, (len(methods)-1)/2, len(methods))
 
     fig, ax = plt.subplots(figsize=(10, 5))
@@ -214,7 +211,7 @@ def _plot_pool_utilization(metrics_dict: Dict[str, Dict], output_dir: Path):
 
     ax.set_xticks(x)
     ax.set_xticklabels(pool_labels, fontsize=11)
-    ax.set_ylabel("utilization (%)", fontsize=11)
+    ax.set_ylabel("Utilization (%)", fontsize=11)
     ax.set_title("Pool utilization by method", fontsize=13, fontweight="bold")
     ax.legend(fontsize=9, frameon=False)
     ax.grid(axis="y", alpha=0.3, linestyle="--")
@@ -224,7 +221,7 @@ def _plot_pool_utilization(metrics_dict: Dict[str, Dict], output_dir: Path):
     path = output_dir / "utilization.png"
     plt.savefig(path, dpi=300, bbox_inches="tight")
     plt.close()
-    print(f"  utilization: {path.name}")
+    print(f"  Utilization: {path.name}")
 
 
 # ── 4. Action distribution ────────────────────────────────────────────────────
@@ -253,10 +250,15 @@ def _plot_action_distribution(metrics_dict: Dict[str, Dict], output_dir: Path):
         )
         for t in autotexts:
             t.set_fontsize(9)
+
+        # Annotate with invalid action rate if available
+        inv_rate = metrics_dict[method].get("invalid_action_rate", None)
+        if inv_rate is not None:
+            ax.set_xlabel(f"Invalid rate: {inv_rate*100:.1f}%", fontsize=9, color="#e74c3c")
+
         ax.set_title(method, fontsize=10, fontweight="bold")
 
-    fig.suptitle("Action distribution (pool choices)",
-                 fontsize=12, fontweight="bold")
+    fig.suptitle("Action distribution (pool choices)", fontsize=12, fontweight="bold")
     plt.tight_layout()
     path = output_dir / "action_dist.png"
     plt.savefig(path, dpi=300, bbox_inches="tight")
@@ -264,7 +266,72 @@ def _plot_action_distribution(metrics_dict: Dict[str, Dict], output_dir: Path):
     print(f"  Action dist: {path.name}")
 
 
-# ── utilization time series (single method) ───────────────────────────────────
+# ── 5. Fairness & wait distribution ──────────────────────────────────────────
+
+def _plot_fairness(metrics_dict: Dict[str, Dict], output_dir: Path):
+    """
+    Two-panel chart:
+      Left:  Jain Fairness Index per method (higher = fairer)
+      Right: p95 wait time vs avg wait time (gap = tail latency problem)
+    """
+    methods = list(metrics_dict.keys())
+    colors  = [_color(m) for m in methods]
+
+    jain   = [metrics_dict[m].get("jain_fairness_index", 0)   for m in methods]
+    avg_wt = [metrics_dict[m].get("avg_wait_time_h", 0)        for m in methods]
+    p95_wt = [metrics_dict[m].get("p95_wait_time_h", 0)        for m in methods]
+    std_wt = [metrics_dict[m].get("wait_time_std_h", 0)        for m in methods]
+
+    # Only plot if we have the data
+    if all(j == 0 for j in jain):
+        return
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14, 5))
+    fig.suptitle("Fairness & Wait Time Distribution", fontsize=13, fontweight="bold")
+
+    # ── Left: Jain Fairness Index ─────────────────────────────────────────────
+    bars = ax1.bar(methods, jain, color=colors, alpha=0.85,
+                   edgecolor="white", linewidth=0.5)
+    best_idx = int(np.argmax(jain))
+    bars[best_idx].set_edgecolor("black")
+    bars[best_idx].set_linewidth(2)
+
+    for bar, v in zip(bars, jain):
+        ax1.text(bar.get_x() + bar.get_width() / 2, bar.get_height() * 1.01,
+                 f"{v:.3f}", ha="center", va="bottom", fontsize=9)
+
+    ax1.axhline(1.0, color="green", linestyle="--", alpha=0.5, label="Perfect fairness")
+    ax1.set_title("Jain Fairness Index\n(higher = fairer)", fontsize=11, fontweight="bold")
+    ax1.set_ylabel("Fairness Index", fontsize=10)
+    ax1.set_ylim(0, 1.15)
+    ax1.tick_params(axis="x", rotation=20, labelsize=8)
+    ax1.grid(axis="y", alpha=0.3, linestyle="--")
+    ax1.legend(fontsize=8)
+
+    # ── Right: avg vs p95 wait time ───────────────────────────────────────────
+    x      = np.arange(len(methods))
+    width  = 0.35
+
+    ax2.bar(x - width/2, avg_wt, width, label="Avg wait (h)",
+            color=colors, alpha=0.85, edgecolor="white")
+    ax2.bar(x + width/2, p95_wt, width, label="P95 wait (h)",
+            color=colors, alpha=0.45, edgecolor="white", hatch="//")
+
+    ax2.set_xticks(x)
+    ax2.set_xticklabels(methods, rotation=20, fontsize=8)
+    ax2.set_title("Avg vs P95 Wait Time\n(gap = tail latency)", fontsize=11, fontweight="bold")
+    ax2.set_ylabel("Wait time (h)", fontsize=10)
+    ax2.legend(fontsize=9)
+    ax2.grid(axis="y", alpha=0.3, linestyle="--")
+
+    plt.tight_layout()
+    path = output_dir / "fairness_bar.png"
+    plt.savefig(path, dpi=300, bbox_inches="tight")
+    plt.close()
+    print(f"  Fairness:    {path.name}")
+
+
+# ── Utilization time series (single method) ───────────────────────────────────
 
 def plot_utilization_timeseries(snapshots: list, method: str,
                                 output_dir: str | Path):
@@ -277,16 +344,16 @@ def plot_utilization_timeseries(snapshots: list, method: str,
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    times = [s["time_days"] for s in snapshots]
+    times = [s["time_days"]    for s in snapshots]
     util  = [s["utilization"] * 100 for s in snapshots]
-    pend  = [s["pending"] for s in snapshots]
+    pend  = [s["pending"]      for s in snapshots]
 
     fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(12, 6), sharex=True)
 
     ax1.plot(times, util, linewidth=1, color=_color(method), alpha=0.8)
     ax1.fill_between(times, util, alpha=0.15, color=_color(method))
     ax1.set_ylabel("Cluster utilization (%)", fontsize=10)
-    ax1.set_title(f"Cluster utilization over time — {method}",
+    ax1.set_title(f"Cluster utilization over time - {method}",
                   fontsize=12, fontweight="bold")
     ax1.set_ylim(0, 105)
     ax1.grid(alpha=0.3)

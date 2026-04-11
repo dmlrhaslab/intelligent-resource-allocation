@@ -11,6 +11,8 @@ Changes vs previous version:
   - action_counts uses 4 actions: 0=standard, 1=large, 2=huge, 3=gpu
   - warmup_utilization: optionally pre-fills the cluster with synthetic
     running jobs so evaluation starts under realistic load conditions.
+  - Added metrics: invalid_actions, throughput_jobs_per_hour,
+    jain_fairness_index, wait_time_std, p95_wait_time_h.
 """
 
 import bisect
@@ -25,21 +27,18 @@ class EagleHPCEnvWithMetrics(EagleHPCEnv):
       - Per-job completion records (wait, turnaround, slowdown, waste)
       - Per-pool utilization snapshots over time
       - Resource utilization integral (area under utilization curve)
+      - Invalid action tracking (actions attempted on ineligible pools)
+      - Throughput (jobs/hour of simulation time)
+      - Jain Fairness Index over wait times
+      - Wait time standard deviation and 95th percentile
       - Optional warm-up: pre-fills the cluster to a target utilization
         before the first real scheduling decision, simulating a realistic
         steady-state load rather than an empty-cluster start.
-
-    Warm-up usage:
-        env = EagleHPCEnvWithMetrics({
-            ...,
-            "warmup_utilization": 0.7,   # fill cluster to ~70% before eval
-            "warmup_seed": 42,            # reproducible warm-up (optional)
-        })
     """
 
     def __init__(self, config: Optional[Dict] = None):
         config = config or {}
-        # Warm-up parameters — consumed here, not passed to parent
+        # Warm-up parameters - consumed here, not passed to parent
         self._warmup_utilization = float(config.pop("warmup_utilization", 0.0))
         self._warmup_seed        = config.pop("warmup_seed", None)
         super().__init__(config)
@@ -56,6 +55,12 @@ class EagleHPCEnvWithMetrics(EagleHPCEnv):
 
         # 4 actions: 0=standard, 1=large, 2=huge, 3=gpu
         self.action_counts = {i: 0 for i in range(4)}
+
+        # Invalid action counter - actions attempted on ineligible pools
+        self.invalid_action_count = 0
+
+        # Per-job wait times for fairness/distribution metrics
+        self._wait_times: List[float] = []
 
         # Inject synthetic warm-up load if requested
         if self._warmup_utilization > 0.0:
@@ -77,7 +82,7 @@ class EagleHPCEnvWithMetrics(EagleHPCEnv):
         realistic mid-execution state.
 
         The warm-up does NOT affect metrics accumulators (total_wait_time,
-        etc.) — synthetic jobs are excluded from all performance measurements.
+        etc.) - synthetic jobs are excluded from all performance measurements.
         Only real jobs scheduled after reset() count toward metrics.
         """
         rng = np.random.default_rng(self._warmup_seed)
@@ -92,9 +97,7 @@ class EagleHPCEnvWithMetrics(EagleHPCEnv):
         # Collect candidate job profiles from the first real episode jobs
         n_candidates = min(200, len(self._episode_indices))
         candidates   = []
-        ci           = self._col_index
         for idx in self._episode_indices[:n_candidates]:
-            row = self._data[int(idx)]
             job = self._row_to_job(int(idx))
             if not self._is_permanently_infeasible(job):
                 candidates.append(job)
@@ -103,13 +106,13 @@ class EagleHPCEnvWithMetrics(EagleHPCEnv):
             return
 
         attempts      = 0
-        max_attempts  = 5000   # enough for 90% fill with large clusters
-        no_fit_streak = 0      # consecutive failures — stops if cluster is full
+        max_attempts  = 5000
+        no_fit_streak = 0
 
         while currently_used < target_used and attempts < max_attempts:
             attempts += 1
 
-            # Pick a random real job as template — prefer small jobs for packing
+            # Pick a random real job as template - prefer small jobs for packing
             template = candidates[int(rng.integers(0, len(candidates)))]
 
             # Find an eligible pool with enough free space
@@ -195,7 +198,7 @@ class EagleHPCEnvWithMetrics(EagleHPCEnv):
               f"→ {achieved*100:.1f}% cluster utilization "
               f"(target: {target_utilization*100:.0f}%)")
 
-    # ── Override _complete_jobs — skip metrics for synthetic jobs ─────────────
+    # ── Override _complete_jobs - skip metrics for synthetic jobs ─────────────
 
     def _complete_jobs(self) -> float:
         """
@@ -237,6 +240,9 @@ class EagleHPCEnvWithMetrics(EagleHPCEnv):
             self.total_mem_waste  += job["mem_waste"]
             self.total_gpu_waste  += job["gpu_waste"]
 
+            # Collect per-job wait time for distribution metrics
+            self._wait_times.append(wait_time)
+
             self.completed_jobs_history.append({
                 "job_id":        job["job_id"],
                 "pool":          job["pool"],
@@ -262,10 +268,18 @@ class EagleHPCEnvWithMetrics(EagleHPCEnv):
 
         return throughput_reward
 
-    # ── Override step — capture utilization snapshots ─────────────────────────
+    # ── Override step - capture utilization snapshots + invalid actions ───────
 
     def step(self, action: int):
         self.action_counts[action] = self.action_counts.get(action, 0) + 1
+
+        # Track invalid actions before delegating to parent
+        if self._job_to_schedule is not None:
+            from src.envs.eagle_env import ACTION_TO_POOL
+            target_pool = ACTION_TO_POOL[action]
+            mask = self._eligible_pools_mask(self._job_to_schedule)
+            if not mask[self._pool_idx[target_pool]]:
+                self.invalid_action_count += 1
 
         dt = self.current_time - self._last_snapshot_time
         if dt > 0:
@@ -292,14 +306,17 @@ class EagleHPCEnvWithMetrics(EagleHPCEnv):
     def get_metrics(self) -> Dict:
         base       = super().get_metrics()
         total_time = max(self.current_time, 1.0)
+        n          = max(self.jobs_completed, 1)
 
+        # ── Pool utilization ──────────────────────────────────────────────────
         pool_util = {}
         for pool, spec in POOL_SPECS.items():
-            max_node_time     = spec["nodes"] * total_time
+            max_node_time = spec["nodes"] * total_time
             pool_util[f"util_{pool}"] = (
                 self.pool_node_time[pool] / max(max_node_time, 1.0)
             )
 
+        # ── Action distribution ───────────────────────────────────────────────
         total_actions = max(sum(self.action_counts.values()), 1)
         action_labels = {0: "standard", 1: "large", 2: "huge", 3: "gpu"}
         action_dist   = {
@@ -307,11 +324,42 @@ class EagleHPCEnvWithMetrics(EagleHPCEnv):
             for a in range(4)
         }
 
+        # ── Invalid actions ───────────────────────────────────────────────────
+        invalid_rate = self.invalid_action_count / max(total_actions, 1)
+
+        # ── Throughput (jobs per simulated hour) ──────────────────────────────
+        total_hours = total_time / 3600.0
+        throughput_jobs_per_hour = self.jobs_completed / max(total_hours, 1.0)
+
+        # ── Wait time distribution metrics ────────────────────────────────────
+        if self._wait_times:
+            wt_arr         = np.array(self._wait_times)
+            wait_time_std  = float(np.std(wt_arr)) / 3600.0   # hours
+            p95_wait_time  = float(np.percentile(wt_arr, 95)) / 3600.0  # hours
+
+            # Jain Fairness Index: J = (Σx)² / (n · Σx²)
+            # 1.0 = perfectly fair (all jobs wait the same), lower = unfair
+            sum_x  = float(np.sum(wt_arr))
+            sum_x2 = float(np.sum(wt_arr ** 2))
+            jain_fairness = (sum_x ** 2) / (n * max(sum_x2, 1e-9))
+        else:
+            wait_time_std  = 0.0
+            p95_wait_time  = 0.0
+            jain_fairness  = 1.0
+
         return {
             **base,
             **pool_util,
             **action_dist,
-            "total_time_days":        total_time / 86400.0,
-            "completed_jobs_details": self.completed_jobs_history,
-            "utilization_snapshots":  self.utilization_snapshots,
+            # ── New metrics ───────────────────────────────────────────────────
+            "invalid_action_count":      self.invalid_action_count,
+            "invalid_action_rate":       invalid_rate,
+            "throughput_jobs_per_hour":  throughput_jobs_per_hour,
+            "wait_time_std_h":           wait_time_std,
+            "p95_wait_time_h":           p95_wait_time,
+            "jain_fairness_index":       jain_fairness,
+            # ── Time/detail ──────────────────────────────────────────────────
+            "total_time_days":           total_time / 86400.0,
+            "completed_jobs_details":    self.completed_jobs_history,
+            "utilization_snapshots":     self.utilization_snapshots,
         }

@@ -181,7 +181,7 @@ def main():
         )
         .framework("torch")
         .training(
-            lr=3e-4, #1eee-4
+            lr=2e-4, #1e-4 #3e-4
             gamma=0.98, #0.97
             train_batch_size_per_learner=train_batch * 2, # Remove * 2
             #minibatch_size=minibatch,
@@ -190,7 +190,7 @@ def main():
             entropy_coeff=0.02, #0.03
             clip_param=0.3, 
             vf_clip_param=6.0, #5.0
-            vf_loss_coeff=1.0, #0.8
+            vf_loss_coeff=0.8, #0.8 #1
             grad_clip=0.6, #0.5 #0.6
             use_kl_loss=False,
             kl_coeff=0.0,
@@ -208,7 +208,7 @@ def main():
         .debugging(log_level="WARN")
         .reporting(
             # Must be >= train_batch to avoid empty iterations.
-            min_sample_timesteps_per_iteration=train_batch,
+            min_sample_timesteps_per_iteration=train_batch * 2,
         )
     )
 

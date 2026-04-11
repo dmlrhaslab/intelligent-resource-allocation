@@ -21,7 +21,6 @@ Architecture:
 
 Observation space (369 features total):
   [32 x 7]   pending queue window  - top jobs in FCFS order
-                (removed: user_freq, account_freq, partition_enc)
   [16 x 7]   running jobs window   - jobs closest to completion
   [     8]   queue aggregate stats - mean/max walltime, nodes, gpu/small/large fractions
   [     4]   pool release times    - min remaining time per pool
@@ -112,6 +111,13 @@ IS_BACKFILL_FEATS  = 1    # binary flag: is current job a backfill candidate?
 ELIGIBLE_MASK_FEATS = 4   # explicit feasibility bits for the current job (one per pool)
 MEM_FIT_FEATS       = 4   # memory fit features per each pool
 CLUSTER_FEATS      = 12   # free cores/nodes per pool, GPU util, core util, queue, time
+
+POOL_SCARCITY_WEIGHT = {
+    "standard": 0.00,
+    "large":    0.10,
+    "huge":     0.40,
+    "gpu":      0.35,
+}
 
 
 class EagleHPCEnv(gym.Env):
@@ -956,7 +962,7 @@ class EagleHPCEnv(gym.Env):
         # Encodes how well this job's memory demand matches each pool.
         # Values close to 1.0 mean the pool is a tight fit (efficient).
         # Values close to 0.0 mean massive overallocation (wasteful).
-        # 0.0 also means the job doesn't fit (ineligible) — combined with
+        # 0.0 also means the job doesn't fit (ineligible) - combined with
         # the eligible mask the critic can distinguish the two cases.
         off = self._elig_end
         if self._job_to_schedule is not None:
@@ -1020,18 +1026,20 @@ class EagleHPCEnv(gym.Env):
             target_pool = ACTION_TO_POOL[action]
             mask        = self._eligible_pools_mask(self._job_to_schedule)
 
-            POOL_SCARCITY_WEIGHT = {
-                "standard": 0.00,
-                "large":    0.10,
-                "huge":     0.40,
-                "gpu":      0.35,
-            }
-
             if mask[self._pool_idx[target_pool]]:
+                
+                #head_job = self.pending_jobs[0] if self.pending_jobs else None
+                #head_age = head_job["age"] if head_job else 0.0
+                #r_wait = -self.alpha * min(head_age / MAX_WAIT_REF_S, 1.0)
                 
                 head_job = self.pending_jobs[0] if self.pending_jobs else None
                 head_age = head_job["age"] if head_job else 0.0
-                r_wait = -self.alpha * min(head_age / MAX_WAIT_REF_S, 1.0)
+                job_age  = self._job_to_schedule["age"]
+
+                r_wait = -self.alpha * (
+                    0.8 * min(head_age / MAX_WAIT_REF_S, 1.0) +
+                    0.2 * min(job_age  / MAX_WAIT_REF_S, 1.0)
+)
                 
                 self._assign_job(self._job_to_schedule, target_pool)
 
@@ -1142,7 +1150,7 @@ class EagleHPCEnv(gym.Env):
                     decision_str += "  ✓ optimal (best-fit)"
                 print(f"   {decision_str}")
 
-                # Tabela com memória — o critério real de diferenciação
+                # Tabela com memória - o critério real de diferenciação
                 print(f"\n   {'Pool':<10} {'Mem/node':>9} {'Mem req':>9} {'Mem waste':>10} "
                     f"{'Cores/node':>11} {'Core waste':>11} {'Free nodes':>11}")
                 print(f"   {'-'*75}")

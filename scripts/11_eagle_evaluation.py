@@ -12,12 +12,11 @@ Usage:
     python scripts/11_eagle_evaluation.py --eval-starts "0,100000,500000"
     python scripts/11_eagle_evaluation.py --baselines-only
 
-Changes vs previous version:
-  - load_dataset: removed user_freq, account_freq, partition_enc preprocessing
-    and n_partitions from the data_ref payload (no longer in observation space).
-  - ObsPadWrapper: updated hardcoded obs_dim constants to reflect the new
-    environment obs_dim.
-    The wrapper is only applied when a genuine mismatch is detected at runtime.
+Baselines:
+    FCFS+FirstFit  - SLURM default (primary baseline)
+    MemoryFitBest  - memory-aware heuristic (informed upper bound)
+    WorstFit       - worst-fit (lower bound)
+    Random         - random valid action (absolute lower bound)
 """
 
 import sys
@@ -36,9 +35,10 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 from src.envs.eagle_env import EagleHPCEnv
 from src.envs.eagle_metrics import EagleHPCEnvWithMetrics
 from src.evaluation.eagle_baselines import (
-    evaluate_fcfs_bestfit,
+    #evaluate_fcfs_bestfit,
     evaluate_fcfs_firstfit,
-    evaluate_sjf_bestfit,
+    #evaluate_sjf_bestfit,
+    evaluate_memory_fit_best,
     evaluate_backfill_only,
     evaluate_random,
 )
@@ -91,13 +91,7 @@ def find_best_checkpoint(checkpoint_dir: Path) -> Path:
 
 
 def load_dataset(parquet_path: str):
-    """
-    Load and preprocess the test dataset into the Ray object store.
-
-    Only job-intrinsic features are retained. User/account/partition features
-    are excluded - they are no longer part of the observation space and their
-    inclusion would introduce dataset-level leakage.
-    """
+    """Load and preprocess the test dataset into the Ray object store."""
     NEEDED_COLS = [
         "submit_time", "wallclock_req", "nodes_req", "processors_req",
         "gpus_req", "mem_req", "qos", "run_time",
@@ -126,7 +120,7 @@ def load_dataset(parquet_path: str):
 
 
 def load_policy_once(checkpoint_path: Path):
-    """Load policy ONCE — reused across all windows."""
+    """Load policy ONCE - reused across all windows."""
     import pickle
     import torch
     import torch.nn as nn
@@ -168,22 +162,26 @@ def load_policy_once(checkpoint_path: Path):
     new_sd["logits.bias"]   = torch.FloatTensor(weights["_logits._model.0.bias"])
     net.load_state_dict(new_sd)
     net.eval()
-    print(f"  Weights loaded — obs_dim={obs_dim}")
+    print(f"  Weights loaded - obs_dim={obs_dim}")
 
     def action_fn(obs_dict):
         import torch as _t
-        obs, mask = obs_dict["obs"], obs_dict.get("action_mask", None)
+        obs  = obs_dict["obs"]
+        mask = obs_dict.get("action_mask", None)
+        # RLlib concatenates action_mask to obs during training
+        if mask is not None:
+            obs = np.concatenate([obs, mask])
         with _t.no_grad():
             logits = net(_t.FloatTensor(obs).unsqueeze(0))[0]
             if mask is not None:
                 logits = logits + (1.0 - _t.FloatTensor(mask)) * (-1e9)
-            return int(logits.argmax().item())
+        return int(logits.argmax().item())
 
     return action_fn, obs_dim
 
 
 def run_ppo_on_window(action_fn, env, render_path=None) -> dict:
-    "Run the PPO policy"
+    """Run the PPO policy for one evaluation window."""
     obs, _ = env.reset()
     done   = False
     steps  = 0
@@ -211,37 +209,44 @@ def run_ppo_on_window(action_fn, env, render_path=None) -> dict:
 
 
 def print_results(results: dict):
-    print("\n" + "=" * 76)
+    print("\n" + "=" * 90)
     print("RESULTS")
-    print("=" * 76)
-    print(f"{'Method':<20} {'Wait(h)':>8} {'Slowdown':>9} {'CoreW%':>8} "
-          f"{'MemW%':>7} {'GPUW%':>7} {'Jobs':>7}")
-    print("-" * 76)
+    print("=" * 90)
+    print(f"{'Method':<20} {'Wait(h)':>8} {'P95Wait':>8} {'Slowdown':>9} "
+          f"{'CoreW%':>8} {'MemW%':>7} {'Fairness':>9} {'Invalids':>9} {'Jobs':>7}")
+    print("-" * 90)
     for method, m in results.items():
         print(f"{method:<20} "
               f"{m.get('avg_wait_time_h', 0):>8.2f} "
+              f"{m.get('p95_wait_time_h', 0):>8.2f} "
               f"{m.get('avg_slowdown', 0):>9.2f} "
               f"{m.get('avg_core_waste_pct', 0):>8.1f} "
               f"{m.get('avg_mem_waste_pct', 0):>7.1f} "
-              f"{m.get('avg_gpu_waste_pct', 0):>7.1f} "
+              f"{m.get('jain_fairness_index', 0):>9.3f} "
+              f"{m.get('invalid_action_count', 0):>9.1f} "
               f"{int(m.get('jobs_completed', 0)):>7}")
 
     if "PPO" in results:
-        print("\n" + "=" * 76)
-        print("PPO vs FCFS+BestFit")
-        print("=" * 76)
+        print("\n" + "=" * 90)
+        print("PPO vs FCFS+FirstFit")
+        print("=" * 90)
         ppo  = results["PPO"]
-        base = results.get("FCFS+BestFit", {})
+        base = results.get("FCFS+FirstFit", {})
         for metric, label in [
-            ("avg_wait_time_h",    "Wait time    "),
-            ("avg_slowdown",       "Slowdown     "),
-            ("avg_core_waste_pct", "Core waste   "),
-            ("avg_mem_waste_pct",  "Memory waste "),
-            ("avg_gpu_waste_pct",  "GPU waste    "),
+            ("avg_wait_time_h",       "Wait time     "),
+            ("p95_wait_time_h",       "P95 wait time "),
+            ("avg_slowdown",          "Slowdown      "),
+            ("avg_core_waste_pct",    "Core waste    "),
+            ("avg_mem_waste_pct",     "Memory waste  "),
+            ("jain_fairness_index",   "Fairness (↑)  "),
         ]:
             bv, pv = base.get(metric, 0), ppo.get(metric, 0)
             if bv > 0:
+                # Fairness: higher is better, others: lower is better
+                higher_better = metric == "jain_fairness_index"
                 imp  = (bv - pv) / bv * 100
+                if higher_better:
+                    imp = -imp
                 sign = "↓ better" if imp > 0 else "↑ worse"
                 print(f"  {label}: {imp:+.1f}%  ({bv:.3f} → {pv:.3f})  {sign}")
 
@@ -252,6 +257,9 @@ def average_across_windows(all_results: list) -> dict:
         "avg_wait_time_h", "avg_turnaround_h", "avg_slowdown",
         "avg_core_waste_pct", "avg_mem_waste_pct", "avg_gpu_waste_pct",
         "util_standard", "util_large", "util_huge", "util_gpu",
+        "invalid_action_count", "invalid_action_rate",
+        "throughput_jobs_per_hour", "wait_time_std_h",
+        "p95_wait_time_h", "jain_fairness_index",
     ]
     methods  = all_results[0].keys()
     averaged = {}
@@ -268,14 +276,7 @@ def average_across_windows(all_results: list) -> dict:
 class ObsPadWrapper:
     """
     Compatibility shim for checkpoints trained with a different obs_dim.
-
-    Pads the observation vector with zeros at the end to match the
-    checkpoint's expected input size. Applied automatically when a mismatch
-    between ckpt_obs_dim and env_obs_dim is detected at startup.
-
-    This allows old checkpoints to be evaluated against the updated environment without 
-    retraining, accepting a minor quality degradation
-    from the mismatched features.
+    Applied automatically when a mismatch is detected at startup.
     """
 
     def __init__(self, env, pad_to: int):
@@ -283,10 +284,10 @@ class ObsPadWrapper:
         self.pad_to = pad_to
 
     def _pad(self, obs_dict: dict) -> dict:
-        obs = obs_dict["obs"]
+        obs     = np.concatenate([obs_dict["obs"], obs_dict["action_mask"]])
         deficit = self.pad_to - len(obs)
         if deficit > 0:
-            obs_dict = dict(obs_dict)
+            obs_dict       = dict(obs_dict)
             obs_dict["obs"] = np.pad(obs, (0, deficit), mode="constant")
         return obs_dict
 
@@ -300,8 +301,8 @@ class ObsPadWrapper:
 
     def get_metrics(self):
         return self.env.get_metrics()
-    
-    def render(self, **kwargs):        
+
+    def render(self, **kwargs):
         return self.env.render(**kwargs)
 
 
@@ -349,12 +350,9 @@ def main():
             print("\nLoading PPO policy (once, reused across all windows)...")
             action_fn, ckpt_obs_dim = load_policy_once(checkpoint)
         except Exception as e:
-            print(f"WARNING: Could not load PPO — {e}\nRunning baselines only.\n")
+            print(f"WARNING: Could not load PPO - {e}\nRunning baselines only.\n")
 
     # ── Verify obs_dim compatibility ──────────────────────────────────────────
-    # Current env obs_dim is 441 (window_size=32).
-    # Old checkpoints trained before the eligible-mask addition used 457.
-    # The ObsPadWrapper handles any such mismatch transparently.
     needs_pad = False
     if action_fn is not None:
         print("  Verifying obs_dim compatibility...")
@@ -365,9 +363,10 @@ def main():
             "eval_start_idx":   0,
             "window_size":      32,
         }
-        probe_env  = EagleHPCEnvWithMetrics(probe_config)
-        actual_dim = len(probe_env.reset()[0]["obs"])
-        probe_env  = None  # release
+        probe_env       = EagleHPCEnvWithMetrics(probe_config)
+        obs_dict, _     = probe_env.reset()
+        actual_dim      = len(obs_dict["obs"]) + len(obs_dict["action_mask"])
+        probe_env       = None
 
         print(f"  Checkpoint obs_dim  = {ckpt_obs_dim}")
         print(f"  Environment obs_dim = {actual_dim}")
@@ -387,9 +386,8 @@ def main():
 
     # ── Baselines registry ────────────────────────────────────────────────────
     baselines = {
-        "FCFS+BestFit":  evaluate_fcfs_bestfit,
         "FCFS+FirstFit": evaluate_fcfs_firstfit,
-        "SJF+BestFit":   evaluate_sjf_bestfit,
+        "MemoryFitBest": evaluate_memory_fit_best,
         "WorstFit":      evaluate_backfill_only,
         "Random":        evaluate_random,
     }
@@ -399,7 +397,7 @@ def main():
 
     for w_idx, start in enumerate(starts):
         print(f"\n{'─' * 76}")
-        print(f"WINDOW {w_idx+1}/{len(starts)}  —  jobs [{start:,} → {start+args.episode_jobs:,}]")
+        print(f"WINDOW {w_idx+1}/{len(starts)}  -  jobs [{start:,} → {start+args.episode_jobs:,}]")
         print(f"{'─' * 76}")
 
         env_config = {
@@ -422,8 +420,10 @@ def main():
             m           = run_ppo_on_window(action_fn, env, render_path=render_path)
             window_results["PPO"] = m
             print(f"    ✓ {m['jobs_completed']} jobs · "
-                f"wait={m['avg_wait_time_h']:.2f}h · "
-                f"core_waste={m['avg_core_waste_pct']:.1f}%  ({m['steps']} steps)")
+                  f"wait={m['avg_wait_time_h']:.2f}h · "
+                  f"p95={m['p95_wait_time_h']:.2f}h · "
+                  f"fairness={m['jain_fairness_index']:.3f} · "
+                  f"invalids={m['invalid_action_count']}  ({m['steps']} steps)")
             print(f"    Render → {render_path}")
 
         # Baselines
@@ -435,7 +435,8 @@ def main():
             window_results[name] = m
             print(f"    ✓ {m['jobs_completed']} jobs · "
                   f"wait={m['avg_wait_time_h']:.2f}h · "
-                  f"core_waste={m['avg_core_waste_pct']:.1f}%")
+                  f"p95={m['p95_wait_time_h']:.2f}h · "
+                  f"fairness={m['jain_fairness_index']:.3f}")
 
         all_window_results.append(window_results)
 
@@ -470,6 +471,9 @@ def main():
         "avg_wait_time_h", "avg_turnaround_h", "avg_slowdown",
         "avg_core_waste_pct", "avg_mem_waste_pct", "avg_gpu_waste_pct",
         "util_standard", "util_large", "util_huge", "util_gpu",
+        "invalid_action_count", "invalid_action_rate",
+        "throughput_jobs_per_hour", "wait_time_std_h",
+        "p95_wait_time_h", "jain_fairness_index",
     ]
 
     per_window_path = RESULTS_DIR / f"eval_per_window_{timestamp}.json"
