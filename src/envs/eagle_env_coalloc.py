@@ -1,0 +1,996 @@
+"""
+eagle_env_coalloc_v2.py
+=======================
+Eagle HPC Scheduling Environment — with Co-allocation Support (v2).
+
+Fixes vs v1
+-----------
+1. STATE CONSISTENCY: pool_free_nodes is now always derived as
+       pool_free_nodes = pool_nodes_full_free + pool_nodes_mixed
+   instead of being maintained as an independent counter. This eliminates
+   the divergence that caused negative pool_free_nodes values.
+
+2. COMPLETE_JOBS: Uses explicit pool_nodes_mixed counter with correct
+   symmetric transitions — no more derivation from pool_slots_half_free.
+   The running job stores whether it occupied the first or second half-slot
+   of its node via the 'was_first_slot' flag, making the release deterministic.
+
+3. OPPORTUNITY PENALTY: Extended to penalise any half-slot assignment in a
+   pool when the job fits in a cheaper pool (not just when queue pressure
+   exists). This prevents the agent from routing small jobs to huge/half
+   to collect the colocation bonus.
+
+Co-allocation model
+-------------------
+Each physical node has 2 sockets × 18 cores (Skylake):
+  - "full" job : all 36 cores + 100% node memory (any nodes_req)
+  - "half" job : 18 cores + 50% node memory (nodes_req == 1 only)
+
+Node states per pool (explicit counters, never derived from each other):
+  pool_nodes_full_free : both slots free
+  pool_nodes_mixed     : exactly one slot occupied, one free
+  pool_nodes_occupied  : both slots occupied (derived for observation only)
+
+Invariant (checked on every assignment/release):
+  pool_nodes_full_free + pool_nodes_mixed ≤ pool_capacity
+
+pool_free_nodes is always computed as:
+  pool_nodes_full_free + pool_nodes_mixed   (nodes with ≥ 1 slot free)
+
+Action space — Discrete(7)
+  0  standard / full
+  1  standard / half
+  2  large    / full
+  3  large    / half
+  4  huge     / full
+  5  huge     / half
+  6  gpu      / full
+"""
+
+import bisect
+import gymnasium as gym
+import numpy as np
+import pandas as pd
+from gymnasium import spaces
+from typing import Dict, List, Optional, Tuple
+
+
+# ── Cluster constants ─────────────────────────────────────────────────────────
+
+POOL_SPECS: Dict[str, Dict] = {
+    "standard": {"nodes": 1728, "cores_per_node": 36, "mem_gb": 96,  "gpus": 0},
+    "large":    {"nodes": 288,  "cores_per_node": 36, "mem_gb": 192, "gpus": 0},
+    "huge":     {"nodes": 48,   "cores_per_node": 36, "mem_gb": 768, "gpus": 0},
+    "gpu":      {"nodes": 50,   "cores_per_node": 36, "mem_gb": 768, "gpus": 2},
+}
+
+POOL_NAMES  = list(POOL_SPECS.keys())
+N_POOLS     = len(POOL_NAMES)
+TOTAL_NODES = sum(s["nodes"] for s in POOL_SPECS.values())
+
+# Minimum pool required to fit a job by memory (used for opportunity penalty)
+# Order matters: smallest first
+POOL_MEM_ORDER = ["standard", "large", "huge", "gpu"]
+
+HALF_MEM_GB: Dict[str, float] = {
+    "standard": 48.0,
+    "large":    96.0,
+    "huge":     384.0,
+    "gpu":      0.0,
+}
+CORES_PER_SOCKET = 18
+
+ACTION_TO_POOL_SLOT: Dict[int, Tuple[str, str]] = {
+    0: ("standard", "full"),
+    1: ("standard", "half"),
+    2: ("large",    "full"),
+    3: ("large",    "half"),
+    4: ("huge",     "full"),
+    5: ("huge",     "half"),
+    6: ("gpu",      "full"),
+}
+N_ACTIONS = len(ACTION_TO_POOL_SLOT)
+
+POOL_TO_FULL_ACTION = {"standard": 0, "large": 2, "huge": 4, "gpu": 6}
+POOL_TO_HALF_ACTION = {"standard": 1, "large": 3, "huge": 5}
+
+POOL_SCARCITY_WEIGHT = {
+    "standard": 0.00,
+    "large":    0.10,
+    "huge":     0.40,
+    "gpu":      0.35,
+}
+
+MAX_WALLTIME_S    = 86400.0 * 7
+MAX_CORES         = 91296
+MAX_MEM_MB        = 768 * 1024
+MAX_WAIT_REF_S    = 24 * 3600.0
+MAX_GPUS          = 128
+EPISODE_TIMEOUT_S = 14 * 86400.0
+
+JOB_FEATS           = 7
+RUN_FEATS           = 7
+RUN_WINDOW          = 16
+QUEUE_AGG_FEATS     = 8
+POOL_RELEASE_FEATS  = 4
+IS_BACKFILL_FEATS   = 1
+ELIGIBLE_MASK_FEATS = N_ACTIONS
+MEM_FIT_FEATS       = N_ACTIONS
+CLUSTER_FEATS       = 20
+
+
+class EagleHPCEnvCoalloc(gym.Env):
+    """
+    Eagle HPC scheduling environment with co-allocation (half-slot) support.
+
+    Key design principle: pool_free_nodes is NEVER stored independently.
+    It is always computed as pool_nodes_full_free + pool_nodes_mixed.
+    This guarantees that the node-state invariant is maintained by construction.
+
+    The running job dict stores 'was_first_slot' (bool) for half-slot jobs,
+    making the release transition fully deterministic without approximation.
+    """
+
+    metadata = {"render_modes": ["human"]}
+
+    def __init__(self, config: Optional[Dict] = None):
+        super().__init__()
+        config = config or {}
+
+        self.window_size      = config.get("window_size", 32)
+        self.max_jobs_episode = config.get("max_jobs_episode", 2000)
+        self.backfill_enabled = config.get("backfill_enabled", True)
+        self.eval_start_idx   = config.get("eval_start_idx", None)
+
+        self.alpha    = config.get("alpha",    0.35)
+        self.beta     = config.get("beta",     0.08)
+        self.gamma    = config.get("gamma",    0.32)
+        self.delta    = config.get("delta",    0.20)
+        self.eps      = config.get("eps",      0.40)
+        self.eps_look = config.get("eps_look", 0.35)
+
+        self.r_opportunity_penalty = config.get("r_opportunity_penalty", 0.30)
+        self.r_colocation_bonus    = config.get("r_colocation_bonus",    0.20)
+
+        data_ref = config.get("data_ref", None)
+        if data_ref is not None:
+            import ray
+            payload         = ray.get(data_ref)
+            self._data      = payload["data"]
+            self._col_index = payload["col_index"]
+            self.n_jobs     = len(self._data)
+        else:
+            parquet_path = config.get("parquet_path")
+            if parquet_path is None:
+                raise ValueError("config must include 'parquet_path' or 'data_ref'")
+            self._load_data(parquet_path)
+
+        self._build_spaces()
+
+        self._pool_nodes_cap     = np.array([POOL_SPECS[p]["nodes"]
+                                             for p in POOL_NAMES], dtype=np.int32)
+        self._pool_cores_cap     = np.array([POOL_SPECS[p]["nodes"] * POOL_SPECS[p]["cores_per_node"]
+                                             for p in POOL_NAMES], dtype=np.int32)
+        self._pool_gpus_cap      = np.array([POOL_SPECS[p]["gpus"]
+                                             for p in POOL_NAMES], dtype=np.int32)
+        self._pool_gpu_slots_cap = (self._pool_nodes_cap * self._pool_gpus_cap).astype(np.int32)
+
+        self._pool_idx      = {name: i for i, name in enumerate(POOL_NAMES)}
+        self._max_gpu_slots = float(POOL_SPECS["gpu"]["nodes"] * POOL_SPECS["gpu"]["gpus"])
+        self._total_cores   = float(sum(s["nodes"] * s["cores_per_node"]
+                                        for s in POOL_SPECS.values()))
+        self._pool_max_half_slots = {p: POOL_SPECS[p]["nodes"] * 2 for p in POOL_NAMES}
+
+        self._obs_buf  = np.zeros(self._obs_dim, dtype=np.float32)
+        self._jw_end   = self.window_size * JOB_FEATS
+        self._rw_end   = self._jw_end + RUN_WINDOW * RUN_FEATS
+        self._agg_end  = self._rw_end + QUEUE_AGG_FEATS
+        self._rel_end  = self._agg_end + POOL_RELEASE_FEATS
+        self._bf_end   = self._rel_end + IS_BACKFILL_FEATS
+        self._elig_end = self._bf_end + ELIGIBLE_MASK_FEATS
+        self._mf_end   = self._elig_end + MEM_FIT_FEATS
+
+    # ── Data loading ──────────────────────────────────────────────────────────
+
+    def _load_data(self, parquet_path: str):
+        NEEDED_COLS = [
+            "submit_time", "wallclock_req", "nodes_req", "processors_req",
+            "gpus_req", "mem_req", "qos", "run_time",
+        ]
+        df = pd.read_parquet(parquet_path, columns=NEEDED_COLS)
+        df = df.sort_values("submit_time").reset_index(drop=True)
+        qos_order     = {"standby": 0, "normal": 1, "high": 2}
+        df["qos_enc"] = df["qos"].map(qos_order).fillna(1).astype("float32")
+        t0 = df["submit_time"].min()
+        df["submit_sec"] = (df["submit_time"] - t0).dt.total_seconds().astype("float32")
+        df = df.drop(columns=["qos", "submit_time"])
+        for col in ["wallclock_req", "nodes_req", "processors_req",
+                    "gpus_req", "mem_req", "run_time"]:
+            df[col] = df[col].astype("float32")
+        self._col_index = {c: i for i, c in enumerate(df.columns)}
+        self._data      = df.to_numpy(dtype="float32")
+        self.n_jobs     = len(self._data)
+
+    def _build_spaces(self):
+        self._obs_dim = (self.window_size * JOB_FEATS
+                         + RUN_WINDOW * RUN_FEATS
+                         + QUEUE_AGG_FEATS
+                         + POOL_RELEASE_FEATS
+                         + IS_BACKFILL_FEATS
+                         + ELIGIBLE_MASK_FEATS
+                         + MEM_FIT_FEATS
+                         + CLUSTER_FEATS)
+        print(f"[EagleCoallocV2] obs_dim = {self._obs_dim}")
+        self.observation_space = spaces.Dict({
+            "obs":         spaces.Box(0.0, 1.0, (self._obs_dim,), dtype=np.float32),
+            "action_mask": spaces.Box(0.0, 1.0, (N_ACTIONS,),    dtype=np.float32),
+        })
+        self.action_space = spaces.Discrete(N_ACTIONS)
+
+    # ── State helpers (always derived, never stored independently) ────────────
+
+    def _free_nodes(self, pool: str) -> int:
+        """Nodes with at least one slot free = full_free + mixed."""
+        return self.pool_nodes_full_free[pool] + self.pool_nodes_mixed[pool]
+
+    def _half_slots_free(self, pool: str) -> int:
+        """Available half-slots = 2 * full_free + mixed."""
+        return 2 * self.pool_nodes_full_free[pool] + self.pool_nodes_mixed[pool]
+
+    # ── Reset ─────────────────────────────────────────────────────────────────
+
+    def reset(self, *, seed=None, options=None):
+        super().reset(seed=seed)
+
+        self.current_time   = 0.0
+        self.job_idx        = 0
+        self.step_count     = 0
+        self.jobs_started   = 0
+        self.jobs_completed = 0
+
+        self._pending_keys: List[float] = []
+        self.pending_jobs:  List[Dict]  = []
+        self._running_keys: List[float] = []
+        self.running_jobs:  List[Dict]  = []
+
+        self.total_wait_time  = 0.0
+        self.total_turnaround = 0.0
+        self.total_slowdown   = 0.0
+        self.total_core_waste = 0.0
+        self.total_mem_waste  = 0.0
+        self.total_gpu_waste  = 0.0
+
+        # ── Co-allocation node state (three explicit counters per pool) ────────
+        # Invariant: full_free + mixed + occupied = pool_capacity (always)
+        # pool_free_nodes = full_free + mixed  (derived, never stored)
+        self.pool_nodes_full_free: Dict[str, int] = {
+            n: s["nodes"] for n, s in POOL_SPECS.items()
+        }
+        self.pool_nodes_mixed: Dict[str, int] = {n: 0 for n in POOL_SPECS}
+
+        # Cores: tracked separately (half jobs use CORES_PER_SOCKET, not whole node)
+        self.pool_free_cores: Dict[str, int] = {
+            n: s["nodes"] * s["cores_per_node"] for n, s in POOL_SPECS.items()
+        }
+
+        self.free_gpu_slots: int = POOL_SPECS["gpu"]["nodes"] * POOL_SPECS["gpu"]["gpus"]
+
+        # Numpy mirrors of free_nodes and free_cores for fast eligibility checks
+        self._pfn = np.array([self.pool_nodes_full_free[p] for p in POOL_NAMES], dtype=np.int32)
+        self._pfc = np.array([self.pool_free_cores[p] for p in POOL_NAMES], dtype=np.int32)
+
+        # Episode window
+        if self.eval_start_idx is not None:
+            start_idx = min(self.eval_start_idx, max(0, self.n_jobs - self.max_jobs_episode))
+        else:
+            max_start = max(0, self.n_jobs - self.max_jobs_episode)
+            start_idx = int(self.np_random.integers(0, max_start + 1)) if max_start > 0 else 0
+        end_idx = min(start_idx + self.max_jobs_episode, self.n_jobs)
+        self._episode_indices = np.arange(start_idx, end_idx, dtype=np.int32)
+
+        ci = self._col_index
+        first_submit = float(self._data[self._episode_indices[0], ci["submit_sec"]])
+        self._episode_time_offset = first_submit
+        self._ep_submit_secs = (
+            self._data[self._episode_indices, ci["submit_sec"]].astype(np.float64)
+            - self._episode_time_offset
+        )
+
+        self._job_to_schedule: Optional[Dict] = None
+        self._is_backfill: bool = False
+
+        self._advance_arrivals()
+        self._determine_schedulable_job()
+        return self._get_obs(), {}
+
+    # ── Eligibility ───────────────────────────────────────────────────────────
+
+    def _eligible_actions_mask(self, job: Dict,
+                                against_capacity: bool = False) -> np.ndarray:
+        nodes  = job["nodes_req"]
+        cores  = job["cores_req"]
+        mem_gb = job["mem_req_mb"] / 1024.0
+        gpus   = job["gpus_req"]
+
+        mask = np.zeros(N_ACTIONS, dtype=np.float32)
+
+        for action, (pool, slot) in ACTION_TO_POOL_SLOT.items():
+            pi   = self._pool_idx[pool]
+            spec = POOL_SPECS[pool]
+
+            if slot == "full":
+                if not against_capacity:
+                    # Full jobs need whole unoccupied nodes — only full_free nodes qualify.
+                    # Mixed nodes have one slot taken and cannot host a full job.
+                    if self.pool_nodes_full_free[pool] < nodes:
+                        continue
+                    if self._pfc[pi] < cores:
+                        continue
+                else:
+                    if self._pool_nodes_cap[pi] < nodes:
+                        continue
+                    if self._pool_cores_cap[pi] < cores:
+                        continue
+                if mem_gb > 0 and spec["mem_gb"] * max(nodes, 1) < mem_gb:
+                    continue
+                if gpus > 0:
+                    if spec["gpus"] == 0:
+                        continue
+                    if not against_capacity:
+                        gpu_slots = self.pool_nodes_full_free[pool] * spec["gpus"]
+                    else:
+                        gpu_slots = int(self._pool_gpu_slots_cap[pi])
+                    if gpu_slots < gpus:
+                        continue
+
+            else:  # half slot
+                if nodes != 1:
+                    continue
+                if cores > CORES_PER_SOCKET:
+                    continue
+                half_mem = HALF_MEM_GB[pool]
+                if half_mem == 0.0 or mem_gb > half_mem:
+                    continue
+                if gpus > 0:
+                    continue
+                if not against_capacity:
+                    if self._half_slots_free(pool) < 1:
+                        continue
+                else:
+                    if self._pool_nodes_cap[pi] < 1:
+                        continue
+
+            mask[action] = 1.0
+
+        return mask
+
+    def _is_permanently_infeasible(self, job: Dict) -> bool:
+        return not self._eligible_actions_mask(job, against_capacity=True).any()
+
+    def _eligible_pools(self, job: Dict) -> List[str]:
+        mask = self._eligible_actions_mask(job)
+        return [f"{ACTION_TO_POOL_SLOT[i][0]}/{ACTION_TO_POOL_SLOT[i][1]}"
+                for i in range(N_ACTIONS) if mask[i]]
+
+    # ── Mechanics ─────────────────────────────────────────────────────────────
+
+    def _sync_pfn_pfc(self):
+        """Sync numpy mirrors from the authoritative dict counters."""
+        for i, p in enumerate(POOL_NAMES):
+            self._pfn[i] = self.pool_nodes_full_free[p]
+            self._pfc[i] = self.pool_free_cores[p]
+
+    def _compute_shadow_time(self, head_job: Dict) -> float:
+        nodes  = head_job["nodes_req"]
+        cores  = head_job["cores_req"]
+        mem_gb = head_job["mem_req_mb"] / 1024.0
+        gpus   = head_job["gpus_req"]
+
+        sim_full_free = dict(self.pool_nodes_full_free)
+        sim_mixed     = dict(self.pool_nodes_mixed)
+        sim_cores     = dict(self.pool_free_cores)
+        sim_gpus      = self.free_gpu_slots
+
+        def sim_free_nodes(p):
+            return sim_full_free[p] + sim_mixed[p]
+
+        for job in self.running_jobs:
+            pool = job["pool"]
+            spec = POOL_SPECS[pool]
+            sc   = job["slot_config"]
+
+            if sc == "full":
+                n = job["nodes_req"]
+                sim_full_free[pool] += n
+                sim_mixed[pool]     = sim_mixed.get(pool, 0)
+                sim_cores[pool]     += n * spec["cores_per_node"]
+                if spec["gpus"] > 0:
+                    sim_gpus += n * spec["gpus"]
+            else:
+                sim_cores[pool] += CORES_PER_SOCKET
+                was_first = job.get("was_first_slot", True)
+                if was_first:
+                    # Node goes from mixed back to full_free
+                    sim_mixed[pool]     = max(0, sim_mixed[pool] - 1)
+                    sim_full_free[pool] += 1
+                else:
+                    # Node goes from occupied back to mixed
+                    sim_mixed[pool] += 1
+
+            # Check if head_job can now be scheduled
+            for i, p in enumerate(POOL_NAMES):
+                pspec = POOL_SPECS[p]
+                fn    = sim_free_nodes(p)
+                fc    = sim_cores[p]
+                if fn < nodes or fc < cores:
+                    continue
+                if self._pool_nodes_cap[i] < nodes:
+                    continue
+                if mem_gb > 0 and pspec["mem_gb"] * max(nodes, 1) < mem_gb:
+                    continue
+                if gpus > 0:
+                    if pspec["gpus"] == 0:
+                        continue
+                    if fn * pspec["gpus"] < gpus:
+                        continue
+                return job["remaining"]
+
+        return float("inf")
+
+    def _advance_arrivals(self):
+        n_ep = len(self._episode_indices)
+        while self.job_idx < n_ep:
+            if self._ep_submit_secs[self.job_idx] <= self.current_time:
+                global_idx = int(self._episode_indices[self.job_idx])
+                job = self._row_to_job(global_idx)
+                if job["run_time"] > 0.0 and job["wallclock_req"] > 0.0:
+                    if not self._is_permanently_infeasible(job):
+                        key = job["submit_sec"]
+                        pos = bisect.bisect_right(self._pending_keys, key)
+                        self._pending_keys.insert(pos, key)
+                        self.pending_jobs.insert(pos, job)
+                self.job_idx += 1
+            else:
+                break
+
+    def _row_to_job(self, row_idx: int) -> Dict:
+        ci  = self._col_index
+        row = self._data[row_idx]
+        return {
+            "job_id":        row_idx,
+            "submit_sec":    float(row[ci["submit_sec"]]) - self._episode_time_offset,
+            "wallclock_req": float(row[ci["wallclock_req"]]),
+            "run_time":      float(row[ci["run_time"]]),
+            "nodes_req":     int(row[ci["nodes_req"]]),
+            "cores_req":     int(row[ci["processors_req"]]),
+            "gpus_req":      int(row[ci["gpus_req"]]),
+            "mem_req_mb":    float(row[ci["mem_req"]]),
+            "qos":           float(row[ci["qos_enc"]]),
+            "age":           0.0,
+        }
+
+    def _determine_schedulable_job(self) -> bool:
+        _last_completed = self.jobs_completed
+        _last_arrived   = self.job_idx
+        _backfill_cache: Optional[Dict] = None
+        _cache_valid    = False
+
+        while True:
+            self._advance_arrivals()
+            self._complete_jobs()
+
+            if (self.job_idx >= len(self._episode_indices)
+                    and not self.pending_jobs
+                    and not self.running_jobs):
+                self._job_to_schedule = None
+                return False
+
+            if self.jobs_completed != _last_completed or self.job_idx != _last_arrived:
+                _cache_valid    = False
+                _last_completed = self.jobs_completed
+                _last_arrived   = self.job_idx
+
+            if self.pending_jobs:
+                head = self.pending_jobs[0]
+                if self._eligible_actions_mask(head).any():
+                    self._job_to_schedule = head
+                    self._is_backfill = False
+                    return True
+
+                if self.backfill_enabled and len(self.pending_jobs) > 1:
+                    if not _cache_valid:
+                        shadow_time = self._compute_shadow_time(head)
+                        best_job, best_wt = None, float("inf")
+                        for job in self.pending_jobs[1:]:
+                            if job["wallclock_req"] > shadow_time:
+                                continue
+                            if (job["wallclock_req"] < best_wt
+                                    and self._eligible_actions_mask(job).any()):
+                                best_job = job
+                                best_wt  = job["wallclock_req"]
+                        _backfill_cache = best_job
+                        _cache_valid    = True
+
+                    if _backfill_cache is not None:
+                        self._job_to_schedule = _backfill_cache
+                        self._is_backfill = True
+                        return True
+
+            advanced = self._advance_time()
+            if advanced == 0.0 and not self.running_jobs and not self.pending_jobs:
+                self._job_to_schedule = None
+                return False
+            if self.current_time >= EPISODE_TIMEOUT_S:
+                self._job_to_schedule = None
+                return False
+            _cache_valid = False
+
+    def _advance_time(self) -> float:
+        n_ep = len(self._episode_indices)
+        next_arrival    = (self._ep_submit_secs[self.job_idx]
+                           if self.job_idx < n_ep else float("inf"))
+        next_completion = self._running_keys[0] if self.running_jobs else float("inf")
+        dt_arrival      = (next_arrival - self.current_time
+                           if next_arrival > self.current_time else float("inf"))
+        dt = min(dt_arrival, next_completion)
+        if dt == float("inf") or dt <= 0.0:
+            return 0.0
+
+        self.current_time += dt
+        if dt > 0.0:
+            for j in self.pending_jobs:
+                j["age"] += dt
+            for i in range(len(self.running_jobs)):
+                r = max(0.0, self.running_jobs[i]["remaining"] - dt)
+                self.running_jobs[i]["remaining"] = r
+                self._running_keys[i]             = r
+        return dt
+
+    def _assign_job(self, job: Dict, pool: str, slot_config: str):
+        job_id = job["job_id"]
+        for i, j in enumerate(self.pending_jobs):
+            if j["job_id"] == job_id:
+                self.pending_jobs.pop(i)
+                self._pending_keys.pop(i)
+                break
+
+        spec = POOL_SPECS[pool]
+        pi   = self._pool_idx[pool]
+
+        if slot_config == "full":
+            nodes_used       = job["nodes_req"]
+            cores_allocated  = nodes_used * spec["cores_per_node"]
+            mem_allocated_gb = nodes_used * spec["mem_gb"]
+
+            assert self.pool_nodes_full_free[pool] >= nodes_used, \
+                f"[BUG] full job needs {nodes_used} full-free nodes in {pool}, " \
+                f"have {self.pool_nodes_full_free[pool]}"
+
+            self.pool_nodes_full_free[pool] -= nodes_used
+            self.pool_free_cores[pool]      -= cores_allocated
+
+            if spec["gpus"] > 0:
+                self.free_gpu_slots -= nodes_used * spec["gpus"]
+
+            release_mode = "full"
+
+        else:  # half slot
+            cores_allocated  = CORES_PER_SOCKET
+            mem_allocated_gb = spec["mem_gb"] * 0.5
+
+            if self.pool_nodes_full_free[pool] > 0:
+                # free → mixed
+                self.pool_nodes_full_free[pool] -= 1
+                self.pool_nodes_mixed[pool]     += 1
+                release_mode = "mixed_to_free"
+
+            elif self.pool_nodes_mixed[pool] > 0:
+                # mixed → occupied
+                self.pool_nodes_mixed[pool] -= 1
+                release_mode = "occupied_to_mixed"
+
+            else:
+                raise AssertionError(
+                    f"[BUG] half-slot assigned but no capacity in {pool}: "
+                    f"full_free={self.pool_nodes_full_free[pool]}, "
+                    f"mixed={self.pool_nodes_mixed[pool]}"
+                )
+
+            self.pool_free_cores[pool] -= cores_allocated
+
+        # Sync numpy mirrors
+        self._pfn[pi] = self.pool_nodes_full_free[pool]
+        self._pfc[pi] = self.pool_free_cores[pool]
+
+        self.jobs_started += 1
+
+        core_waste = (cores_allocated - job["cores_req"]) / max(cores_allocated, 1)
+        mem_waste  = (
+            max(0.0, mem_allocated_gb - job["mem_req_mb"] / 1024.0) / max(mem_allocated_gb, 1)
+            if cores_allocated > 0 else 0.0
+        )
+        gpu_waste = 0.0
+        if spec["gpus"] > 0 and slot_config == "full":
+            allocated_gpus = job["nodes_req"] * spec["gpus"]
+            gpu_waste = (allocated_gpus - job["gpus_req"]) / max(allocated_gpus, 1)
+
+        running_job = {
+            **job,
+            "pool":        pool,
+            "slot_config": slot_config,
+            "release_mode": release_mode,   # ✅ NOVO
+            "start_time":  self.current_time,
+            "remaining":   job["run_time"],
+            "core_waste":  core_waste,
+            "mem_waste":   mem_waste,
+            "gpu_waste":   gpu_waste,
+        }
+
+        pos = bisect.bisect_right(self._running_keys, job["run_time"])
+        self._running_keys.insert(pos, job["run_time"])
+        self.running_jobs.insert(pos, running_job)
+
+
+    def _complete_jobs(self) -> float:
+        throughput_reward = 0.0
+
+        while self.running_jobs and self._running_keys[0] <= 1e-6:
+            job = self.running_jobs.pop(0)
+            self._running_keys.pop(0)
+
+            pool        = job["pool"]
+            slot_config = job["slot_config"]
+            spec_r      = POOL_SPECS[pool]
+            pi          = self._pool_idx[pool]
+
+            if slot_config == "full":
+                nodes_freed = job["nodes_req"]
+
+                self.pool_nodes_full_free[pool] += nodes_freed
+                self.pool_free_cores[pool]      += nodes_freed * spec_r["cores_per_node"]
+
+                if spec_r["gpus"] > 0:
+                    self.free_gpu_slots += nodes_freed * spec_r["gpus"]
+
+            else:  # half slot
+                self.pool_free_cores[pool] += CORES_PER_SOCKET
+
+                release_mode = job["release_mode"]
+
+                if release_mode == "mixed_to_free":
+                    # mixed → full_free
+                    self.pool_nodes_mixed[pool]     -= 1
+                    self.pool_nodes_full_free[pool] += 1
+
+                elif release_mode == "occupied_to_mixed":
+                    # occupied → mixed
+                    self.pool_nodes_mixed[pool] += 1
+
+                else:
+                    raise RuntimeError(f"[BUG] unknown release_mode: {release_mode}")
+
+            # Sync numpy mirrors
+            self._pfn[pi] = self.pool_nodes_full_free[pool]
+            self._pfc[pi] = self.pool_free_cores[pool]
+
+            self.jobs_completed += 1
+
+            wait_time  = max(0.0, job["start_time"] - job["submit_sec"])
+            turnaround = max(0.0, self.current_time  - job["submit_sec"])
+            slowdown   = turnaround / max(job["wallclock_req"], 1.0)
+
+            self.total_wait_time  += wait_time
+            self.total_turnaround += turnaround
+            self.total_slowdown   += slowdown
+            self.total_core_waste += job["core_waste"]
+            self.total_mem_waste  += job["mem_waste"]
+            self.total_gpu_waste  += job["gpu_waste"]
+
+            throughput_reward += self.eps
+
+        return throughput_reward
+        
+    
+
+    def _lookahead_bonus(self) -> float:
+        if not self.pending_jobs:
+            return 0.0
+        return self.eps_look if self._eligible_actions_mask(self.pending_jobs[0]).any() else 0.0
+
+    # ── Co-allocation reward helpers ──────────────────────────────────────────
+
+    def _opportunity_penalty(self, job: Dict, pool: str) -> float:
+        """
+        Penalise half-slot in a pool when:
+          (a) the job fits in a cheaper (smaller) pool as a full job, OR
+          (b) pending queue has jobs that truly need this pool's full nodes
+              and there are not enough full-free nodes to satisfy them.
+
+        Condition (a) prevents the agent from routing small-memory jobs to
+        huge/half just to collect the colocation bonus.
+        Condition (b) prevents the agent from fragmenting scarce large/huge
+        pools when demand is high.
+        """
+        penalty = 0.0
+        mem_gb  = job["mem_req_mb"] / 1024.0
+
+        # (a) Cheaper pool available as full job?
+        for cheaper_pool in POOL_MEM_ORDER:
+            if cheaper_pool == pool:
+                break
+            spec = POOL_SPECS[cheaper_pool]
+            if spec["gpus"] > 0:
+                continue  # don't route non-GPU jobs to GPU pool
+            if mem_gb <= spec["mem_gb"] * max(job["nodes_req"], 1):
+                # Job fits in a cheaper pool — penalise using this one as half
+                penalty -= self.r_opportunity_penalty
+                break
+
+        # (b) Queue pressure on this pool (only large/huge)
+        if pool in ("large", "huge") and penalty == 0.0:
+            if pool == "large":
+                jobs_needing = sum(
+                    1 for j in self.pending_jobs
+                    if j["mem_req_mb"] / 1024.0 >
+                    POOL_SPECS["standard"]["mem_gb"] * max(j["nodes_req"], 1)
+                )
+            else:
+                jobs_needing = sum(
+                    1 for j in self.pending_jobs
+                    if j["mem_req_mb"] / 1024.0 >
+                    POOL_SPECS["large"]["mem_gb"] * max(j["nodes_req"], 1)
+                )
+            if jobs_needing > 0 and self.pool_nodes_full_free[pool] <= jobs_needing:
+                penalty -= self.r_opportunity_penalty
+
+        return penalty
+
+    def _colocation_bonus(self, pool: str) -> float:
+        """Bonus for filling an already-mixed node (completing co-allocation)."""
+        if self.pool_nodes_mixed[pool] > 0:
+            return self.r_colocation_bonus
+        return 0.0
+
+    # ── Observation ───────────────────────────────────────────────────────────
+
+    def _get_obs(self) -> Dict:
+        buf = self._obs_buf
+        buf[:] = 0.0
+
+        # 1. Pending queue window
+        if self._job_to_schedule is not None:
+            jts_id = self._job_to_schedule["job_id"]
+            window = [self._job_to_schedule]
+            for j in self.pending_jobs:
+                if j["job_id"] != jts_id:
+                    window.append(j)
+                    if len(window) == self.window_size:
+                        break
+        else:
+            window = self.pending_jobs[:self.window_size]
+
+        off = 0
+        for job in window:
+            buf[off]   = job["nodes_req"]     / max(TOTAL_NODES, 1)
+            buf[off+1] = job["cores_req"]     / max(MAX_CORES, 1)
+            buf[off+2] = job["gpus_req"]      / max(MAX_GPUS, 1)
+            buf[off+3] = job["mem_req_mb"]    / max(MAX_MEM_MB, 1)
+            buf[off+4] = job["wallclock_req"] / MAX_WALLTIME_S
+            buf[off+5] = job["qos"]           / 2.0
+            buf[off+6] = min(job["age"] / MAX_WAIT_REF_S, 1.0)
+            off += JOB_FEATS
+
+        # 2. Running jobs window
+        off = self._jw_end
+        for job in self.running_jobs[:RUN_WINDOW]:
+            pool_base      = off + 3 + self._pool_idx[job["pool"]]
+            buf[off]       = min(job["remaining"] / MAX_WALLTIME_S, 1.0)
+            buf[off+1]     = job["nodes_req"] / max(TOTAL_NODES, 1)
+            buf[off+2]     = job["cores_req"] / max(MAX_CORES, 1)
+            buf[pool_base] = 1.0
+            off += RUN_FEATS
+
+        # 3. Queue aggregates
+        off = self._rw_end
+        if self.pending_jobs:
+            walltimes = np.fromiter((j["wallclock_req"] for j in self.pending_jobs),
+                                    dtype=np.float32, count=len(self.pending_jobs))
+            nodes_all = np.fromiter((j["nodes_req"] for j in self.pending_jobs),
+                                    dtype=np.float32, count=len(self.pending_jobs))
+            q_len   = len(self.pending_jobs)
+            n_gpu   = sum(1 for j in self.pending_jobs if j["gpus_req"] > 0)
+            n_small = sum(1 for j in self.pending_jobs if j["nodes_req"] <= 4)
+            n_large = sum(1 for j in self.pending_jobs if j["nodes_req"] > 16)
+            buf[off]   = min(float(walltimes.mean()) / MAX_WALLTIME_S, 1.0)
+            buf[off+1] = min(float(walltimes.max())  / MAX_WALLTIME_S, 1.0)
+            buf[off+2] = min(float(nodes_all.mean()) / TOTAL_NODES,    1.0)
+            buf[off+3] = min(float(nodes_all.max())  / TOTAL_NODES,    1.0)
+            buf[off+4] = min(n_gpu   / max(q_len, 1), 1.0)
+            buf[off+5] = min(n_small / max(q_len, 1), 1.0)
+            buf[off+6] = min(n_large / max(q_len, 1), 1.0)
+            buf[off+7] = min(q_len   / 500.0,         1.0)
+
+        # 4. Pool release times
+        off = self._agg_end
+        pool_min_rem: Dict[str, float] = {}
+        for j in self.running_jobs:
+            p, r = j["pool"], j["remaining"]
+            if p not in pool_min_rem or r < pool_min_rem[p]:
+                pool_min_rem[p] = r
+        for i, pname in enumerate(POOL_NAMES):
+            if pname in pool_min_rem:
+                buf[off + i] = min(pool_min_rem[pname] / MAX_WALLTIME_S, 1.0)
+
+        # 5. Backfill flag
+        buf[self._rel_end] = 1.0 if self._is_backfill else 0.0
+
+        # 6. Eligible action mask
+        if self._job_to_schedule is not None:
+            elig = self._eligible_actions_mask(self._job_to_schedule).astype(np.float32)
+        else:
+            elig = np.ones(N_ACTIONS, dtype=np.float32)
+        buf[self._bf_end:self._elig_end] = elig
+
+        # 7. Memory fit ratio per action
+        off = self._elig_end
+        if self._job_to_schedule is not None:
+            j = self._job_to_schedule
+            mem_req_gb = j["mem_req_mb"] / 1024.0
+            for action, (pool, slot) in ACTION_TO_POOL_SLOT.items():
+                spec = POOL_SPECS[pool]
+                alloc_mem = (spec["mem_gb"] * max(j["nodes_req"], 1)
+                             if slot == "full" else spec["mem_gb"] * 0.5)
+                buf[off + action] = (min(mem_req_gb / alloc_mem, 1.0)
+                                     if alloc_mem > 0 and mem_req_gb <= alloc_mem else 0.0)
+
+        # 8. Cluster state [free_cores, free_nodes, half_slots, mixed] × 4 + 4 global
+        off = self._mf_end
+        for i, name in enumerate(POOL_NAMES):
+            nodes_cap = POOL_SPECS[name]["nodes"]
+            cores_cap = nodes_cap * POOL_SPECS[name]["cores_per_node"]
+            max_half  = self._pool_max_half_slots[name]
+            fn        = self._free_nodes(name)
+            hs        = self._half_slots_free(name)
+            mx        = self.pool_nodes_mixed[name]
+            fc        = self.pool_free_cores[name]
+
+            buf[off + i*4]     = fc  / max(cores_cap, 1)
+            buf[off + i*4 + 1] = fn  / max(nodes_cap, 1)
+            buf[off + i*4 + 2] = hs  / max(max_half,  1)
+            buf[off + i*4 + 3] = mx  / max(nodes_cap, 1)
+
+        off2 = off + N_POOLS * 4
+        buf[off2]   = self.free_gpu_slots / max(self._max_gpu_slots, 1)
+        used_cores  = self._total_cores - sum(self.pool_free_cores.values())
+        buf[off2+1] = used_cores / self._total_cores
+        buf[off2+2] = min(len(self.pending_jobs) / 200.0, 1.0)
+        buf[off2+3] = min(self.current_time / (86400.0 * 30), 1.0)
+
+        # 9. Action mask for RLlib
+        if self._job_to_schedule is not None:
+            mask = self._eligible_actions_mask(self._job_to_schedule).astype(np.float32)
+            if mask.sum() == 0:
+                mask = np.ones(N_ACTIONS, dtype=np.float32)
+        else:
+            mask = np.ones(N_ACTIONS, dtype=np.float32)
+
+        np.clip(buf, 0.0, 1.0, out=buf)
+        return {"obs": buf.copy(), "action_mask": mask}
+
+    # ── Step ──────────────────────────────────────────────────────────────────
+
+    def step(self, action: int) -> Tuple:
+        reward = 0.0
+
+        if self._job_to_schedule is not None:
+            pool, slot_config = ACTION_TO_POOL_SLOT[action]
+            mask              = self._eligible_actions_mask(self._job_to_schedule)
+
+            if mask[action]:
+                head_job = self.pending_jobs[0] if self.pending_jobs else None
+                head_age = head_job["age"] if head_job else 0.0
+                job_age  = self._job_to_schedule["age"]
+
+                r_wait = -self.alpha * (
+                    0.8 * min(head_age / MAX_WAIT_REF_S, 1.0) +
+                    0.2 * min(job_age  / MAX_WAIT_REF_S, 1.0)
+                )
+
+                r_opportunity = 0.0
+                r_colocation  = 0.0
+                if slot_config == "half":
+                    r_opportunity = self._opportunity_penalty(self._job_to_schedule, pool)
+                    r_colocation  = self._colocation_bonus(pool)
+
+                self._assign_job(self._job_to_schedule, pool, slot_config)
+
+                # Find the just-assigned running job for waste metrics
+                jid = self._job_to_schedule["job_id"]
+                running = next(j for j in self.running_jobs if j["job_id"] == jid)
+
+                r_core  = -self.beta  * running["core_waste"]
+                r_mem   = -self.gamma * running["mem_waste"]
+                r_gpu   = -self.delta * running["gpu_waste"]
+                r_look  = self._lookahead_bonus()
+
+                fn = self._free_nodes(pool)
+                occupancy  = 1.0 - (fn / POOL_SPECS[pool]["nodes"])
+                r_scarcity = -POOL_SCARCITY_WEIGHT[pool] * occupancy
+
+                reward += (r_wait + r_core + r_mem + r_gpu + r_look
+                           + r_scarcity + r_opportunity + r_colocation)
+            else:
+                reward -= 3.0
+
+        reward += self._complete_jobs()
+        reward  = float(np.clip(reward / 10.0, -8.0, 8.0))
+
+        has_next    = self._determine_schedulable_job()
+        terminated  = (not has_next
+                       or self.jobs_started >= self.max_jobs_episode
+                       or self.current_time >= EPISODE_TIMEOUT_S)
+        self.step_count += 1
+
+        info = {
+            "jobs_completed":       self.jobs_completed,
+            "jobs_started":         self.jobs_started,
+            "pending_jobs":         len(self.pending_jobs),
+            "running_jobs":         len(self.running_jobs),
+            "current_time_days":    self.current_time / 86400.0,
+            "pool_nodes_full_free": dict(self.pool_nodes_full_free),
+            "pool_nodes_mixed":     dict(self.pool_nodes_mixed),
+            "is_backfill":          self._is_backfill,
+        }
+        return self._get_obs(), reward, terminated, False, info
+
+    # ── Metrics ───────────────────────────────────────────────────────────────
+
+    def get_metrics(self) -> Dict:
+        n = max(self.jobs_completed, 1)
+        return {
+            "jobs_completed":     self.jobs_completed,
+            "jobs_started":       self.jobs_started,
+            "avg_wait_time_h":    self.total_wait_time  / n / 3600.0,
+            "avg_turnaround_h":   self.total_turnaround / n / 3600.0,
+            "avg_slowdown":       self.total_slowdown   / n,
+            "avg_core_waste_pct": self.total_core_waste / n * 100.0,
+            "avg_mem_waste_pct":  self.total_mem_waste  / n * 100.0,
+            "avg_gpu_waste_pct":  self.total_gpu_waste  / n * 100.0,
+        }
+
+    # ── Render ────────────────────────────────────────────────────────────────
+
+    def render(self, mode="human", last_action=None):
+        if mode != "human":
+            return
+        status = "BACKFILL" if self._is_backfill else "FCFS HEAD"
+        print(f"\n{'='*100}")
+        print(f"Simulation Time: {self.current_time/86400:7.2f} days  |  "
+              f"Pending: {len(self.pending_jobs):4d}  |  "
+              f"Running: {len(self.running_jobs):3d}  |  "
+              f"Completed: {self.jobs_completed:6d}")
+        print(f"{'='*100}")
+        for pool in POOL_NAMES:
+            fn  = self._free_nodes(pool)
+            hs  = self._half_slots_free(pool)
+            mx  = self.pool_nodes_mixed[pool]
+            frf = self.pool_nodes_full_free[pool]
+            cap = POOL_SPECS[pool]["nodes"]
+            occ = cap - frf - mx
+            print(f"  {pool:<10}: full_free={frf:4d}  mixed={mx:4d}  "
+                  f"occupied={occ:4d}  free_nodes={fn:4d}  half_slots={hs:4d}")
+        if self._job_to_schedule:
+            j  = self._job_to_schedule
+            el = self._eligible_pools(j)
+            print(f"\n→ {status} Job:")
+            print(f"   Nodes:{j['nodes_req']:3d}  Cores:{j['cores_req']:4d}  "
+                  f"Mem:{j['mem_req_mb']/1024:7.1f}GB  "
+                  f"Wall:{j['wallclock_req']/3600:6.1f}h  Age:{j['age']/3600:5.1f}h")
+            print(f"   Eligible: {el}")
+            if last_action is not None:
+                p, s = ACTION_TO_POOL_SLOT[last_action]
+                valid = f"{p}/{s}" in el
+                print(f"   Chosen → {p}/{s}  {'✓' if valid else '✗ INVALID'}")
+        else:
+            print("→ No job to schedule (advancing time)")
+        print(f"{'='*100}")
