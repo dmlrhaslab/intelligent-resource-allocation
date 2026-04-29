@@ -65,11 +65,11 @@ class SetTransformerScheduler(TorchModelV2, nn.Module):
 
         mask = input_dict["obs"]["action_mask"].float() if isinstance(input_dict["obs"], dict) else input_dict.get("action_mask", None)
 
-        # ── Split queue / resto ────────────────────────────────
+        # ── Split queue / rest ────────────────────────────────
         queue = obs[:, :self.queue_dim].reshape(-1, self.n_jobs, self.job_feats)   # (B, 32, 7)
         rest  = obs[:, self.queue_dim:]                                            # (B, 145)
 
-        # ── Separar job atual ──────────────────────────────────
+        # ── Separate the priority job ──────────────────────────────────
         job_current = queue[:, 0, :]      # (B, 7)
         queue_rest  = queue[:, 1:, :]     # (B, 31, 7)
 
@@ -81,7 +81,7 @@ class SetTransformerScheduler(TorchModelV2, nn.Module):
         self_out, _ = self.attn(queue_emb, queue_emb, queue_emb)
         queue_ctx = self.attn_norm(queue_emb + self_out)     # (B, 31, 64)
 
-        # Cross-attention: job decide usando a queue enriquecida
+        # Cross-attention: job queries the queue context
         job_q = job_emb.unsqueeze(1)                         # (B, 1, 64)
         cross_out, _ = self.attn(job_q, queue_ctx, queue_ctx)
         job_ctx = cross_out.squeeze(1)                       # (B, 64)

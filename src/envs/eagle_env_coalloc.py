@@ -22,7 +22,7 @@ Fixes vs v1
 
 Co-allocation model
 -------------------
-Each physical node has 2 sockets × 18 cores (Skylake):
+Each physical node has 2 sockets x 18 cores (Skylake):
   - "full" job : all 36 cores + 100% node memory (any nodes_req)
   - "half" job : 18 cores + 50% node memory (nodes_req == 1 only)
 
@@ -268,6 +268,13 @@ class EagleHPCEnvCoalloc(gym.Env):
         }
         self.pool_nodes_mixed: Dict[str, int] = {n: 0 for n in POOL_SPECS}
 
+        # Per-node slot tracking for co-located jobs.
+        # _mixed_node_slots: node_id -> (pool_name, n_slots_running)
+        # n_slots_running is 1 (mixed) or 2 (occupied).
+        # Keyed per unique node_id so release is always O(1) by node_id lookup.
+        self._mixed_node_slots: Dict[int, Tuple[str, int]] = {}
+        self._next_node_id: int = 0
+
         # Cores: tracked separately (half jobs use CORES_PER_SOCKET, not whole node)
         self.pool_free_cores: Dict[str, int] = {
             n: s["nodes"] * s["cores_per_node"] for n, s in POOL_SPECS.items()
@@ -390,6 +397,9 @@ class EagleHPCEnvCoalloc(gym.Env):
         sim_mixed     = dict(self.pool_nodes_mixed)
         sim_cores     = dict(self.pool_free_cores)
         sim_gpus      = self.free_gpu_slots
+        sim_mixed_slots: Dict[int, Tuple[str, int]] = {
+            nid: (p, s) for nid, (p, s) in self._mixed_node_slots.items()
+        }
 
         def sim_free_nodes(p):
             return sim_full_free[p] + sim_mixed[p]
@@ -408,14 +418,16 @@ class EagleHPCEnvCoalloc(gym.Env):
                     sim_gpus += n * spec["gpus"]
             else:
                 sim_cores[pool] += CORES_PER_SOCKET
-                was_first = job.get("was_first_slot", True)
-                if was_first:
-                    # Node goes from mixed back to full_free
-                    sim_mixed[pool]     = max(0, sim_mixed[pool] - 1)
-                    sim_full_free[pool] += 1
-                else:
-                    # Node goes from occupied back to mixed
-                    sim_mixed[pool] += 1
+                node_id = job.get("coalloc_node_id")
+                if node_id is not None and node_id in sim_mixed_slots:
+                    _, slots = sim_mixed_slots[node_id]
+                    if slots == 2:
+                        sim_mixed_slots[node_id] = (pool, 1)
+                        sim_mixed[pool] += 1
+                    else:
+                        sim_mixed_slots.pop(node_id, None)
+                        sim_mixed[pool]     = max(0, sim_mixed[pool] - 1)
+                        sim_full_free[pool] += 1
 
             # Check if head_job can now be scheduled
             for i, p in enumerate(POOL_NAMES):
@@ -556,6 +568,7 @@ class EagleHPCEnvCoalloc(gym.Env):
 
         spec = POOL_SPECS[pool]
         pi   = self._pool_idx[pool]
+        running_node_id = None  # only set for half-slot jobs
 
         if slot_config == "full":
             nodes_used       = job["nodes_req"]
@@ -572,22 +585,26 @@ class EagleHPCEnvCoalloc(gym.Env):
             if spec["gpus"] > 0:
                 self.free_gpu_slots -= nodes_used * spec["gpus"]
 
-            release_mode = "full"
-
         else:  # half slot
             cores_allocated  = CORES_PER_SOCKET
             mem_allocated_gb = spec["mem_gb"] * 0.5
 
             if self.pool_nodes_full_free[pool] > 0:
-                # free → mixed
+                # A fully-free node becomes mixed: allocate a fresh node_id.
                 self.pool_nodes_full_free[pool] -= 1
                 self.pool_nodes_mixed[pool]     += 1
-                release_mode = "mixed_to_free"
+                node_id = self._next_node_id
+                self._next_node_id += 1
+                self._mixed_node_slots[node_id] = (pool, 1)
 
             elif self.pool_nodes_mixed[pool] > 0:
-                # mixed → occupied
+                # Fill the second slot of an existing mixed node IN THIS POOL.
+                node_id = next(
+                    nid for nid, (p, s) in self._mixed_node_slots.items()
+                    if p == pool and s == 1
+                )
+                self._mixed_node_slots[node_id] = (pool, 2)
                 self.pool_nodes_mixed[pool] -= 1
-                release_mode = "occupied_to_mixed"
 
             else:
                 raise AssertionError(
@@ -597,6 +614,7 @@ class EagleHPCEnvCoalloc(gym.Env):
                 )
 
             self.pool_free_cores[pool] -= cores_allocated
+            running_node_id = node_id  # referenced below when building running_job
 
         # Sync numpy mirrors
         self._pfn[pi] = self.pool_nodes_full_free[pool]
@@ -616,14 +634,14 @@ class EagleHPCEnvCoalloc(gym.Env):
 
         running_job = {
             **job,
-            "pool":        pool,
-            "slot_config": slot_config,
-            "release_mode": release_mode,   # ✅ NOVO
-            "start_time":  self.current_time,
-            "remaining":   job["run_time"],
-            "core_waste":  core_waste,
-            "mem_waste":   mem_waste,
-            "gpu_waste":   gpu_waste,
+            "pool":           pool,
+            "slot_config":    slot_config,
+            "coalloc_node_id": running_node_id if slot_config == "half" else None,
+            "start_time":     self.current_time,
+            "remaining":      job["run_time"],
+            "core_waste":     core_waste,
+            "mem_waste":      mem_waste,
+            "gpu_waste":      gpu_waste,
         }
 
         pos = bisect.bisect_right(self._running_keys, job["run_time"])
@@ -655,19 +673,26 @@ class EagleHPCEnvCoalloc(gym.Env):
             else:  # half slot
                 self.pool_free_cores[pool] += CORES_PER_SOCKET
 
-                release_mode = job["release_mode"]
+                node_id = job["coalloc_node_id"]
+                node_pool, slots_before = self._mixed_node_slots[node_id]
+                assert node_pool == pool, (
+                    f"[BUG] node_id {node_id} belongs to pool {node_pool}, "
+                    f"but completing job was in pool {pool}"
+                )
 
-                if release_mode == "mixed_to_free":
-                    # mixed → full_free
+                if slots_before == 1:
+                    # Last job on this node → fully free.
+                    del self._mixed_node_slots[node_id]
                     self.pool_nodes_mixed[pool]     -= 1
                     self.pool_nodes_full_free[pool] += 1
-
-                elif release_mode == "occupied_to_mixed":
-                    # occupied → mixed
+                elif slots_before == 2:
+                    # Partner still running → node reverts to mixed.
+                    self._mixed_node_slots[node_id] = (pool, 1)
                     self.pool_nodes_mixed[pool] += 1
-
                 else:
-                    raise RuntimeError(f"[BUG] unknown release_mode: {release_mode}")
+                    raise RuntimeError(
+                        f"[BUG] unexpected slots value {slots_before} for node_id {node_id}"
+                    )
 
             # Sync numpy mirrors
             self._pfn[pi] = self.pool_nodes_full_free[pool]

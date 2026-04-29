@@ -3,13 +3,19 @@
 ================================
 Evaluate trained PPO co-allocation agent vs baselines on the Eagle test set.
 
-Uses EagleHPCEnvCoalloc v2 (7 actions, obs_dim=383, explicit node-state counters).
+Uses EagleHPCEnvCoalloc v2 (7 actions, obs_dim variable, explicit node-state counters).
 
 Changes vs previous version:
-  - Import from eagle_env_coalloc_v2 (fixes negative pool_free_nodes bug)
-  - colocation check uses pool_nodes_mixed directly (no pool_slots_half_free)
-  - action_counts tracked per window and aggregated for action distribution plot
-  - Plots: averaged bar chart, per-window wait, PPO action distribution, radar
+  - load_policy_once updated for ActionMaskingModel checkpoint layout:
+      weights are under "internal_model._hidden_layers.*" and
+      "internal_model._logits._model.0.*" instead of the bare keys
+      produced by a plain FullyConnectedNetwork checkpoint.
+  - Mask is applied inside the model at training time; at eval we apply it
+      again on raw logits for safety (zero-cost, keeps baselines comparable).
+  - obs_dim probe compares env obs only (no mask concatenation) because the
+      ActionMaskingModel receives obs and mask as separate inputs.
+  - action_counts tracked per window and aggregated for action distribution plot.
+  - Plots: averaged bar chart, per-window wait, PPO action distribution, radar.
 
 Usage:
     python scripts/16_eagle_evaluation_coalloc.py
@@ -32,10 +38,12 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from src.envs.eagle_env_coalloc import EagleHPCEnvCoalloc, ACTION_TO_POOL_SLOT, N_ACTIONS
 
+timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+
 PROJECT_ROOT   = Path(__file__).parent.parent
 SPLIT_INFO     = PROJECT_ROOT / "data" / "processed" / "split_infoEagle.json"
 CHECKPOINT_DIR = PROJECT_ROOT / "checkpoints"
-RESULTS_DIR    = PROJECT_ROOT / "results" / "eagle" / "evaluation_coalloc"
+RESULTS_DIR    = PROJECT_ROOT / "results" / "eagle" / "evaluation_coalloc" / f"plots_{timestamp}"
 
 POOL_PRIORITY_FIRSTFIT = ["standard", "large", "huge", "gpu"]
 POOL_TO_FULL_ACTION    = {"standard": 0, "large": 2, "huge": 4, "gpu": 6}
@@ -166,6 +174,23 @@ def find_best_checkpoint(checkpoint_dir: Path) -> Path:
 
 
 def load_policy_once(checkpoint_path: Path):
+    """
+    Reconstruct the trained MLP from a checkpoint produced by ActionMaskingModel.
+
+    ActionMaskingModel wraps RLlib's FullyConnectedNetwork as self.internal_model,
+    so all weight keys in the pickle are prefixed with "internal_model.":
+
+        internal_model._hidden_layers.0._model.0.weight   ← layer 0 weights
+        internal_model._hidden_layers.0._model.0.bias
+        internal_model._hidden_layers.1._model.0.weight   ← layer 1 weights  (if exists)
+        internal_model._logits._model.0.weight             ← output logits
+        internal_model._logits._model.0.bias
+        internal_model._value_branch._model.0.weight       ← value head (unused at eval)
+
+    The function also handles the older checkpoint layout (no "internal_model."
+    prefix) so the script stays backward-compatible with checkpoints trained
+    before the ActionMaskingModel was introduced.
+    """
     import pickle
     import torch
     import torch.nn as nn
@@ -176,15 +201,48 @@ def load_policy_once(checkpoint_path: Path):
         state = pickle.load(f)
     weights = state["weights"]
 
+    # ── Detect checkpoint layout ──────────────────────────────────────────────
+    # New layout (ActionMaskingModel):  keys start with "internal_model."
+    # Old layout (plain FullyConnected): keys start with "_hidden_layers."
+    has_internal = any(k.startswith("internal_model.") for k in weights)
+    prefix = "internal_model." if has_internal else ""
+
+    if has_internal:
+        print("  Checkpoint layout: ActionMaskingModel (internal_model.* prefix)")
+    else:
+        print("  Checkpoint layout: plain FullyConnectedNetwork (no prefix)")
+
+    # ── Discover hidden layer keys ────────────────────────────────────────────
+    # RLlib's FullyConnectedNetwork stores each hidden layer as a Sequential:
+    #   _hidden_layers.{i}._model.0.weight
+    # We sort by layer index to preserve order.
+    hidden_weight_pattern = f"{prefix}_hidden_layers."
     hidden_keys = sorted(
-        [k for k in weights if k.startswith("_hidden_layers") and k.endswith(".weight")],
-        key=lambda k: int(k.split(".")[1])
+        [k for k in weights
+         if k.startswith(hidden_weight_pattern) and k.endswith("._model.0.weight")],
+        key=lambda k: int(k.split(".")[1 if has_internal else 0].split("_hidden_layers.")[-1]
+                          if not has_internal
+                          else k.replace("internal_model._hidden_layers.", "").split(".")[0])
     )
+
+    # Fallback: if RLlib used a different sub-key (e.g. just ".weight" not "._model.0.weight")
+    if not hidden_keys:
+        hidden_keys = sorted(
+            [k for k in weights
+             if k.startswith(hidden_weight_pattern) and k.endswith(".weight")],
+            key=lambda k: k
+        )
+
+    logits_key = f"{prefix}_logits._model.0.weight"
+    logits_bias_key = f"{prefix}_logits._model.0.bias"
+
     obs_dim     = weights[hidden_keys[0]].shape[1]
     hidden_dims = [weights[k].shape[0] for k in hidden_keys]
-    n_actions   = weights["_logits._model.0.weight"].shape[0]
+    n_actions   = weights[logits_key].shape[0]
+
     print(f"  Architecture: obs={obs_dim} → {hidden_dims} → {n_actions} actions")
 
+    # ── Reconstruct MLP ───────────────────────────────────────────────────────
     class FCNet(nn.Module):
         def __init__(self):
             super().__init__()
@@ -198,28 +256,39 @@ def load_policy_once(checkpoint_path: Path):
         def forward(self, x):
             return self.logits(self.hidden(x))
 
-    net = FCNet()
+    net    = FCNet()
     new_sd = {}
+
     for i, k in enumerate(hidden_keys):
+        bias_k = k.replace(".weight", ".bias")
         new_sd[f"hidden.{i*2}.weight"] = torch.FloatTensor(weights[k])
-        new_sd[f"hidden.{i*2}.bias"]   = torch.FloatTensor(
-            weights[k.replace(".weight", ".bias")])
-    new_sd["logits.weight"] = torch.FloatTensor(weights["_logits._model.0.weight"])
-    new_sd["logits.bias"]   = torch.FloatTensor(weights["_logits._model.0.bias"])
+        new_sd[f"hidden.{i*2}.bias"]   = torch.FloatTensor(weights[bias_k])
+
+    new_sd["logits.weight"] = torch.FloatTensor(weights[logits_key])
+    new_sd["logits.bias"]   = torch.FloatTensor(weights[logits_bias_key])
+
     net.load_state_dict(new_sd)
     net.eval()
     print(f"  ✓ MLP loaded (obs_dim={obs_dim}, n_actions={n_actions})")
 
-    def action_fn(obs_dict):
+    # ── Inference closure ─────────────────────────────────────────────────────
+    # The ActionMaskingModel applies the mask inside the network during training.
+    # At eval we replicate the same masking on the raw logits so that the
+    # policy never samples a masked action, regardless of checkpoint layout.
+    def action_fn(obs_dict: dict) -> int:
         import torch as _t
-        obs  = obs_dict["obs"]
-        mask = obs_dict.get("action_mask", None)
-        if mask is not None:
-            obs = np.concatenate([obs, mask])
+        obs  = obs_dict["obs"]                             # flat feature vector
+        mask = obs_dict.get("action_mask", None)           # shape (N_ACTIONS,)
+
         with _t.no_grad():
             logits = net(_t.FloatTensor(obs).unsqueeze(0))[0]
             if mask is not None:
-                logits = logits + (1.0 - _t.FloatTensor(mask)) * (-1e9)
+                # Same formula used inside ActionMaskingModel:
+                #   masked_logits = logits + clamp(log(mask), min=-1e10)
+                # Avoids -inf for mask==0; clamp keeps numerics stable.
+                inf_mask = _t.clamp(_t.log(_t.FloatTensor(mask)), min=-1e10)
+                logits   = logits + inf_mask
+
         return int(logits.argmax().item())
 
     return action_fn, obs_dim
@@ -244,6 +313,8 @@ def run_ppo_on_window(action_fn, env: EagleHPCEnvCoalloc,
             action = action_fn(obs)
             mask   = obs["action_mask"]
 
+            # Safety net: ActionMaskingModel guarantees valid actions during
+            # training, but inference runs outside the model so we double-check.
             if mask[action] == 0:
                 invalid_count += 1
                 valid  = np.where(mask > 0)[0]
@@ -283,7 +354,7 @@ def run_ppo_on_window(action_fn, env: EagleHPCEnvCoalloc,
 SCALAR_KEYS = [
     "jobs_completed", "jobs_started", "avg_wait_time_h", "avg_turnaround_h",
     "avg_slowdown", "avg_core_waste_pct", "avg_mem_waste_pct", "avg_gpu_waste_pct",
-    "avg_cpu_waste_pct", "half_slot_rate", "colocation_rate", "invalid_action_count", "invalid_action_rate",
+    "half_slot_rate", "colocation_rate", "invalid_action_count", "invalid_action_rate",
 ]
 
 
@@ -355,6 +426,32 @@ def print_results(averaged: dict):
               f"(of half-slot steps)")
 
 
+# ── obs_dim compatibility probe ───────────────────────────────────────────────
+
+def probe_obs_dim(action_fn, ckpt_obs_dim: int, data_ref, env_config: dict):
+    """
+    Verify that the checkpoint's obs_dim matches the environment's obs vector.
+
+    With ActionMaskingModel the checkpoint obs_dim corresponds to the flat
+    'obs' sub-vector only (not obs+mask concatenated as in the old eval).
+    """
+    probe_cfg = {**env_config, "max_jobs_episode": 10, "eval_start_idx": 0}
+    probe_env = EagleHPCEnvCoalloc(probe_cfg)
+    obs_d, _  = probe_env.reset()
+    env_obs_dim = len(obs_d["obs"])   # just the feature vector, not mask
+
+    print(f"\n  Checkpoint obs_dim  = {ckpt_obs_dim}")
+    print(f"  Environment obs_dim = {env_obs_dim}  (obs only, mask handled separately)")
+
+    if ckpt_obs_dim == env_obs_dim:
+        print("  ✓ obs_dim matched\n")
+    else:
+        diff = ckpt_obs_dim - env_obs_dim
+        print(f"  ⚠ Mismatch: diff={diff:+d}. Evaluation may be unreliable.\n")
+
+    return env_obs_dim
+
+
 # ── Plots ─────────────────────────────────────────────────────────────────────
 
 def plot_results(averaged: dict, all_window_results: list,
@@ -380,7 +477,6 @@ def plot_results(averaged: dict, all_window_results: list,
         ("avg_slowdown",       "Avg Slowdown",         False),
         ("avg_core_waste_pct", "Core Waste (%)",       False),
         ("avg_mem_waste_pct",  "Memory Waste (%)",     False),
-        ("avg_cpu_waste_pct",  "CPU Waste (%)",        False),
         ("half_slot_rate",     "Half-Slot Rate (%)",   True),
         ("colocation_rate",    "Colocation Rate (%)",  True),
     ]
@@ -485,53 +581,45 @@ def plot_results(averaged: dict, all_window_results: list,
         plt.close()
         print(f"  Plot → {p}")
 
-    # ── Fig 4: Radar (spider) chart ───────────────────────────────────────────
+    # ── Fig 4: Radar chart ────────────────────────────────────────────────────
     try:
-        radar_defs = [
-            ("avg_wait_time_h",    "Wait Time",  True),
-            ("avg_slowdown",       "Slowdown",   True),
-            ("avg_core_waste_pct", "Core Waste", True),
-            ("avg_mem_waste_pct",  "Mem Waste",  True),
-            ("avg_cpu_waste_pct",  "CPU Waste",  True),
-            ("half_slot_rate",     "Half Rate",  False),
-            ("colocation_rate",    "Coloc Rate", False),
+        radar_keys   = [
+            "avg_wait_time_h",
+            "avg_slowdown",
+            "avg_core_waste_pct",
+            "avg_mem_waste_pct",
         ]
-        n_m    = len(radar_defs)
-        angles = np.linspace(0, 2 * np.pi, n_m, endpoint=False).tolist()
+        radar_labels = ["Wait\ntime", "Slow-\ndown", "Core\nwaste", "Mem\nwaste"]
+        N      = len(radar_keys)
+        angles = [n / N * 2 * np.pi for n in range(N)]
         angles += angles[:1]
 
-        fig, ax = plt.subplots(figsize=(8, 8), subplot_kw={"polar": True})
-        fig.suptitle(
-            "Multi-metric Radar\n(all axes: higher = better;\n"
-            "wait/waste/slowdown are inverted so smaller is shown as larger)",
-            fontsize=10,
-        )
+        fig, ax = plt.subplots(figsize=(7, 7), subplot_kw={"polar": True})
+        fig.suptitle("Performance radar\n(smaller area = worse)",
+                     fontsize=12, fontweight="bold")
 
-        # Normalise: for invert metrics, higher normalised = lower original (better)
-        norm_data = {}
-        for key, label, invert in radar_defs:
-            vals = [averaged[m].get(key, 0.0) for m in methods]
-            vmin, vmax = min(vals), max(vals)
-            rng = vmax - vmin if vmax != vmin else 1.0
-            norm_data[key] = (
-                [(vmax - v) / rng for v in vals] if invert
-                else [(v - vmin) / rng for v in vals]
-            )
-
-        for j, method in enumerate(methods):
-            values  = [norm_data[key][j] for key, _, _ in radar_defs]
-            values += values[:1]
-            ax.plot(angles, values, color=COLORS.get(method, "#888888"),
-                    linewidth=2, label=method)
-            ax.fill(angles, values, color=COLORS.get(method, "#888888"), alpha=0.07)
-
+        ax.set_theta_offset(np.pi / 2)
+        ax.set_theta_direction(-1)
         ax.set_xticks(angles[:-1])
-        ax.set_xticklabels([label for _, label, _ in radar_defs], size=10)
+        ax.set_xticklabels(radar_labels, fontsize=10)
+        ax.set_ylim(0, 1)
         ax.set_yticks([0.25, 0.5, 0.75, 1.0])
-        ax.set_yticklabels(["25%", "50%", "75%", "100%"], size=7)
-        ax.legend(loc="upper right", bbox_to_anchor=(1.4, 1.15), fontsize=9)
-        ax.grid(True, alpha=0.3)
+        ax.set_yticklabels(["25%", "50%", "75%", "100%"], fontsize=7, color="grey")
+        ax.grid(color="grey", linestyle="--", linewidth=0.5, alpha=0.5)
 
+        raw     = {m: [averaged[m].get(k, 0.0) for k in radar_keys] for m in methods}
+        col_max = [max(raw[m][i] for m in methods) for i in range(N)]
+        col_max = [v if v > 0 else 1.0 for v in col_max]
+        norm    = {m: [raw[m][i] / col_max[i] for i in range(N)] for m in methods}
+
+        for method in methods:
+            values = norm[method] + norm[method][:1]
+            ax.plot(angles, values, linewidth=2,
+                    color=COLORS.get(method, "#888888"), label=method)
+            ax.fill(angles, values, alpha=0.08,
+                    color=COLORS.get(method, "#888888"))
+
+        ax.legend(loc="upper right", bbox_to_anchor=(1.35, 1.15), fontsize=9)
         plt.tight_layout()
         p = output_dir / "eval_radar.png"
         plt.savefig(p, dpi=150, bbox_inches="tight")
@@ -558,7 +646,7 @@ def main():
         starts = [min(s, n_test - args.episode_jobs) for s in starts]
 
     print("\n" + "=" * 76)
-    print("EAGLE EVALUATION — Co-allocation v2 (MLP)")
+    print("EAGLE EVALUATION — Co-allocation v2 (ActionMaskingModel)")
     print("=" * 76)
     print(f"\nTest set   : {test_path}")
     print(f"Test jobs  : {n_test:,}")
@@ -573,6 +661,13 @@ def main():
     print("\nLoading test dataset...")
     data_ref, _ = load_dataset(test_path)
 
+    base_env_config = {
+        "data_ref":          data_ref,
+        "window_size":       32,
+        "max_jobs_episode":  args.episode_jobs,
+        "backfill_enabled":  True,
+    }
+
     action_fn    = None
     ckpt_obs_dim = None
     if not args.baselines_only:
@@ -581,25 +676,9 @@ def main():
             checkpoint = find_best_checkpoint(cp_path)
             print("\nLoading PPO policy (once, reused across all windows)...")
             action_fn, ckpt_obs_dim = load_policy_once(checkpoint)
+            probe_obs_dim(action_fn, ckpt_obs_dim, data_ref, base_env_config)
         except Exception as e:
             print(f"WARNING: Could not load PPO — {e}\nRunning baselines only.\n")
-
-    if action_fn is not None:
-        probe_cfg = {
-            "data_ref": data_ref, "max_jobs_episode": 10,
-            "backfill_enabled": True, "eval_start_idx": 0, "window_size": 32,
-        }
-        probe_env  = EagleHPCEnvCoalloc(probe_cfg)
-        obs_d, _   = probe_env.reset()
-        actual_dim = len(obs_d["obs"]) + len(obs_d["action_mask"])
-        print(f"\n  Checkpoint obs_dim  = {ckpt_obs_dim}")
-        print(f"  Environment obs_dim = {actual_dim}  "
-              f"(obs={len(obs_d['obs'])} + mask={len(obs_d['action_mask'])})")
-        if ckpt_obs_dim == actual_dim:
-            print("  ✓ obs_dim matched\n")
-        else:
-            print(f"  ⚠ Mismatch: diff={ckpt_obs_dim - actual_dim:+d}. "
-                  f"Evaluation may be unreliable.\n")
 
     baselines = {
         "FCFS+FirstFit": lambda env: _run_baseline(env, POOL_PRIORITY_FIRSTFIT),
@@ -619,15 +698,11 @@ def main():
               f"jobs [{start:,} → {start+args.episode_jobs:,}]")
         print(f"{'─' * 76}")
 
-        env_config = {
-            "data_ref": data_ref, "window_size": 32,
-            "max_jobs_episode": args.episode_jobs,
-            "backfill_enabled": True, "eval_start_idx": start,
-        }
+        env_config = {**base_env_config, "eval_start_idx": start}
         window_results = {}
 
         if action_fn is not None:
-            print("  [1] PPO (MLP co-alloc v2)...")
+            print("  [1] PPO (ActionMaskingModel co-alloc v2)...")
             env         = EagleHPCEnvCoalloc(dict(env_config))
             render_path = RESULTS_DIR / f"render_ppo_win{w_idx+1}.txt"
             m           = run_ppo_on_window(action_fn, env, render_path=render_path)
@@ -677,14 +752,14 @@ def main():
     plot_results(averaged, all_window_results, starts, RESULTS_DIR)
 
     # ── Save JSON ─────────────────────────────────────────────────────────────
-    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    ts = datetime.now().strftime("%Y%m%d_%H%M%S")
 
-    avg_path = RESULTS_DIR / f"eval_averaged_{timestamp}.json"
+    avg_path = RESULTS_DIR / f"eval_averaged_{ts}.json"
     with open(avg_path, "w") as f:
         json.dump({method: {k: v for k, v in m.items() if k in SCALAR_KEYS}
                    for method, m in averaged.items()}, f, indent=2)
 
-    per_win_path = RESULTS_DIR / f"eval_per_window_{timestamp}.json"
+    per_win_path = RESULTS_DIR / f"eval_per_window_{ts}.json"
     with open(per_win_path, "w") as f:
         json.dump([{
             "window": i + 1, "start_idx": s,
