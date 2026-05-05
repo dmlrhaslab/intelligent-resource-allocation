@@ -33,7 +33,8 @@ from src.envs.eagle_env import EagleHPCEnv
 
 # ── Paths ─────────────────────────────────────────────────────────────────────
 DATA_DIR       = Path("./data/processed")
-SPLIT_INFO     = DATA_DIR / "split_infoEagle.json"
+#SPLIT_INFO    = DATA_DIR / "split_infoEagle.json"
+SPLIT_INFO     = DATA_DIR / "split_infoEagle_coalloc.json"
 CHECKPOINT_DIR = Path("./checkpoints").resolve()
 
 
@@ -47,8 +48,8 @@ def load_split_info() -> dict:
 
 def main():
     parser = argparse.ArgumentParser(description="Train PPO scheduler on Eagle workload")
-    parser.add_argument("--iterations",      type=int,   default=250,
-                        help="Training iterations (default: 250)")
+    parser.add_argument("--iterations",      type=int,   default=115,
+                        help="Training iterations (default: 115)")
     parser.add_argument("--workers",         type=int,   default=8,
                         help="Parallel env runners (default: 8)")
     parser.add_argument("--envs-per-worker", type=int,   default=1,
@@ -227,7 +228,7 @@ def main():
                 num_to_keep=5,
             ),
             storage_path=str(CHECKPOINT_DIR),
-            name="ppo_eagle_v12",
+            name="ppo_eagle_v13_mem_fix",
             verbose=1,
         ),
     )

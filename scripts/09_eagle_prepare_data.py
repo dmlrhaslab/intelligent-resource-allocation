@@ -26,10 +26,10 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 
 # ── Config ────────────────────────────────────────────────────────────────────
 DATA_DIR       = Path("./data")
-RAW_PARQUET    = DATA_DIR / "raw/eagle_cleaned.parquet"
-TRAIN_PARQUET  = DATA_DIR / "processed/eagle_train.parquet"
-TEST_PARQUET   = DATA_DIR / "processed/eagle_test.parquet"
-SPLIT_INFO     = DATA_DIR / "processed/split_info.json"
+RAW_PARQUET    = DATA_DIR / "raw/eagle_cleaned_mem_coalloc.parquet"
+TRAIN_PARQUET  = DATA_DIR / "processed/eagle_train_coalloc.parquet"
+TEST_PARQUET   = DATA_DIR / "processed/eagle_test_coalloc.parquet"
+SPLIT_INFO     = DATA_DIR / "processed/split_infoEagle_coalloc.json"
 
 
 def create_temporal_split(
@@ -152,7 +152,7 @@ def main():
     print(f"  Train: {info['n_train']:,} jobs")
     print(f"  Test:  {info['n_test']:,} jobs")
     print()
-    print("Next step: python scripts/02_train.py")
+    print("Next step: python scripts/10_eagle_train.py")
     print("=" * 70)
 
 

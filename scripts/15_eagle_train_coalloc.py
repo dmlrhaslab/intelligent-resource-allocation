@@ -12,7 +12,6 @@ Key differences vs 10_eagle_train.py:
   - Action space: 7 actions (pool x slot_config)
   - Cluster state includes per-pool half-slot and mixed-node tracking
   - Reward includes r_opportunity (penalty) and r_colocation (bonus)
-  - Checkpoint name: ppo_eagle_coalloc_v1
 """
 
 import os
@@ -92,7 +91,7 @@ ModelCatalog.register_custom_model("action_masking_model", ActionMaskingModel)
 
 # ── Paths ─────────────────────────────────────────────────────────────────────
 DATA_DIR       = Path("./data/processed")
-SPLIT_INFO     = DATA_DIR / "split_infoEagle.json"
+SPLIT_INFO     = DATA_DIR / "split_infoEagle_coalloc.json"
 CHECKPOINT_DIR = Path("./checkpoints").resolve()
 
 
@@ -108,7 +107,7 @@ def main():
     parser = argparse.ArgumentParser(
         description="Train PPO co-allocation scheduler on Eagle workload"
     )
-    parser.add_argument("--iterations",      type=int,   default=150)
+    parser.add_argument("--iterations",      type=int,   default=100)
     parser.add_argument("--workers",         type=int,   default=8)
     parser.add_argument("--envs-per-worker", type=int,   default=1)
     parser.add_argument("--episode-jobs",    type=int,   default=2000)
@@ -280,7 +279,7 @@ def main():
                 num_to_keep=5,
             ),
             storage_path=str(CHECKPOINT_DIR),
-            name="ppo_eagle_coalloc_v1",
+            name="ppo_eagle_coalloc_v1_mem_fix",
             verbose=1,
         ),
     )

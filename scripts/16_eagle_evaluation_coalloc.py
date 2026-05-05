@@ -41,7 +41,7 @@ from src.envs.eagle_env_coalloc import EagleHPCEnvCoalloc, ACTION_TO_POOL_SLOT, 
 timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
 
 PROJECT_ROOT   = Path(__file__).parent.parent
-SPLIT_INFO     = PROJECT_ROOT / "data" / "processed" / "split_infoEagle.json"
+SPLIT_INFO     = PROJECT_ROOT / "data" / "processed" / "split_infoEagle_coalloc.json"
 CHECKPOINT_DIR = PROJECT_ROOT / "checkpoints"
 RESULTS_DIR    = PROJECT_ROOT / "results" / "eagle" / "evaluation_coalloc" / f"plots_{timestamp}"
 

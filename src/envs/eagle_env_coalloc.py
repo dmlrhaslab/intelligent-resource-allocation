@@ -338,7 +338,8 @@ class EagleHPCEnvCoalloc(gym.Env):
                         continue
                     if self._pool_cores_cap[pi] < cores:
                         continue
-                if mem_gb > 0 and spec["mem_gb"] * max(nodes, 1) < mem_gb:
+                #if mem_gb > 0 and spec["mem_gb"] * max(nodes, 1) < mem_gb:
+                if mem_gb > 0 and spec["mem_gb"] < mem_gb:
                     continue
                 if gpus > 0:
                     if spec["gpus"] == 0:
@@ -438,7 +439,8 @@ class EagleHPCEnvCoalloc(gym.Env):
                     continue
                 if self._pool_nodes_cap[i] < nodes:
                     continue
-                if mem_gb > 0 and pspec["mem_gb"] * max(nodes, 1) < mem_gb:
+                #if mem_gb > 0 and pspec["mem_gb"] * max(nodes, 1) < mem_gb:
+                if mem_gb > 0 and pspec["mem_gb"] < mem_gb:
                     continue
                 if gpus > 0:
                     if pspec["gpus"] == 0:
