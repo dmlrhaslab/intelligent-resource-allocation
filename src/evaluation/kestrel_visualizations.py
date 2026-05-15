@@ -91,7 +91,7 @@ def _plot_bar(metrics_dict: Dict[str, Dict], output_dir: Path):
         ("avg_slowdown",       "Avg slowdown",        False),
         ("avg_core_waste_pct", "Core waste (%)",      False),
         ("avg_mem_waste_pct",  "Memory waste (%)",    False),
-        ("jobs_completed",     "Jobs completed",      True),
+        ("avg_gpu_waste_pct",  "GPU waste (%)",       False),
     ]
 
     fig, axes = plt.subplots(2, 3, figsize=(16, 9))

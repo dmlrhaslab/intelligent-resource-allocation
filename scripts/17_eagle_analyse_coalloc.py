@@ -29,7 +29,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 timestamp      = datetime.now().strftime("%Y%m%d_%H%M%S")
 PROJECT_ROOT   = Path(__file__).parent.parent
 CHECKPOINT_DIR = PROJECT_ROOT / "checkpoints"
-RESULTS_DIR    = (PROJECT_ROOT / "results" / "eagle"
+RESULTS_DIR    = (PROJECT_ROOT / "results" / "eagle" / "training"
                   / f"training_analysis_coalloc_{timestamp}")
 
 
@@ -100,7 +100,7 @@ def plot_diagnostics(df: pd.DataFrame, output_dir: Path):
     x = df["training_iteration"] if "training_iteration" in df.columns else df.index
 
     fig, axes = plt.subplots(3, 2, figsize=(16, 14))
-    fig.suptitle("Eagle PPO Training Diagnostics — Co-allocation",
+    fig.suptitle("Eagle PPO Training Diagnostics - Co-allocation",
                  fontsize=15, fontweight="bold")
 
     # 1. Episode Return
@@ -235,7 +235,7 @@ def plot_convergence_detail(df: pd.DataFrame, output_dir: Path):
     n     = len(valid)
 
     fig, axes = plt.subplots(1, 3, figsize=(18, 5))
-    fig.suptitle("Eagle PPO — Convergence Detail (Co-allocation)",
+    fig.suptitle("Eagle PPO - Convergence Detail (Co-allocation)",
                  fontsize=13, fontweight="bold")
 
     # Panel 1: Full return curve
@@ -336,14 +336,14 @@ def print_console_diagnostics(df: pd.DataFrame):
               f"  (early={early:.3f} → late={late:.3f})")
         print(f"  Stability: {'STABILISING' if late_s < valid.iloc[:n_side].std() else 'UNSTABLE'}"
               f"  (late std={late_s:.3f})")
-        print(f"  Plateau:   {'YES — consider stopping' if abs(slope) < 0.5 else 'NO — still learning'}")
+        print(f"  Plateau:   {'YES - consider stopping' if abs(slope) < 0.5 else 'NO - still learning'}")
         print(f"  Slope (last {last_n} iters): {slope:+.4f} return/iter")
 
     print(f"\n{'PPO HEALTH (last iteration)':─<60}")
     if ent_col and df[ent_col].notna().any():
         v = df[ent_col].iloc[-1]
         print(f"  Entropy (last):       {v:.4f}   "
-              f"{'✓ healthy' if v > 0.5 else '⚠ LOW — increase entropy_coeff'}")
+              f"{'✓ healthy' if v > 0.5 else '⚠ LOW - increase entropy_coeff'}")
 
     if vf_exp_col and df[vf_exp_col].notna().any():
         v = df[vf_exp_col].iloc[-1]
@@ -353,19 +353,19 @@ def print_console_diagnostics(df: pd.DataFrame):
     if vf_loss_col and pl_col:
         ratio = abs(df[vf_loss_col].iloc[-1]) / max(abs(df[pl_col].iloc[-1]), 1e-8)
         print(f"  VF/Policy loss ratio: {ratio:.0f}x   "
-              f"{'⚠ VF dominates — reduce vf_clip_param' if ratio > 20 else '✓ Balanced'}")
+              f"{'⚠ VF dominates - reduce vf_clip_param' if ratio > 20 else '✓ Balanced'}")
 
     if grad_col and df[grad_col].notna().any():
         v = df[grad_col].iloc[-1]
         print(f"  Grad norm (last):     {v:.3f}   "
-              f"{'✓ OK' if v < 2.0 else '⚠ HIGH — reduce grad_clip'}")
+              f"{'✓ OK' if v < 2.0 else '⚠ HIGH - reduce grad_clip'}")
 
 
 # ── Main ──────────────────────────────────────────────────────────────────────
 
 def main():
     print("\n" + "=" * 80)
-    print("EAGLE TRAINING ANALYSIS — Co-allocation")
+    print("EAGLE TRAINING ANALYSIS - Co-allocation")
     print("=" * 80 + "\n")
 
     exp_dir = find_latest_experiment(CHECKPOINT_DIR)

@@ -20,6 +20,8 @@ import contextlib
 from pathlib import Path
 from datetime import datetime
 from xml.parsers.expat import model
+import pickle
+from gymnasium import spaces
 
 import ray
 import numpy as np
@@ -36,7 +38,7 @@ from src.evaluation.eagle_baselines import (
     evaluate_backfill_only,
     evaluate_random,
 )
-from src.models.set_transformer import SetTransformerScheduler
+from src.models.set_transformer_eagle import SetTransformerScheduler as EagleScheduler
 
 PROJECT_ROOT   = Path(__file__).parent.parent
 SPLIT_INFO     = PROJECT_ROOT / "data" / "processed" / "split_infoEagle.json"
@@ -64,11 +66,11 @@ def load_split_info():
 
 def find_best_checkpoint(checkpoint_dir: Path) -> Path:
     ppo_dirs = sorted(
-        [p for p in checkpoint_dir.glob("*/PPO_*") if p.is_dir()],
+        [p for p in checkpoint_dir.glob("*/PPO_eagle-scheduler_e28c3*") if p.is_dir()],
         key=lambda p: p.stat().st_mtime,
     )
     ppo_dirs += sorted(
-        [p for p in checkpoint_dir.glob("PPO_*") if p.is_dir()],
+        [p for p in checkpoint_dir.glob("PPO_eagle-scheduler_e28c3*") if p.is_dir()],
         key=lambda p: p.stat().st_mtime,
     )
     if not ppo_dirs:
@@ -112,26 +114,14 @@ def load_dataset(parquet_path: str):
 
 
 def load_set_transformer_policy(checkpoint_path: Path):
-    import pickle
-    from gymnasium import spaces
-
     policy_pkl = checkpoint_path / "policies" / "default_policy" / "policy_state.pkl"
     print(f"  Loading: {policy_pkl.relative_to(checkpoint_path.parent.parent.parent)}")
 
     with open(policy_pkl, "rb") as f:
         state = pickle.load(f)
 
-    # ── DEBUG: real structure ──────────────────────────────
     print("\n[DEBUG] Top-level keys:", list(state.keys()))
-
-    # RLlib structure handling 
-    if "weights" in state:
-        weights = state["weights"]
-    elif "model" in state:
-        weights = state["model"]
-    else:
-        weights = state  # fallback 
-
+    weights = state.get("weights", state.get("model", state))
     print("[DEBUG] Sample checkpoint keys:", list(weights.keys())[:10])
 
     # ── Model init ────────────────────────────────────────
@@ -140,12 +130,12 @@ def load_set_transformer_policy(checkpoint_path: Path):
         "action_mask": spaces.Box(low=0.0, high=1.0, shape=(4,),   dtype=np.float32),
     })
 
-    model = SetTransformerScheduler(
+    model = EagleScheduler(
         obs_space    = obs_space,
         action_space = spaces.Discrete(4),
         num_outputs  = 4,
         model_config = {},
-        name         = "set_transformer",
+        name         = "set_transformer_eagle",
     )
 
     model_keys = set(model.state_dict().keys())
@@ -156,13 +146,11 @@ def load_set_transformer_policy(checkpoint_path: Path):
 
     for k, v in weights.items():
         clean_k = k
-
-        # Remove prefix RLlib
+        
         for prefix in ["_model.", "model.", "module.", "default_policy."]:
             if clean_k.startswith(prefix):
                 clean_k = clean_k[len(prefix):]
 
-        # Caso nested (ex: algo.algo.weight)
         if clean_k not in model_keys and "." in clean_k:
             suffix = clean_k.split(".", 1)[1]
             if suffix in model_keys:
@@ -171,21 +159,18 @@ def load_set_transformer_policy(checkpoint_path: Path):
         if clean_k in model_keys:
             filtered_w[clean_k] = torch.FloatTensor(v)
 
-    # ── Debug final ───────────────────────────────────────
+    # ── Final Debug ───────────────────────────────────────
     missing = model_keys - set(filtered_w.keys())
-
     print(f"\n[DEBUG] Matched keys: {len(filtered_w)}")
     print("[DEBUG] Sample matched:", list(filtered_w.keys())[:5])
 
     if missing:
         print(f"  ⚠ Missing keys (random init): {missing}")
 
-    # ── Load weights ──────────────────────────────────────
-    model.load_state_dict(filtered_w, strict=False)
+    model.load_state_dict(filtered_w, strict=True)  
     model.eval()
 
-    print(f"  ✓ SetTransformerScheduler loaded "
-          f"({len(filtered_w)}/{len(model_keys)} weight tensors)\n")
+    print(f"  ✓ EagleScheduler loaded ({len(filtered_w)}/{len(model_keys)} weight tensors)\n")
 
     # ── Action fn ─────────────────────────────────────────
     def action_fn(obs_dict: dict) -> int:
@@ -306,7 +291,7 @@ def main():
     args = parse_args()
 
     print("\n" + "=" * 76)
-    print("EAGLE EVALUATION — SetTransformer")
+    print("EAGLE EVALUATION - SetTransformer")
     print("=" * 76 + "\n")
 
     info      = load_split_info()
@@ -341,7 +326,7 @@ def main():
             print("\nLoading SetTransformer policy (once, reused across all windows)...")
             action_fn = load_set_transformer_policy(checkpoint)
         except Exception as e:
-            print(f"WARNING: Could not load PPO — {e}\nRunning baselines only.\n")
+            print(f"WARNING: Could not load PPO - {e}\nRunning baselines only.\n")
 
     # ── Baselines registry ────────────────────────────────────────────────────
     baselines = {
@@ -356,7 +341,7 @@ def main():
 
     for w_idx, start in enumerate(starts):
         print(f"\n{'─' * 76}")
-        print(f"WINDOW {w_idx+1}/{len(starts)}  —  jobs [{start:,} → {start+args.episode_jobs:,}]")
+        print(f"WINDOW {w_idx+1}/{len(starts)}  -  jobs [{start:,} → {start+args.episode_jobs:,}]")
         print(f"{'─' * 76}")
 
         env_config = {

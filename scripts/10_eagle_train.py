@@ -228,7 +228,7 @@ def main():
                 num_to_keep=5,
             ),
             storage_path=str(CHECKPOINT_DIR),
-            name="ppo_eagle_v13_mem_fix",
+            name="ppo_eagle_v12",
             verbose=1,
         ),
     )

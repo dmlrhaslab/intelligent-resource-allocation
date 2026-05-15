@@ -34,9 +34,10 @@ from ray.rllib.utils.annotations import override
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from src.envs.eagle_env_coalloc import EagleHPCEnvCoalloc
+from src.models.set_transformer_eagle import SetTransformerScheduler as EagleScheduler
 
 # ── Action-Masking Model ───────────────────────────────────────────────────────
-# The standard MLP policy ignores the action_mask in the observation dict —
+# The standard MLP policy ignores the action_mask in the observation dict -
 # it treats it as just another feature. This model applies the mask directly
 # to the output logits (sets masked logits to -1e10) so that the policy's
 # softmax never samples an invalid action, regardless of training progress.
@@ -87,7 +88,8 @@ class ActionMaskingModel(TorchModelV2, nn.Module):
         return self.internal_model.value_function()
 
 
-ModelCatalog.register_custom_model("action_masking_model", ActionMaskingModel)
+#ModelCatalog.register_custom_model("action_masking_model", ActionMaskingModel)
+ModelCatalog.register_custom_model("eagle_scheduler", EagleScheduler)
 
 # ── Paths ─────────────────────────────────────────────────────────────────────
 DATA_DIR       = Path("./data/processed")
@@ -136,7 +138,7 @@ def main():
     rollout_fragment = episode_steps
 
     print("\n" + "=" * 70)
-    print("EAGLE PPO TRAINING — Co-allocation")
+    print("EAGLE PPO TRAINING - Co-allocation")
     print("=" * 70)
 
     info         = load_split_info()
@@ -217,7 +219,7 @@ def main():
 
     register_env("eagle-coalloc", lambda cfg: EagleHPCEnvCoalloc(cfg))
 
-    # ── PPO config — MLP policy ───────────────────────────────────────────────
+    # ── PPO config - MLP policy ───────────────────────────────────────────────
     config = (
         PPOConfig()
         .api_stack(
@@ -250,8 +252,9 @@ def main():
             kl_coeff=0.0,
             kl_target=0.01,
             model={
-                "custom_model":     "action_masking_model",
-                "fcnet_hiddens":    [256, 256],
+                #"custom_model":     "action_masking_model",
+                "custom_model":     "eagle_scheduler",
+                #"fcnet_hiddens":    [256, 256],
                 "fcnet_activation": "tanh",
                 "vf_share_layers":  False,
             },
@@ -279,7 +282,7 @@ def main():
                 num_to_keep=5,
             ),
             storage_path=str(CHECKPOINT_DIR),
-            name="ppo_eagle_coalloc_v1_mem_fix",
+            name="ppo_eagle_coalloc_v13",
             verbose=1,
         ),
     )

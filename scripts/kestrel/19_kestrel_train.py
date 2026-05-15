@@ -21,10 +21,13 @@ import ray
 from ray import tune
 from ray.tune.registry import register_env
 from ray.rllib.algorithms.ppo import PPOConfig
-
+from ray.rllib.models import ModelCatalog
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
+from src.models.set_transformer import SetTransformerScheduler
 from src.envs.kestrel_env import KestrelHPCEnv
+
+ModelCatalog.register_custom_model("set_transformer", SetTransformerScheduler)
 
 # ── Paths ─────────────────────────────────────────────────────────────────────
 DATA_DIR       = Path("./data/Kestrel/processed")
@@ -42,14 +45,14 @@ def load_split_info() -> dict:
 
 def main():
     parser = argparse.ArgumentParser(description="Train PPO scheduler on Kestrel workload")
-    parser.add_argument("--iterations",      type=int,   default=115,
-                        help="Training iterations (default: 115)")
+    parser.add_argument("--iterations",      type=int,   default=100,
+                        help="Training iterations (default: 100)")
     parser.add_argument("--workers",         type=int,   default=8,
                         help="Parallel env runners (default: 8)")
     parser.add_argument("--envs-per-worker", type=int,   default=1,
                         help="Envs per runner (default: 1, CPU-only)")
-    parser.add_argument("--episode-jobs",    type=int,   default=500,
-                        help="Jobs per episode (default: 500)")
+    parser.add_argument("--episode-jobs",    type=int,   default=2000,
+                        help="Jobs per episode (default: 2000)")
     parser.add_argument("--window-size",     type=int,   default=32,
                         help="Queue observation window (default: 32)")
     parser.add_argument("--sample-timeout",  type=float, default=600.0,
@@ -173,7 +176,7 @@ def main():
         .training(
             lr=2e-4, #1e-4 #3e-4
             gamma=0.98, #0.97
-            train_batch_size_per_learner=train_batch * 2, # Remove * 2
+            train_batch_size_per_learner=train_batch * 2,
             #minibatch_size=minibatch,
             minibatch_size=max(1000, train_batch // 8),
             num_epochs=10, #8
@@ -186,7 +189,8 @@ def main():
             kl_coeff=0.0,
             kl_target=0.01,
             model={
-                "fcnet_hiddens": [256, 256],
+                "custom_model": "set_transformer",
+                #"fcnet_hiddens": [256, 256],
                 "fcnet_activation": "tanh",
                 "vf_share_layers": False,
             },
@@ -217,7 +221,7 @@ def main():
                 num_to_keep=5,
             ),
             storage_path=str(CHECKPOINT_DIR),
-            name="ppo_kestrel_v1",
+            name="ppo_kestrel_transformer_v1",
             verbose=1,
         ),
     )

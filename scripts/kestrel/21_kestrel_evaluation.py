@@ -34,6 +34,7 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
 from src.envs.kestrel_env import KestrelHPCEnv
+#from src.models.set_transformer import SetTransformerScheduler
 
 PROJECT_ROOT   = Path(__file__).parent.parent.parent
 SPLIT_INFO     = PROJECT_ROOT / "data" / "Kestrel" / "processed" / "split_infoKestrel.json"
@@ -56,7 +57,7 @@ def load_split_info():
     with open(SPLIT_INFO) as f:
         return json.load(f)
 
-
+#PPO_kestrel-scheduler_c8cb7_00000
 def find_best_checkpoint(checkpoint_dir: Path) -> Path:
     ppo_dirs = sorted(
         [p for p in checkpoint_dir.glob("*/PPO_*") if p.is_dir()],
@@ -295,6 +296,7 @@ def enrich_metrics(m: dict, env: KestrelHPCEnv) -> dict:
     n = max(m.get("jobs_completed", 1), 1)
 
     # Per-pool utilization
+    from src.envs.kestrel_env import POOL_SPECS
     for pool, spec in POOL_SPECS.items():
         used = spec["nodes"] - env.pool_free_nodes.get(pool, spec["nodes"])
         m[f"util_{pool}"] = used / spec["nodes"]
@@ -316,7 +318,7 @@ def print_results(results: dict):
     print("=" * 100)
     print(f"{'Method':<20} {'Wait(h)':>8} {'Slowdown':>9} "
           f"{'CoreW%':>8} {'MemW%':>7} {'GPUW%':>7} "
-          f"{'Std%':>7} {'Big%':>7} {'GPU%':>7} {'Jobs':>7}")
+          f"{'Std%':>7} {'Big%':>7} {'G384%':>7} {'G768%':>7} {'G1536%':>8} {'Jobs':>7}")
     print("-" * 100)
     for method, m in results.items():
         print(f"{method:<20} "
@@ -327,7 +329,9 @@ def print_results(results: dict):
               f"{m.get('avg_gpu_waste_pct',  0):>7.1f} "
               f"{m.get('util_standard',      0)*100:>7.1f} "
               f"{m.get('util_bigmem',        0)*100:>7.1f} "
-              f"{m.get('util_gpu',           0)*100:>7.1f} "
+              f"{m.get('util_gpu_384',       0)*100:>7.1f} "
+              f"{m.get('util_gpu_768',       0)*100:>7.1f} "
+              f"{m.get('util_gpu_1536',      0)*100:>8.1f} "
               f"{int(m.get('jobs_completed', 0)):>7}")
 
     if "PPO" in results:
@@ -355,7 +359,7 @@ def average_across_windows(all_results: list) -> dict:
         "jobs_completed", "jobs_started",
         "avg_wait_time_h", "avg_turnaround_h", "avg_slowdown",
         "avg_core_waste_pct", "avg_mem_waste_pct", "avg_gpu_waste_pct",
-        "util_standard", "util_bigmem", "util_gpu",
+        "util_standard", "util_bigmem", "util_gpu_384", "util_gpu_768", "util_gpu_1536",
         "invalid_action_count", "invalid_action_rate",
         "throughput_jobs_per_hour", "wait_time_std_h",
         "p95_wait_time_h", "jain_fairness_index",
@@ -536,7 +540,7 @@ def main():
 
     # ── Average and report ────────────────────────────────────────────────────
     print(f"\n{'─' * 76}")
-    print(f"AVERAGED RESULTS ({len(starts)} windows × {args.episode_jobs:,} jobs)")
+    print(f"AVERAGED RESULTS ({len(starts)} windows x {args.episode_jobs:,} jobs)")
     print(f"{'─' * 76}")
     averaged = average_across_windows(all_window_results)
     print_results(averaged)
@@ -562,7 +566,7 @@ def main():
         "jobs_completed", "jobs_started",
         "avg_wait_time_h", "avg_turnaround_h", "avg_slowdown",
         "avg_core_waste_pct", "avg_mem_waste_pct", "avg_gpu_waste_pct",
-        "util_standard", "util_bigmem", "util_gpu",
+        "util_standard", "util_bigmem", "util_gpu_384", "util_gpu_768", "util_gpu_1536"
         "invalid_action_count", "invalid_action_rate",
         "throughput_jobs_per_hour", "wait_time_std_h",
         "p95_wait_time_h", "jain_fairness_index",

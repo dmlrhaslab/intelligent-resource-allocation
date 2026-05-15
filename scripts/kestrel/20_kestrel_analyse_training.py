@@ -32,7 +32,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 timestamp      = datetime.now().strftime("%Y%m%d_%H%M%S")
 PROJECT_ROOT   = Path(__file__).parent.parent.parent
 CHECKPOINT_DIR = PROJECT_ROOT / "checkpoints"
-RESULTS_DIR    = PROJECT_ROOT / "results" / "kestrel" / f"training_analysis_{timestamp}"
+RESULTS_DIR    = PROJECT_ROOT / "results" / "kestrel" /"training" / f"training_analysis_{timestamp}"
 
 
 def find_latest_experiment(checkpoint_dir: Path) -> Path:

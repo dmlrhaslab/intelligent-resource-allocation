@@ -8,19 +8,26 @@ what changes are the cluster constants (pools, node counts, memory,
 GPU specs) and the dataset columns.
 
 Kestrel hardware (NREL, 2023-2025):
-  standard : 2240 nodes, 104 cores, 256 GB RAM, no GPU
-  bigmem   :   64 nodes, 104 cores, 1024 GB RAM, no GPU
-  gpu      :  156 nodes, 128 cores, GPU nodes
-               └─ 108 x 384 GB + 24 x 768 GB + 24 x 1536 GB → use 384 GB as base
-               └─ 4x NVIDIA H100 SXM (80 GB) per node → 4 GPUs/node
+  standard : 2240 nodes, 104 cores (Intel Xeon Sapphire Rapids), 256 GB RAM
+  bigmem   :   64 nodes, 104 cores (Intel Xeon Sapphire Rapids), 1024 GB RAM
+  gpu_384  :  108 nodes, 128 cores (AMD Genoa), 384 GB RAM,  4x H100 SXM GPUs
+  gpu_768  :   24 nodes, 128 cores (AMD Genoa), 768 GB RAM,  4x H100 SXM GPUs
+  gpu_1536 :   24 nodes, 128 cores (AMD Genoa), 1536 GB RAM, 4x H100 SXM GPUs
+
+Pool strategy:
+  - 5 pools model the exact hardware tiers (no averaging).
+  - CPU jobs (gpus_req == 0) are eligible for ALL pools including GPU pools.
+    This enables the agent to learn to co-use GPU nodes for CPU jobs when
+    CPU pools are saturated, but at a cost (GPU misuse penalty).
+  - A GPU misuse penalty applies when a CPU job is assigned to a GPU pool
+    while cheaper CPU pools still have capacity. The agent learns to prefer
+    standard/bigmem without a hard exclusion rule.
 
 Key differences vs EagleHPCEnv:
-  - 3 pools instead of 4 (standard, bigmem, gpu)
-  - GPU nodes have 128 cores (AMD Genoa) and 4 H100 GPUs each
-  - CPU nodes have 104 cores (Intel Sapphire Rapids)
-  - Uses absolute finish_time instead of remaining time for running jobs
-    → eliminates O(n) update loop in _advance_time, critical for performance
-      with long-running Kestrel jobs (median walltime ~4h vs minutes on Eagle)
+  - 5 pools instead of 4, each faithfully representing a hardware tier
+  - GPU pools open to CPU jobs (with penalty) - enables realistic co-use
+  - GPU misuse penalty: r_gpu_misuse when CPU job occupies GPU pool unnecessarily
+  - Uses absolute finish_time (no O(n) update loop in _advance_time)
   - qos_enc already computed in preprocessing (no re-encoding needed)
   - mem_req already in MB from preprocessing
 """
@@ -36,32 +43,42 @@ from typing import Dict, List, Optional, Tuple
 # ── Cluster constants ─────────────────────────────────────────────────────────
 
 POOL_SPECS: Dict[str, Dict] = {
-    "standard": {"nodes": 2240, "cores_per_node": 104, "mem_gb": 256,  "gpus": 0},
+    "standard": {"nodes": 2240, "cores_per_node": 104, "mem_gb":  256, "gpus": 0},
     "bigmem":   {"nodes":   64, "cores_per_node": 104, "mem_gb": 1024, "gpus": 0},
-    "gpu":      {"nodes":  156, "cores_per_node": 128, "mem_gb": 384,  "gpus": 4},
+    "gpu_384":  {"nodes":  108, "cores_per_node": 128, "mem_gb":  384, "gpus": 4},
+    "gpu_768":  {"nodes":   24, "cores_per_node": 128, "mem_gb":  768, "gpus": 4},
+    "gpu_1536": {"nodes":   24, "cores_per_node": 128, "mem_gb": 1536, "gpus": 4},
 }
 
 POOL_NAMES  = list(POOL_SPECS.keys())
-N_POOLS     = len(POOL_NAMES)
-TOTAL_NODES = sum(s["nodes"] for s in POOL_SPECS.values())
+N_POOLS     = len(POOL_NAMES)   # 5
+TOTAL_NODES = sum(s["nodes"] for s in POOL_SPECS.values())  # 2460
 
 ACTION_STANDARD = 0
 ACTION_BIGMEM   = 1
-ACTION_GPU      = 2
-N_ACTIONS       = 3
+ACTION_GPU_384  = 2
+ACTION_GPU_768  = 3
+ACTION_GPU_1536 = 4
+N_ACTIONS       = 5
 
 ACTION_TO_POOL = {
     ACTION_STANDARD: "standard",
     ACTION_BIGMEM:   "bigmem",
-    ACTION_GPU:      "gpu",
+    ACTION_GPU_384:  "gpu_384",
+    ACTION_GPU_768:  "gpu_768",
+    ACTION_GPU_1536: "gpu_1536",
 }
 POOL_TO_ACTION = {v: k for k, v in ACTION_TO_POOL.items()}
 
+# GPU pools - used for misuse penalty logic
+GPU_POOL_NAMES = {"gpu_384", "gpu_768", "gpu_1536"}
+CPU_POOL_NAMES = {"standard", "bigmem"}
+
 MAX_WALLTIME_S = 86400.0 * 7
 MAX_CORES      = TOTAL_NODES * 128
-MAX_MEM_MB     = 2000 * 1024
+MAX_MEM_MB     = 1536 * 1024   # largest GPU pool: 1536 GB
 MAX_WAIT_REF_S = 24 * 3600.0
-MAX_GPUS       = 156 * 4
+MAX_GPUS       = (108 + 24 + 24) * 4   # 624 total H100 slots
 
 EPISODE_TIMEOUT_S = 14 * 86400.0
 
@@ -73,13 +90,20 @@ POOL_RELEASE_FEATS  = N_POOLS
 IS_BACKFILL_FEATS   = 1
 ELIGIBLE_MASK_FEATS = N_POOLS
 MEM_FIT_FEATS       = N_POOLS
-CLUSTER_FEATS       = N_POOLS * 2 + 5
+CLUSTER_FEATS       = N_POOLS * 2 + 5   # 10 + 5 = 15
 
+# Scarcity penalty - GPU pools are most expensive/scarce
 POOL_SCARCITY_WEIGHT = {
     "standard": 0.00,
     "bigmem":   0.20,
-    "gpu":      0.35,
+    "gpu_384":  0.40,
+    "gpu_768":  0.50,
+    "gpu_1536": 0.60,
 }
+
+# GPU misuse penalty weight - applied when CPU job goes to GPU pool
+# while standard or bigmem still has capacity
+GPU_MISUSE_PENALTY = 0.55
 
 
 class KestrelHPCEnv(gym.Env):
@@ -91,7 +115,7 @@ class KestrelHPCEnv(gym.Env):
 
     Running jobs use absolute finish_time (current_time + run_time) instead
     of a decrementing remaining counter. This means _advance_time skips
-    directly to the next event without iterating over all running jobs —
+    directly to the next event without iterating over all running jobs -
     critical for Kestrel where jobs can run for days.
     """
 
@@ -106,8 +130,8 @@ class KestrelHPCEnv(gym.Env):
         self.backfill_enabled = config.get("backfill_enabled", True)
         self.eval_start_idx   = config.get("eval_start_idx", None)
 
-        self.alpha    = config.get("alpha",    0.35)
-        self.beta     = config.get("beta",     0.08)
+        self.alpha    = config.get("alpha",    0.35) 
+        self.beta     = config.get("beta",     0.20)
         self.gamma    = config.get("gamma",    0.32)
         self.delta    = config.get("delta",    0.20)
         self.eps      = config.get("eps",      0.40)
@@ -140,10 +164,17 @@ class KestrelHPCEnv(gym.Env):
 
         self._pool_idx       = {name: i for i, name in enumerate(POOL_NAMES)}
         self._pool_max_cores = self._pool_cores_cap.astype(np.float32)
-        self._max_gpu_slots  = float(POOL_SPECS["gpu"]["nodes"] * POOL_SPECS["gpu"]["gpus"])
+        self._max_gpu_slots  = float(sum(
+            POOL_SPECS[p]["nodes"] * POOL_SPECS[p]["gpus"]
+            for p in GPU_POOL_NAMES
+        ))
         self._total_cores    = float(sum(s["nodes"] * s["cores_per_node"]
                                         for s in POOL_SPECS.values()))
-        self._total_gpu_mem_gb = float(POOL_SPECS["gpu"]["nodes"] * POOL_SPECS["gpu"]["gpus"] * 80.0)
+        self._total_gpu_mem_gb = float(
+            108 * 4 * 80.0 +   # gpu_384: 108 nodes x 4 GPUs x 80 GB
+             24 * 4 * 80.0 +   # gpu_768: 24 nodes x 4 GPUs x 80 GB
+             24 * 4 * 80.0     # gpu_1536: 24 nodes x 4 GPUs x 80 GB
+        )
 
         self._obs_buf  = np.zeros(self._obs_dim, dtype=np.float32)
         self._jw_end   = self.window_size * JOB_FEATS
@@ -177,6 +208,9 @@ class KestrelHPCEnv(gym.Env):
         self.n_jobs     = len(self._data)
 
     def _build_spaces(self):
+        # Observation vector structure: 
+        # [ job_window (32*7=224) | running_jobs (16*7=112) | queue_aggs (8) | pool_release (5) | is_backfill (1) | eligible_mask (5) | mem_fit (5) | cluster_state (15) ]
+        # = 224 + 112 + 8 + 5 + 1 + 5 + 5 + 15 = 391 total dimensions
         self._obs_dim = (self.window_size * JOB_FEATS
                          + RUN_WINDOW * RUN_FEATS
                          + QUEUE_AGG_FEATS
@@ -229,7 +263,10 @@ class KestrelHPCEnv(gym.Env):
         self.pool_free_cores: Dict[str, int] = {
             n: s["nodes"] * s["cores_per_node"] for n, s in POOL_SPECS.items()
         }
-        self.free_gpu_slots: int = POOL_SPECS["gpu"]["nodes"] * POOL_SPECS["gpu"]["gpus"]
+        self.free_gpu_slots: int = sum(
+            POOL_SPECS[p]["nodes"] * POOL_SPECS[p]["gpus"]
+            for p in GPU_POOL_NAMES
+        )
 
         self._pfn = np.array([self.pool_free_nodes[p] for p in POOL_NAMES], dtype=np.int32)
         self._pfc = np.array([self.pool_free_cores[p] for p in POOL_NAMES], dtype=np.int32)
@@ -261,6 +298,18 @@ class KestrelHPCEnv(gym.Env):
 
     def _eligible_pools_mask(self, job: Dict,
                               against_capacity: bool = False) -> np.ndarray:
+        """
+        Boolean mask (N_POOLS,) of pools that can accept this job.
+
+        CPU jobs (gpus_req == 0):
+          Eligible for ALL pools (standard, bigmem, gpu_384, gpu_768, gpu_1536).
+          GPU pools are not excluded - the agent learns via GPU misuse penalty
+          in step() to prefer CPU pools when they have capacity.
+
+        GPU jobs (gpus_req > 0):
+          Only eligible for GPU pools with enough free GPU slots.
+          Cannot go to standard or bigmem (no GPU hardware).
+        """
         nodes  = job["nodes_req"]
         cores  = job["cores_req"]
         mem_gb = job["mem_req_mb"] / 1024.0
@@ -276,11 +325,11 @@ class KestrelHPCEnv(gym.Env):
             mask &= (self._pool_mem_gb_cap * max(nodes, 1) >= mem_gb)
 
         if gpus > 0:
+            # GPU job: only GPU pools with enough slots
             gpu_slots = (self._pool_gpu_slots_cap if against_capacity
                          else self._pfn * self._pool_gpus_cap)
             mask &= (self._pool_gpus_cap > 0) & (gpu_slots >= gpus)
-        else:
-            mask &= (self._pool_gpus_cap == 0)
+        # CPU jobs: no restriction - all eligible pools remain in mask
 
         return mask
 
@@ -330,9 +379,9 @@ class KestrelHPCEnv(gym.Env):
                         continue
                     if sim_nodes[p] * pspec["gpus"] < gpus:
                         continue
-                else:
-                    if pspec["gpus"] > 0:
-                        continue
+                # else:
+                #     if pspec["gpus"] > 0:
+                #         continue
                 return job["finish_time"]
 
         return float("inf")
@@ -433,7 +482,7 @@ class KestrelHPCEnv(gym.Env):
     def _advance_time(self) -> float:
         """
         Jump directly to the next event (job completion or arrival).
-        No per-job update needed — running_jobs use absolute finish_time.
+        No per-job update needed - running_jobs use absolute finish_time.
         Only pending_jobs ages need updating.
         """
         events = []
@@ -644,8 +693,11 @@ class KestrelHPCEnv(gym.Env):
             buf[off + i*2 + 1] = self.pool_free_nodes[name] / self._pool_nodes_cap[i]
         off2 = off + N_POOLS * 2
         buf[off2]   = self.free_gpu_slots / max(self._max_gpu_slots, 1)
-        used_gpu_nodes = POOL_SPECS["gpu"]["nodes"] - self.pool_free_nodes["gpu"]
-        used_gpu_mem   = used_gpu_nodes * POOL_SPECS["gpu"]["gpus"] * 80.0
+        used_gpu_nodes = sum(
+            POOL_SPECS[p]["nodes"] - self.pool_free_nodes[p]
+            for p in GPU_POOL_NAMES
+        )
+        used_gpu_mem   = used_gpu_nodes * 4 * 80.0  # 4 GPUs x 80 GB per node
         buf[off2+1] = min(used_gpu_mem / max(self._total_gpu_mem_gb, 1), 1.0)
         used_cores  = self._total_cores - sum(self.pool_free_cores.values())
         buf[off2+2] = used_cores / self._total_cores
@@ -669,47 +721,100 @@ class KestrelHPCEnv(gym.Env):
         reward = 0.0
 
         if self._job_to_schedule is not None:
-            target_pool = ACTION_TO_POOL[action]
-            mask        = self._eligible_pools_mask(self._job_to_schedule)
 
-            if mask[self._pool_idx[target_pool]]:
+            job         = self._job_to_schedule
+            target_pool = ACTION_TO_POOL[action]
+
+            # Compute eligibility once
+            elig_mask = self._eligible_pools_mask(job)
+
+            if elig_mask[self._pool_idx[target_pool]]:
+
+                # ── Wait penalty ───────────────────────────────────────────────
                 head_job = self.pending_jobs[0] if self.pending_jobs else None
                 head_age = head_job["age"] if head_job else 0.0
-                job_age  = self._job_to_schedule["age"]
+                job_age  = job["age"]
 
                 r_wait = -self.alpha * (
                     0.8 * min(head_age / MAX_WAIT_REF_S, 1.0) +
                     0.2 * min(job_age  / MAX_WAIT_REF_S, 1.0)
                 )
 
-                self._assign_job(self._job_to_schedule, target_pool)
+                # ── GPU misuse penalty ────────────────────────────────────────
+                r_gpu_misuse = 0.0
+
+                # CPU job placed on GPU pool while CPU pools still available
+                if (
+                    job["gpus_req"] == 0
+                    and target_pool in GPU_POOL_NAMES
+                ):
+                    cpu_pool_available = any(
+                        elig_mask[self._pool_idx[p]]
+                        for p in CPU_POOL_NAMES
+                    )
+
+                    if cpu_pool_available:
+                        r_gpu_misuse = -GPU_MISUSE_PENALTY
+
+                # ── Assign job ────────────────────────────────────────────────
+                self._assign_job(job, target_pool)
                 self._job_to_schedule_pool = target_pool
 
+                # Retrieve assigned running job
                 running = self.running_jobs[
-                    next(i for i, j in enumerate(self.running_jobs)
-                         if j["job_id"] == self._job_to_schedule["job_id"])
+                    next(
+                        i for i, j in enumerate(self.running_jobs)
+                        if j["job_id"] == job["job_id"]
+                    )
                 ]
-                r_core     = -self.beta  * running["core_waste"]
-                r_mem      = -self.gamma * running["mem_waste"]
-                r_gpu      = -self.delta * running["gpu_waste"]
-                r_look     = self._lookahead_bonus()
-                occupancy  = 1.0 - (self.pool_free_nodes[target_pool] /
-                                    POOL_SPECS[target_pool]["nodes"])
-                r_scarcity = -POOL_SCARCITY_WEIGHT[target_pool] * occupancy
 
-                reward += r_wait + r_core + r_mem + r_gpu + r_look + r_scarcity
+                # ── Resource waste penalties ──────────────────────────────────
+                r_core = -self.beta  * running["core_waste"]
+                r_mem  = -self.gamma * running["mem_waste"]
+                r_gpu  = -self.delta * running["gpu_waste"]
+
+                # ── Lookahead bonus ───────────────────────────────────────────
+                r_look = self._lookahead_bonus()
+
+                # ── Scarcity penalty ──────────────────────────────────────────
+                occupancy = 1.0 - (
+                    self.pool_free_nodes[target_pool]
+                    / POOL_SPECS[target_pool]["nodes"]
+                )
+
+                r_scarcity = (
+                    -POOL_SCARCITY_WEIGHT[target_pool] * occupancy
+                )
+
+                # ── Total reward ──────────────────────────────────────────────
+                reward += (
+                    r_wait
+                    + r_core
+                    + r_mem
+                    + r_gpu
+                    + r_look
+                    + r_scarcity
+                    + r_gpu_misuse
+                )
+
             else:
+                # Invalid action
                 reward -= 3.0
 
+        # ── Completion rewards ─────────────────────────────────────────────────
         reward += self._complete_jobs()
-        reward  = reward / 10.0
-        reward  = float(np.clip(reward, -8.0, 8.0))
 
+        reward = reward / 10
+        reward = float(np.clip(reward, -8.0, 8.0))
+
+        # ── Advance environment ───────────────────────────────────────────────
         has_next    = self._determine_schedulable_job()
         max_reached = self.jobs_started >= self.max_jobs_episode
         timeout     = self.current_time >= EPISODE_TIMEOUT_S
-        terminated  = (not has_next) or max_reached or timeout
-        truncated   = False
+
+        terminated = (not has_next) or max_reached or timeout
+        truncated  = False
+
         self.step_count += 1
 
         info = {
@@ -721,6 +826,7 @@ class KestrelHPCEnv(gym.Env):
             "pool_free_nodes":   dict(self.pool_free_nodes),
             "is_backfill":       self._is_backfill,
         }
+
         return self._get_obs(), reward, terminated, truncated, info
 
     # ── Metrics ───────────────────────────────────────────────────────────────
@@ -742,8 +848,8 @@ class KestrelHPCEnv(gym.Env):
         if mode != "human":
             return
 
-        ACTION_NAMES  = {0: "standard", 1: "bigmem", 2: "gpu"}
-        bestfit_order = ["standard", "bigmem", "gpu"]
+        ACTION_NAMES  = {0: "standard", 1: "bigmem", 2: "gpu_384", 3: "gpu_768", 4: "gpu_1536"}
+        bestfit_order = ["standard", "bigmem", "gpu_384", "gpu_768", "gpu_1536"]
         status        = "BACKFILL" if self._is_backfill else "FCFS HEAD"
 
         print(f"\n{'='*100}")
@@ -817,8 +923,9 @@ class KestrelHPCEnv(gym.Env):
             spec       = POOL_SPECS[pool]
             used_nodes = spec["nodes"] - self.pool_free_nodes[pool]
             util_pct   = used_nodes / spec["nodes"] * 100
-            gpu_str    = (f"  GPU slots free: {self.free_gpu_slots}/{self._max_gpu_slots:.0f}"
-                          if pool == "gpu" else "")
+            gpu_str    = (f"  GPU slots free: {self.pool_free_nodes[pool] * spec['gpus']}"
+                          f"/{spec['nodes'] * spec['gpus']}"
+                          if pool in GPU_POOL_NAMES else "")
             print(f"   {pool:<10}  {used_nodes:4d}/{spec['nodes']:4d} nodes  "
                   f"({util_pct:5.1f}% used){gpu_str}")
         print(f"{'='*100}")

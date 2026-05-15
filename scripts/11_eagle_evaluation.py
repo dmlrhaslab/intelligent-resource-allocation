@@ -68,14 +68,15 @@ def load_split_info():
     with open(SPLIT_INFO) as f:
         return json.load(f)
 
+# Não funcionam: 1e690, 5b9b7, 6b5dd, 72c2a, b70b5, fff0c
 
 def find_best_checkpoint(checkpoint_dir: Path) -> Path:
     ppo_dirs = sorted(
-        [p for p in checkpoint_dir.glob("*/PPO_*") if p.is_dir()],
+        [p for p in checkpoint_dir.glob("*/PPO_eagle-scheduler_fff0c*") if p.is_dir()],
         key=lambda p: p.stat().st_mtime,
     )
     ppo_dirs += sorted(
-        [p for p in checkpoint_dir.glob("PPO_*") if p.is_dir()],
+        [p for p in checkpoint_dir.glob("PPO_eagle-scheduler_fff0c*") if p.is_dir()],
         key=lambda p: p.stat().st_mtime,
     )
     if not ppo_dirs:

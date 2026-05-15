@@ -153,12 +153,12 @@ def load_dataset(parquet_path: str):
 
 def find_best_checkpoint(checkpoint_dir: Path) -> Path:
     ppo_dirs = sorted(
-        [p for p in checkpoint_dir.glob("ppo_eagle_coalloc*/PPO_*") if p.is_dir()],
+        [p for p in checkpoint_dir.glob("*PPO_eagle-coalloc_*") if p.is_dir()],
         key=lambda p: p.stat().st_mtime,
     )
     if not ppo_dirs:
         ppo_dirs = sorted(
-            [p for p in checkpoint_dir.glob("*/PPO_*") if p.is_dir()],
+            [p for p in checkpoint_dir.glob("*/PPO_eagle-coalloc_*") if p.is_dir()],
             key=lambda p: p.stat().st_mtime,
         )
     if not ppo_dirs:
@@ -325,7 +325,7 @@ def run_ppo_on_window(action_fn, env: EagleHPCEnvCoalloc,
 
             if slot == "half":
                 half_count += 1
-                # Use pool_nodes_mixed directly (v2 fix — no pool_slots_half_free)
+                # Use pool_nodes_mixed directly (v2 fix - no pool_slots_half_free)
                 if env.pool_nodes_mixed[pool] > 0:
                     coloc_count += 1
 
@@ -469,7 +469,7 @@ def plot_results(averaged: dict, all_window_results: list,
 
     # ── Fig 1: Averaged metrics (2×3 bar charts) ──────────────────────────────
     fig, axes = plt.subplots(2, 3, figsize=(16, 10))
-    fig.suptitle("Eagle Co-allocation — Averaged Evaluation Metrics",
+    fig.suptitle("Eagle Co-allocation - Averaged Evaluation Metrics",
                  fontsize=14, fontweight="bold")
 
     metrics_def = [
@@ -646,7 +646,7 @@ def main():
         starts = [min(s, n_test - args.episode_jobs) for s in starts]
 
     print("\n" + "=" * 76)
-    print("EAGLE EVALUATION — Co-allocation v2 (ActionMaskingModel)")
+    print("EAGLE EVALUATION - Co-allocation v2 (ActionMaskingModel)")
     print("=" * 76)
     print(f"\nTest set   : {test_path}")
     print(f"Test jobs  : {n_test:,}")
@@ -678,7 +678,7 @@ def main():
             action_fn, ckpt_obs_dim = load_policy_once(checkpoint)
             probe_obs_dim(action_fn, ckpt_obs_dim, data_ref, base_env_config)
         except Exception as e:
-            print(f"WARNING: Could not load PPO — {e}\nRunning baselines only.\n")
+            print(f"WARNING: Could not load PPO - {e}\nRunning baselines only.\n")
 
     baselines = {
         "FCFS+FirstFit": lambda env: _run_baseline(env, POOL_PRIORITY_FIRSTFIT),
@@ -694,7 +694,7 @@ def main():
 
     for w_idx, start in enumerate(starts):
         print(f"\n{'─' * 76}")
-        print(f"WINDOW {w_idx+1}/{len(starts)}  —  "
+        print(f"WINDOW {w_idx+1}/{len(starts)}  -  "
               f"jobs [{start:,} → {start+args.episode_jobs:,}]")
         print(f"{'─' * 76}")
 

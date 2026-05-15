@@ -18,7 +18,15 @@ class SetTransformerScheduler(TorchModelV2, nn.Module):
         self.job_feats = 7
         self.n_jobs    = 32
         self.queue_dim = self.n_jobs * self.job_feats          # 7 * 32 = 224
-        self.total_obs_dim = 369                               
+        if hasattr(obs_space, "original_space"):
+            self.total_obs_dim = obs_space.original_space["obs"].shape[0]
+
+        elif isinstance(obs_space, gym.spaces.Dict):
+            self.total_obs_dim = obs_space["obs"].shape[0]
+
+        else:
+            self.total_obs_dim = obs_space.shape[0]
+        #391 - kestrel  #369 - eagle                             
 
         embed_dim = 64
         n_heads   = 4
@@ -39,7 +47,10 @@ class SetTransformerScheduler(TorchModelV2, nn.Module):
         self.attn_norm = nn.LayerNorm(embed_dim)
 
         # ── Final MLP (273 dimensions) ──────────────────────
-        mlp_input_dim = embed_dim * 2 + (self.total_obs_dim - self.queue_dim)  # 64*2+145 = 273
+        #mlp_input_dim = embed_dim * 2 + (self.total_obs_dim - self.queue_dim)  # 64*2+145 = 273
+        
+        mlp_input_dim = embed_dim * 3 + (self.total_obs_dim - self.queue_dim) # 64*3+145 = 348
+
 
         self.mlp = nn.Sequential(
             nn.Linear(mlp_input_dim, 256),
@@ -53,7 +64,10 @@ class SetTransformerScheduler(TorchModelV2, nn.Module):
 
         self._features = None
 
-        print(f"[SetTransformer] Inicializado com queue_dim=224 | total_obs=369 | mlp_input=273")
+        rest_dim = self.total_obs_dim - self.queue_dim
+        print(f"[SetTransformer] obs_dim={self.total_obs_dim} | "
+            f"queue_dim={self.queue_dim} | rest_dim={rest_dim} | "
+            f"mlp_input={mlp_input_dim} | outputs={num_outputs}")
 
     @override(TorchModelV2)
     def forward(self, input_dict, state, seq_lens):
@@ -86,8 +100,12 @@ class SetTransformerScheduler(TorchModelV2, nn.Module):
         cross_out, _ = self.attn(job_q, queue_ctx, queue_ctx)
         job_ctx = cross_out.squeeze(1)                       # (B, 64)
 
-        combined = torch.cat([job_ctx, queue_ctx.mean(dim=1), rest], dim=1)
-    
+        #combined = torch.cat([job_ctx, queue_ctx.mean(dim=1), rest], dim=1)
+
+        queue_mean = queue_ctx.mean(dim=1)
+        queue_max  = queue_ctx.max(dim=1).values
+        combined   = torch.cat([job_ctx, queue_mean, queue_max, rest], dim=1)
+
         self._features = self.mlp(combined)
 
         logits = self.logits_layer(self._features)
