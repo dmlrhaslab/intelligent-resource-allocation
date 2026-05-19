@@ -32,7 +32,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 from src.envs.eagle_env import EagleHPCEnv
 
 # ── Paths ─────────────────────────────────────────────────────────────────────
-DATA_DIR       = Path("./data/processed")
+DATA_DIR       = Path("./data/Eagle/processed")
 SPLIT_INFO    = DATA_DIR / "split_infoEagle.json"
 #SPLIT_INFO     = DATA_DIR / "split_infoEagle_coalloc.json"
 CHECKPOINT_DIR = Path("./checkpoints").resolve()

@@ -29,7 +29,7 @@ from src.models.set_transformer_eagle import SetTransformerScheduler
 ModelCatalog.register_custom_model("set_transformer", SetTransformerScheduler)
 
 # ── Paths ─────────────────────────────────────────────────────────────────────
-DATA_DIR       = Path("./data/processed")
+DATA_DIR       = Path("./data/Eagle/processed")
 SPLIT_INFO     = DATA_DIR / "split_infoEagle.json"
 CHECKPOINT_DIR = Path("./checkpoints").resolve()
 
@@ -183,11 +183,11 @@ def main():
             train_batch_size_per_learner=train_batch * 2, # Remove * 2
             #minibatch_size=minibatch,
             minibatch_size=max(1000, train_batch // 8),
-            num_epochs=6, #10
+            num_epochs=10, #8
             entropy_coeff=0.02, #0.03
-            clip_param=0.2, #0.3, 
-            vf_clip_param=2.0, #4.0, #8.0
-            vf_loss_coeff=0.3, #0.5, #0.8 
+            clip_param=0.3, 
+            vf_clip_param=8.0,
+            vf_loss_coeff=0.8, 
             grad_clip=0.6, #0.5 #0.6
             use_kl_loss=False,
             kl_coeff=0.0,

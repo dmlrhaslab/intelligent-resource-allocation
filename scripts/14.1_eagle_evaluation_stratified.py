@@ -63,7 +63,7 @@ def _reset_seeds(seed: int = 0):
     torch.manual_seed(seed)
     if torch.cuda.is_available():
         torch.cuda.manual_seed_all(seed)
-SPLIT_INFO     = PROJECT_ROOT / "data" / "processed" / "split_infoEagle.json"
+SPLIT_INFO     = PROJECT_ROOT / "data" / "Eagle" / "processed" / "split_infoEagle.json"
 CHECKPOINT_DIR = PROJECT_ROOT / "checkpoints"
 RESULTS_DIR    = PROJECT_ROOT / "results" / "eagle" / "evaluation"
 

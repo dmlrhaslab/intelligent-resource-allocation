@@ -34,7 +34,7 @@ from src.evaluation.eagle_baselines_coalloc import (
 timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
 
 PROJECT_ROOT   = Path(__file__).parent.parent
-SPLIT_INFO     = PROJECT_ROOT / "data" / "processed" / "split_infoEagle_coalloc.json"
+SPLIT_INFO     = PROJECT_ROOT / "data" / "Eagle" / "processed" / "split_infoEagle_coalloc.json"
 CHECKPOINT_DIR = PROJECT_ROOT / "checkpoints"
 RESULTS_DIR    = PROJECT_ROOT / "results" / "eagle" / "evaluation_coalloc" / f"plots_{timestamp}"
 

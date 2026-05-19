@@ -44,7 +44,7 @@ from src.evaluation.eagle_baselines import (
 )
 
 PROJECT_ROOT   = Path(__file__).parent.parent
-SPLIT_INFO     = PROJECT_ROOT / "data" / "processed" / "split_infoEagle.json"
+SPLIT_INFO     = PROJECT_ROOT / "data" / "Eagle" / "processed" / "split_infoEagle.json"
 CHECKPOINT_DIR = PROJECT_ROOT / "checkpoints"
 RESULTS_DIR    = PROJECT_ROOT / "results" / "eagle" / "evaluation"
 

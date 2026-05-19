@@ -92,7 +92,8 @@ class ActionMaskingModel(TorchModelV2, nn.Module):
 ModelCatalog.register_custom_model("eagle_scheduler", EagleScheduler)
 
 # ── Paths ─────────────────────────────────────────────────────────────────────
-DATA_DIR       = Path("./data/processed")
+DATA_DIR       = Path("./data/Eagle/processed")
+# Dataset with reduced memory for better co-allocation
 SPLIT_INFO     = DATA_DIR / "split_infoEagle_coalloc.json"
 CHECKPOINT_DIR = Path("./checkpoints").resolve()
 

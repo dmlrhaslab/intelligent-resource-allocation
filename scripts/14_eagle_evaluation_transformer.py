@@ -41,7 +41,7 @@ from src.evaluation.eagle_baselines import (
 from src.models.set_transformer_eagle import SetTransformerScheduler as EagleScheduler
 
 PROJECT_ROOT   = Path(__file__).parent.parent
-SPLIT_INFO     = PROJECT_ROOT / "data" / "processed" / "split_infoEagle.json"
+SPLIT_INFO     = PROJECT_ROOT / "data" / "Eagle" / "processed" / "split_infoEagle.json"
 CHECKPOINT_DIR = PROJECT_ROOT / "checkpoints"
 RESULTS_DIR    = PROJECT_ROOT / "results" / "eagle" / "evaluation"
 
