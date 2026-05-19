@@ -72,11 +72,11 @@ def load_split_info():
 
 def find_best_checkpoint(checkpoint_dir: Path) -> Path:
     ppo_dirs = sorted(
-        [p for p in checkpoint_dir.glob("*/PPO_eagle-scheduler_fff0c*") if p.is_dir()],
+        [p for p in checkpoint_dir.glob("*/PPO_eagle-scheduler_*") if p.is_dir()],
         key=lambda p: p.stat().st_mtime,
     )
     ppo_dirs += sorted(
-        [p for p in checkpoint_dir.glob("PPO_eagle-scheduler_fff0c*") if p.is_dir()],
+        [p for p in checkpoint_dir.glob("PPO_eagle-scheduler_*") if p.is_dir()],
         key=lambda p: p.stat().st_mtime,
     )
     if not ppo_dirs:

@@ -7,8 +7,6 @@ Episodes are defined by a fixed number of jobs (default: 2000),
 sampled randomly from the training set to ensure diverse coverage
 of the 2018-2022 workload patterns.
 
-Changes vs previous version:
-  - New SetTransformerScheduler model with self-attention and cross-attention over the queue.
 """
 
 import os
@@ -23,13 +21,12 @@ from ray import tune
 from ray.tune.registry import register_env
 from ray.rllib.algorithms.ppo import PPOConfig
 from ray.rllib.models import ModelCatalog
-from src.models.set_transformer import SetTransformerScheduler
-
-ModelCatalog.register_custom_model("set_transformer", SetTransformerScheduler)
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from src.envs.eagle_env import EagleHPCEnv
+from src.models.set_transformer_eagle import SetTransformerScheduler
+ModelCatalog.register_custom_model("set_transformer", SetTransformerScheduler)
 
 # ── Paths ─────────────────────────────────────────────────────────────────────
 DATA_DIR       = Path("./data/processed")
@@ -47,8 +44,8 @@ def load_split_info() -> dict:
 
 def main():
     parser = argparse.ArgumentParser(description="Train PPO scheduler on Eagle workload")
-    parser.add_argument("--iterations",      type=int,   default=150,
-                        help="Training iterations (default: 150)")
+    parser.add_argument("--iterations",      type=int,   default=100,
+                        help="Training iterations (default: 100)")
     parser.add_argument("--workers",         type=int,   default=8,
                         help="Parallel env runners (default: 8)")
     parser.add_argument("--envs-per-worker", type=int,   default=1,
@@ -186,11 +183,11 @@ def main():
             train_batch_size_per_learner=train_batch * 2, # Remove * 2
             #minibatch_size=minibatch,
             minibatch_size=max(1000, train_batch // 8),
-            num_epochs=10, #8
+            num_epochs=6, #10
             entropy_coeff=0.02, #0.03
-            clip_param=0.3, 
-            vf_clip_param=6.0, #5.0
-            vf_loss_coeff=0.8, #0.8 #1
+            clip_param=0.2, #0.3, 
+            vf_clip_param=2.0, #4.0, #8.0
+            vf_loss_coeff=0.3, #0.5, #0.8 
             grad_clip=0.6, #0.5 #0.6
             use_kl_loss=False,
             kl_coeff=0.0,
@@ -227,7 +224,7 @@ def main():
                 num_to_keep=5,
             ),
             storage_path=str(CHECKPOINT_DIR),
-            name="ppo_eagle_v13",
+            name="ppo_eagle_v15_defer-transformers",
             verbose=1,
         ),
     )
@@ -255,7 +252,7 @@ def main():
           else "  Best reward:    N/A")
     print(f"  Checkpoint:     {best.checkpoint}")
     print()
-    print("Next step: python scripts/11_eagle_evaluation.py")
+    print("Next step: python scripts/14_eagle_evaluation_transformer.py or 14.1_eagle_evaluate_stratified.py")
     print("=" * 70)
 
     ray.shutdown()

@@ -99,11 +99,11 @@ def load_split_info() -> dict:
 
 def find_best_checkpoint(checkpoint_dir: Path) -> Path:
     ppo_dirs = sorted(
-        [p for p in checkpoint_dir.glob("*/PPO_eagle-scheduler_67272*") if p.is_dir()],
+        [p for p in checkpoint_dir.glob("*/PPO_eagle-scheduler_4bed9*") if p.is_dir()],
         key=lambda p: p.stat().st_mtime,
     )
     ppo_dirs += sorted(
-        [p for p in checkpoint_dir.glob("PPO_eagle-scheduler_67272*") if p.is_dir()],
+        [p for p in checkpoint_dir.glob("PPO_eagle-scheduler_4bed9*") if p.is_dir()],
         key=lambda p: p.stat().st_mtime,
     )
     # Fallback: any Eagle PPO experiment
@@ -164,21 +164,17 @@ def load_set_transformer_policy(checkpoint_path: Path):
 
     # Fail fast if wrong cluster checkpoint
     mlp_input_from_ckpt = weights["mlp.0.weight"].shape[1]
-    if mlp_input_from_ckpt != 273:
-        raise RuntimeError(
-            f"Expected Eagle checkpoint (mlp_input=273) but got "
-            f"{mlp_input_from_ckpt}. Loading a Kestrel checkpoint by mistake?"
-        )
+    print(f"  [DEBUG] Checkpoint mlp.0.weight input dim: {mlp_input_from_ckpt}")
 
     obs_space = spaces.Dict({
-        "obs":         spaces.Box(low=0.0, high=1.0, shape=(369,), dtype=np.float32),
-        "action_mask": spaces.Box(low=0.0, high=1.0, shape=(4,),   dtype=np.float32),
+        "obs":         spaces.Box(low=0.0, high=1.0, shape=(372,), dtype=np.float32),
+        "action_mask": spaces.Box(low=0.0, high=1.0, shape=(5,),   dtype=np.float32),
     })
 
     model = EagleScheduler(
         obs_space    = obs_space,
-        action_space = spaces.Discrete(4),
-        num_outputs  = 4,
+        action_space = spaces.Discrete(5),
+        num_outputs  = 5,
         model_config = {},
         name         = "set_transformer_eagle",
     )
@@ -205,7 +201,7 @@ def load_set_transformer_policy(checkpoint_path: Path):
 
     model.load_state_dict(filtered_w, strict=True)
     model.eval()
-    print(f"  Weights loaded - obs_dim=369")
+    print(f"  Weights loaded - obs_dim=372")
 
     def action_fn(obs_dict: dict) -> int:
         with torch.no_grad():

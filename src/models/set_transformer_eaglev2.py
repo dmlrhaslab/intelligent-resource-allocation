@@ -1,0 +1,121 @@
+import torch
+import torch.nn as nn
+from ray.rllib.models.torch.torch_modelv2 import TorchModelV2
+from ray.rllib.utils.annotations import override
+
+
+class SetTransformerScheduler(TorchModelV2, nn.Module):
+    """
+    Set Transformer para Eagle HPC Scheduler.
+    """
+
+    def __init__(self, obs_space, action_space, num_outputs, model_config, name):
+        TorchModelV2.__init__(self, obs_space, action_space, num_outputs, model_config, name)
+        nn.Module.__init__(self)
+
+        # ── Static dimensions ──
+        self.job_feats = 7
+        self.n_jobs    = 32
+        self.queue_dim = self.n_jobs * self.job_feats          # 7 * 32 = 224
+        
+        # Eagle - no co-alocation - 5 actions
+        self.total_obs_dim = 372            
+
+        # Eagle - co-alocation - 7 actions
+        #self.total_obs_dim = 383
+
+        embed_dim = 64
+        n_heads   = 4
+
+        # ── Embeddings ──
+        self.job_embed = nn.Sequential(
+            nn.Linear(self.job_feats, embed_dim),
+            nn.ReLU(),
+        )
+
+        # ── Self-Attention (only in queue_rest) ─────────────────────
+        self.attn = nn.MultiheadAttention(
+            embed_dim=embed_dim,
+            num_heads=n_heads,
+            dropout=0.0,
+            batch_first=True,
+        )
+        self.attn_norm = nn.LayerNorm(embed_dim)
+
+        # ── MLP ──
+        mlp_input_dim = embed_dim * 2 + (self.total_obs_dim - self.queue_dim)  # 64*2 + 148 = 276
+
+        self.mlp = nn.Sequential(
+            nn.Linear(mlp_input_dim, 256),
+            nn.Tanh(),
+            nn.Linear(256, 256),
+            nn.Tanh(),
+        )
+
+        self.logits_layer = nn.Linear(256, num_outputs)
+
+        # Better Critic
+        self.value_layer = nn.Sequential(
+            nn.Linear(256 + 5, 128),   # features + (5) action_mask
+            nn.Tanh(),
+            nn.Linear(128, 1)
+        )
+
+        self._features = None
+        self._mask = None
+
+        print(f"[SetTransformer] Inicialized with queue_dim={self.queue_dim} | "
+              f"total_obs={self.total_obs_dim} | mlp_input={mlp_input_dim}")
+
+    @override(TorchModelV2)
+    def forward(self, input_dict, state, seq_lens):
+
+        if isinstance(input_dict["obs"], dict):
+            obs  = input_dict["obs"]["obs"].float()
+            mask = input_dict["obs"]["action_mask"].float()
+        else:
+            obs  = input_dict["obs"].float()
+            mask = input_dict.get("action_mask")
+
+        # ── Split queue / rest ────────────────────────────────
+        queue = obs[:, :self.queue_dim].reshape(-1, self.n_jobs, self.job_feats)   # (B, 32, 7)
+        rest  = obs[:, self.queue_dim:]                                            # (B, 145)
+
+        # ── Separate the priority job ──────────────────────────────────
+        job_current = queue[:, 0, :]      # (B, 7)
+        queue_rest  = queue[:, 1:, :]     # (B, 31, 7)
+
+        # ── Embeddings ─────────────────────────────────────────
+        job_emb   = self.job_embed(job_current)          # (B, 64)
+        queue_emb = self.job_embed(queue_rest)           # (B, 31, 64)
+
+        # ── Self-Attention ─────────────────────────────────────
+        self_out, _ = self.attn(queue_emb, queue_emb, queue_emb)
+        queue_ctx = self.attn_norm(queue_emb + self_out)     # (B, 31, 64)
+
+        # Cross-attention: job queries the queue context
+        job_q = job_emb.unsqueeze(1)                         # (B, 1, 64)
+        cross_out, _ = self.attn(job_q, queue_ctx, queue_ctx)
+        job_ctx = cross_out.squeeze(1)                       # (B, 64)
+
+        combined = torch.cat([job_ctx, queue_ctx.mean(dim=1), rest], dim=1)
+    
+        self._features = self.mlp(combined)
+
+        logits = self.logits_layer(self._features)
+
+        if mask is not None:
+            logits = logits + (1.0 - mask) * (-1e9)
+            self._mask = mask  # sem clone desnecessário
+        else:
+            self._mask = torch.ones(
+                logits.size(0), logits.size(1),
+                device=logits.device, dtype=logits.dtype
+            )
+
+        return logits, state
+
+    @override(TorchModelV2)
+    def value_function(self):
+        value_input = torch.cat([self._features, self._mask], dim=1)
+        return self.value_layer(value_input).squeeze(1)

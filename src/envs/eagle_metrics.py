@@ -7,8 +7,7 @@ Changes vs previous version:
   - _complete_jobs overrides the bisect-based correctly
     (pops from front of sorted list, updates _pfn/_pfc arrays)
   - step() override preserves internal state
-  - Removed ACTION_DEFER references (action space is now 4, not 5)
-  - action_counts uses 4 actions: 0=standard, 1=large, 2=huge, 3=gpu
+  - ACTION_DEFER references (action space is now 5)
   - warmup_utilization: optionally pre-fills the cluster with synthetic
     running jobs so evaluation starts under realistic load conditions.
   - Added metrics: invalid_actions, throughput_jobs_per_hour,
@@ -53,8 +52,8 @@ class EagleHPCEnvWithMetrics(EagleHPCEnv):
         # Resource-time integral per pool (node·seconds used)
         self.pool_node_time: Dict[str, float] = {p: 0.0 for p in POOL_NAMES}
 
-        # 4 actions: 0=standard, 1=large, 2=huge, 3=gpu
-        self.action_counts = {i: 0 for i in range(4)}
+        # 5 actions: 0=standard, 1=large, 2=huge, 3=gpu, 4=defer
+        self.action_counts = {i: 0 for i in range(5)}
 
         # Invalid action counter - actions attempted on ineligible pools
         self.invalid_action_count = 0
@@ -276,10 +275,15 @@ class EagleHPCEnvWithMetrics(EagleHPCEnv):
         # Track invalid actions before delegating to parent
         if self._job_to_schedule is not None:
             from src.envs.eagle_env import ACTION_TO_POOL
-            target_pool = ACTION_TO_POOL[action]
-            mask = self._eligible_pools_mask(self._job_to_schedule)
-            if not mask[self._pool_idx[target_pool]]:
-                self.invalid_action_count += 1
+
+            # Only validate pool-selection actions
+            if action in ACTION_TO_POOL:
+                target_pool = ACTION_TO_POOL[action]
+
+                mask = self._eligible_pools_mask(self._job_to_schedule)
+
+                if not mask[self._pool_idx[target_pool]]:
+                    self.invalid_action_count += 1
 
         dt = self.current_time - self._last_snapshot_time
         if dt > 0:
@@ -318,10 +322,10 @@ class EagleHPCEnvWithMetrics(EagleHPCEnv):
 
         # ── Action distribution ───────────────────────────────────────────────
         total_actions = max(sum(self.action_counts.values()), 1)
-        action_labels = {0: "standard", 1: "large", 2: "huge", 3: "gpu"}
+        action_labels = {0: "standard", 1: "large", 2: "huge", 3: "gpu", 4: "defer"}
         action_dist   = {
             f"action_{action_labels[a]}": self.action_counts.get(a, 0) / total_actions
-            for a in range(4)
+            for a in range(5)
         }
 
         # ── Invalid actions ───────────────────────────────────────────────────

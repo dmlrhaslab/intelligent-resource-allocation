@@ -66,11 +66,11 @@ def load_split_info():
 
 def find_best_checkpoint(checkpoint_dir: Path) -> Path:
     ppo_dirs = sorted(
-        [p for p in checkpoint_dir.glob("*/PPO_eagle-scheduler_e28c3*") if p.is_dir()],
+        [p for p in checkpoint_dir.glob("*/PPO_eagle-scheduler_5c496*") if p.is_dir()],
         key=lambda p: p.stat().st_mtime,
     )
     ppo_dirs += sorted(
-        [p for p in checkpoint_dir.glob("PPO_eagle-scheduler_e28c3*") if p.is_dir()],
+        [p for p in checkpoint_dir.glob("PPO_eagle-scheduler_5c496*") if p.is_dir()],
         key=lambda p: p.stat().st_mtime,
     )
     if not ppo_dirs:
@@ -126,14 +126,14 @@ def load_set_transformer_policy(checkpoint_path: Path):
 
     # ── Model init ────────────────────────────────────────
     obs_space = spaces.Dict({
-        "obs":         spaces.Box(low=0.0, high=1.0, shape=(369,), dtype=np.float32),
-        "action_mask": spaces.Box(low=0.0, high=1.0, shape=(4,),   dtype=np.float32),
+        "obs":         spaces.Box(low=0.0, high=1.0, shape=(372,), dtype=np.float32),
+        "action_mask": spaces.Box(low=0.0, high=1.0, shape=(5,),   dtype=np.float32),
     })
 
     model = EagleScheduler(
         obs_space    = obs_space,
-        action_space = spaces.Discrete(4),
-        num_outputs  = 4,
+        action_space = spaces.Discrete(5),
+        num_outputs  = 5,
         model_config = {},
         name         = "set_transformer_eagle",
     )
@@ -177,7 +177,7 @@ def load_set_transformer_policy(checkpoint_path: Path):
         """
         obs_dict has keys:
           "obs"         → np.ndarray shape (369,)
-          "action_mask" → np.ndarray shape (4,)
+          "action_mask" → np.ndarray shape (5,)
 
         Wraps them into the format SetTransformerScheduler.forward() expects.
         Action mask is applied inside forward() via log-mask.

@@ -20,10 +20,13 @@ class SetTransformerScheduler(TorchModelV2, nn.Module):
         self.queue_dim = self.n_jobs * self.job_feats          # 7 * 32 = 224
         
         # Eagle - no co-alocation - 4 actions
-        #self.total_obs_dim = 369            
+        #self.total_obs_dim = 369          
+
+        # Eagle - no co-alocation - 5 actions 
+        self.total_obs_dim = 372  
 
         # Eagle - co-alocation - 7 actions
-        self.total_obs_dim = 383
+        #self.total_obs_dim = 383
 
         embed_dim = 64
         n_heads   = 4

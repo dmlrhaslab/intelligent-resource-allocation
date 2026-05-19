@@ -33,8 +33,8 @@ from src.envs.eagle_env import EagleHPCEnv
 
 # ── Paths ─────────────────────────────────────────────────────────────────────
 DATA_DIR       = Path("./data/processed")
-#SPLIT_INFO    = DATA_DIR / "split_infoEagle.json"
-SPLIT_INFO     = DATA_DIR / "split_infoEagle_coalloc.json"
+SPLIT_INFO    = DATA_DIR / "split_infoEagle.json"
+#SPLIT_INFO     = DATA_DIR / "split_infoEagle_coalloc.json"
 CHECKPOINT_DIR = Path("./checkpoints").resolve()
 
 
@@ -188,10 +188,10 @@ def main():
             #minibatch_size=minibatch,
             minibatch_size=max(1000, train_batch // 8),
             num_epochs=10, #8
-            entropy_coeff=0.02, #0.03
+            entropy_coeff=0.05, #0.02
             clip_param=0.3, 
-            vf_clip_param=6.0, #5.0
-            vf_loss_coeff=0.8, #0.8 #1
+            vf_clip_param=4.0, #6.0
+            vf_loss_coeff=0.3, #0.8
             grad_clip=0.6, #0.5 #0.6
             use_kl_loss=False,
             kl_coeff=0.0,
@@ -228,7 +228,7 @@ def main():
                 num_to_keep=5,
             ),
             storage_path=str(CHECKPOINT_DIR),
-            name="ppo_eagle_v12",
+            name="ppo_eagle_v13-temporal-defer",
             verbose=1,
         ),
     )
