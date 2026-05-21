@@ -1,7 +1,7 @@
 """
 eagle_env_coalloc_v2.py
 =======================
-Eagle HPC Scheduling Environment — with Co-allocation Support (v2).
+Eagle HPC Scheduling Environment - with Co-allocation Support (v2).
 
 Fixes vs v1
 -----------
@@ -11,7 +11,7 @@ Fixes vs v1
    the divergence that caused negative pool_free_nodes values.
 
 2. COMPLETE_JOBS: Uses explicit pool_nodes_mixed counter with correct
-   symmetric transitions — no more derivation from pool_slots_half_free.
+   symmetric transitions - no more derivation from pool_slots_half_free.
    The running job stores whether it occupied the first or second half-slot
    of its node via the 'was_first_slot' flag, making the release deterministic.
 
@@ -25,6 +25,7 @@ Co-allocation model
 Each physical node has 2 sockets x 18 cores (Skylake):
   - "full" job : all 36 cores + 100% node memory (any nodes_req)
   - "half" job : 18 cores + 50% node memory (nodes_req == 1 only)
+  - GPU "half" jobs will require 1/2 gpus
 
 Node states per pool (explicit counters, never derived from each other):
   pool_nodes_full_free : both slots free
@@ -37,7 +38,7 @@ Invariant (checked on every assignment/release):
 pool_free_nodes is always computed as:
   pool_nodes_full_free + pool_nodes_mixed   (nodes with ≥ 1 slot free)
 
-Action space — Discrete(7)
+Action space - Discrete(9)
   0  standard / full
   1  standard / half
   2  large    / full
@@ -45,9 +46,13 @@ Action space — Discrete(7)
   4  huge     / full
   5  huge     / half
   6  gpu      / full
+  7  gpu      / half
+  8  defer (if a job do not fit in any optimal pool, defer)
+
 """
 
 import bisect
+from unittest import result
 import gymnasium as gym
 import numpy as np
 import pandas as pd
@@ -76,9 +81,10 @@ HALF_MEM_GB: Dict[str, float] = {
     "standard": 48.0,
     "large":    96.0,
     "huge":     384.0,
-    "gpu":      0.0,
+    "gpu":      384.0,
 }
 CORES_PER_SOCKET = 18
+MAX_DEFERS = 3
 
 ACTION_TO_POOL_SLOT: Dict[int, Tuple[str, str]] = {
     0: ("standard", "full"),
@@ -88,8 +94,10 @@ ACTION_TO_POOL_SLOT: Dict[int, Tuple[str, str]] = {
     4: ("huge",     "full"),
     5: ("huge",     "half"),
     6: ("gpu",      "full"),
+    7: ("gpu",      "half"),
 }
-N_ACTIONS = len(ACTION_TO_POOL_SLOT)
+DEFER_ACTION = 8
+N_ACTIONS = len(ACTION_TO_POOL_SLOT) + 1 # 8 + 1 = 9
 
 POOL_TO_FULL_ACTION = {"standard": 0, "large": 2, "huge": 4, "gpu": 6}
 POOL_TO_HALF_ACTION = {"standard": 1, "large": 3, "huge": 5}
@@ -97,16 +105,17 @@ POOL_TO_HALF_ACTION = {"standard": 1, "large": 3, "huge": 5}
 POOL_SCARCITY_WEIGHT = {
     "standard": 0.00,
     "large":    0.10,
-    "huge":     0.40,
+    "huge":     0.25,
     "gpu":      0.35,
 }
 
-MAX_WALLTIME_S    = 86400.0 * 7
+
+MAX_WALLTIME_S    = 86400.0 * 7  # 7 days
 MAX_CORES         = 91296
-MAX_MEM_MB        = 768 * 1024
-MAX_WAIT_REF_S    = 24 * 3600.0
+MAX_MEM_MB        = 768 * 1024   # 768 GB in MB
+MAX_WAIT_REF_S    = 24 * 3600.0  # 24 hours
 MAX_GPUS          = 128
-EPISODE_TIMEOUT_S = 14 * 86400.0
+EPISODE_TIMEOUT_S = 14 * 86400.0 # 14 days
 
 JOB_FEATS           = 7
 RUN_FEATS           = 7
@@ -117,6 +126,7 @@ IS_BACKFILL_FEATS   = 1
 ELIGIBLE_MASK_FEATS = N_ACTIONS
 MEM_FIT_FEATS       = N_ACTIONS
 CLUSTER_FEATS       = 20
+DEFER_FEATS         = 3 
 
 
 class EagleHPCEnvCoalloc(gym.Env):
@@ -150,7 +160,7 @@ class EagleHPCEnvCoalloc(gym.Env):
         self.eps_look = config.get("eps_look", 0.35)
 
         self.r_opportunity_penalty = config.get("r_opportunity_penalty", 0.30)
-        self.r_colocation_bonus    = config.get("r_colocation_bonus",    0.20)
+        #self.r_colocation_bonus    = config.get("r_colocation_bonus",    0.20)
 
         data_ref = config.get("data_ref", None)
         if data_ref is not None:
@@ -189,6 +199,7 @@ class EagleHPCEnvCoalloc(gym.Env):
         self._bf_end   = self._rel_end + IS_BACKFILL_FEATS
         self._elig_end = self._bf_end + ELIGIBLE_MASK_FEATS
         self._mf_end   = self._elig_end + MEM_FIT_FEATS
+        self._def_end  = self._mf_end + DEFER_FEATS
 
     # ── Data loading ──────────────────────────────────────────────────────────
 
@@ -219,7 +230,9 @@ class EagleHPCEnvCoalloc(gym.Env):
                          + IS_BACKFILL_FEATS
                          + ELIGIBLE_MASK_FEATS
                          + MEM_FIT_FEATS
-                         + CLUSTER_FEATS)
+                         + CLUSTER_FEATS
+                         + DEFER_FEATS
+                         )
         print(f"[EagleCoallocV2] obs_dim = {self._obs_dim}")
         self.observation_space = spaces.Dict({
             "obs":         spaces.Box(0.0, 1.0, (self._obs_dim,), dtype=np.float32),
@@ -272,7 +285,7 @@ class EagleHPCEnvCoalloc(gym.Env):
         # _mixed_node_slots: node_id -> (pool_name, n_slots_running)
         # n_slots_running is 1 (mixed) or 2 (occupied).
         # Keyed per unique node_id so release is always O(1) by node_id lookup.
-        self._mixed_node_slots: Dict[int, Tuple[str, int]] = {}
+        self._mixed_node_slots: Dict[int, Dict] = {}
         self._next_node_id: int = 0
 
         # Cores: tracked separately (half jobs use CORES_PER_SOCKET, not whole node)
@@ -314,6 +327,9 @@ class EagleHPCEnvCoalloc(gym.Env):
 
     def _eligible_actions_mask(self, job: Dict,
                                 against_capacity: bool = False) -> np.ndarray:
+        """
+        Return a binary mask of eligible actions for the given job
+        """
         nodes  = job["nodes_req"]
         cores  = job["cores_req"]
         mem_gb = job["mem_req_mb"] / 1024.0
@@ -327,7 +343,7 @@ class EagleHPCEnvCoalloc(gym.Env):
 
             if slot == "full":
                 if not against_capacity:
-                    # Full jobs need whole unoccupied nodes — only full_free nodes qualify.
+                    # Full jobs need whole unoccupied nodes - only full_free nodes qualify.
                     # Mixed nodes have one slot taken and cannot host a full job.
                     if self.pool_nodes_full_free[pool] < nodes:
                         continue
@@ -338,8 +354,7 @@ class EagleHPCEnvCoalloc(gym.Env):
                         continue
                     if self._pool_cores_cap[pi] < cores:
                         continue
-                #if mem_gb > 0 and spec["mem_gb"] * max(nodes, 1) < mem_gb:
-                if mem_gb > 0 and spec["mem_gb"] < mem_gb:
+                if mem_gb > 0 and spec["mem_gb"] * max(nodes, 1) < mem_gb:
                     continue
                 if gpus > 0:
                     if spec["gpus"] == 0:
@@ -359,11 +374,31 @@ class EagleHPCEnvCoalloc(gym.Env):
                 half_mem = HALF_MEM_GB[pool]
                 if half_mem == 0.0 or mem_gb > half_mem:
                     continue
-                if gpus > 0:
+                if gpus > 0 and spec["gpus"] == 0:
                     continue
+                if gpus > 0 and gpus > spec["gpus"] // 2:
+                    continue
+
                 if not against_capacity:
-                    if self._half_slots_free(pool) < 1:
-                        continue
+                    if spec["gpus"] > 0 and gpus > 0:
+                        feasible = False
+                        # Node fully-free: Have spec["gpus"] available GPU slots
+                        if self.pool_nodes_full_free[pool] > 0 and self.free_gpu_slots >= gpus:
+                            feasible = True
+                        # Node mixed: verify gpu_used
+                        if not feasible:
+                            for nid, st in self._mixed_node_slots.items():
+                                if st["pool"] != pool or st["slots"] != 1:
+                                    continue
+                                if st["gpu_used"] + gpus <= spec["gpus"]:
+                                    feasible = True
+                                    break
+                        if not feasible:
+                            continue
+                    else:
+                        # pools without GPU: normal check of half-slots
+                        if self._half_slots_free(pool) < 1:
+                            continue
                 else:
                     if self._pool_nodes_cap[pi] < 1:
                         continue
@@ -377,8 +412,11 @@ class EagleHPCEnvCoalloc(gym.Env):
 
     def _eligible_pools(self, job: Dict) -> List[str]:
         mask = self._eligible_actions_mask(job)
-        return [f"{ACTION_TO_POOL_SLOT[i][0]}/{ACTION_TO_POOL_SLOT[i][1]}"
-                for i in range(N_ACTIONS) if mask[i]]
+        result = [f"{ACTION_TO_POOL_SLOT[i][0]}/{ACTION_TO_POOL_SLOT[i][1]}" 
+                  for i in range(N_ACTIONS - 1) if mask[i]]  # 0..7 actions only
+        if self._can_defer(job):
+            result.append("defer")
+        return result
 
     # ── Mechanics ─────────────────────────────────────────────────────────────
 
@@ -398,8 +436,8 @@ class EagleHPCEnvCoalloc(gym.Env):
         sim_mixed     = dict(self.pool_nodes_mixed)
         sim_cores     = dict(self.pool_free_cores)
         sim_gpus      = self.free_gpu_slots
-        sim_mixed_slots: Dict[int, Tuple[str, int]] = {
-            nid: (p, s) for nid, (p, s) in self._mixed_node_slots.items()
+        sim_mixed_slots: Dict[int, Dict] = {
+            nid: dict(st) for nid, st in self._mixed_node_slots.items()
         }
 
         def sim_free_nodes(p):
@@ -421,12 +459,16 @@ class EagleHPCEnvCoalloc(gym.Env):
                 sim_cores[pool] += CORES_PER_SOCKET
                 node_id = job.get("coalloc_node_id")
                 if node_id is not None and node_id in sim_mixed_slots:
-                    _, slots = sim_mixed_slots[node_id]
-                    if slots == 2:
-                        sim_mixed_slots[node_id] = (pool, 1)
-                        sim_mixed[pool] += 1
+                    sim_st = sim_mixed_slots[node_id]
+                    gpus_freed = job.get("gpus_allocated", 0)
+                    if sim_st["slots"] == 2:
+                        sim_st["slots"]    -= 1
+                        sim_st["gpu_used"] -= gpus_freed
+                        sim_gpus           += gpus_freed
+                        sim_mixed[pool]    += 1
                     else:
                         sim_mixed_slots.pop(node_id, None)
+                        sim_gpus           += gpus_freed 
                         sim_mixed[pool]     = max(0, sim_mixed[pool] - 1)
                         sim_full_free[pool] += 1
 
@@ -435,17 +477,18 @@ class EagleHPCEnvCoalloc(gym.Env):
                 pspec = POOL_SPECS[p]
                 fn    = sim_free_nodes(p)
                 fc    = sim_cores[p]
-                if fn < nodes or fc < cores:
+                if sim_full_free[p] < nodes:
+                    continue
+                if sim_cores[p] < cores:
                     continue
                 if self._pool_nodes_cap[i] < nodes:
                     continue
-                #if mem_gb > 0 and pspec["mem_gb"] * max(nodes, 1) < mem_gb:
-                if mem_gb > 0 and pspec["mem_gb"] < mem_gb:
+                if mem_gb > 0 and pspec["mem_gb"] * max(nodes, 1) < mem_gb:
                     continue
                 if gpus > 0:
                     if pspec["gpus"] == 0:
                         continue
-                    if fn * pspec["gpus"] < gpus:
+                    if sim_full_free[p] * pspec["gpus"] < gpus: 
                         continue
                 return job["remaining"]
 
@@ -481,6 +524,8 @@ class EagleHPCEnvCoalloc(gym.Env):
             "mem_req_mb":    float(row[ci["mem_req"]]),
             "qos":           float(row[ci["qos_enc"]]),
             "age":           0.0,
+            "n_defers":      0,
+            "eligible_after": 0.0,
         }
 
     def _determine_schedulable_job(self) -> bool:
@@ -506,7 +551,8 @@ class EagleHPCEnvCoalloc(gym.Env):
 
             if self.pending_jobs:
                 head = self.pending_jobs[0]
-                if self._eligible_actions_mask(head).any():
+                if (self.current_time >= head.get("eligible_after", 0.0)
+                        and self._eligible_actions_mask(head).any()):
                     self._job_to_schedule = head
                     self._is_backfill = False
                     return True
@@ -560,8 +606,10 @@ class EagleHPCEnvCoalloc(gym.Env):
                 self._running_keys[i]             = r
         return dt
 
-    def _assign_job(self, job: Dict, pool: str, slot_config: str):
+    def _assign_job(self, job: Dict, pool: str, slot_config: str) -> bool:
         job_id = job["job_id"]
+        filled_existing_mixed = False 
+        
         for i, j in enumerate(self.pending_jobs):
             if j["job_id"] == job_id:
                 self.pending_jobs.pop(i)
@@ -591,21 +639,35 @@ class EagleHPCEnvCoalloc(gym.Env):
             cores_allocated  = CORES_PER_SOCKET
             mem_allocated_gb = spec["mem_gb"] * 0.5
 
+            if spec["gpus"] > 0 and job["gpus_req"] > 0:
+                self.free_gpu_slots -= job["gpus_req"] 
+
             if self.pool_nodes_full_free[pool] > 0:
-                # A fully-free node becomes mixed: allocate a fresh node_id.
                 self.pool_nodes_full_free[pool] -= 1
                 self.pool_nodes_mixed[pool]     += 1
                 node_id = self._next_node_id
                 self._next_node_id += 1
-                self._mixed_node_slots[node_id] = (pool, 1)
+                self._mixed_node_slots[node_id] = {
+                    "pool":     pool,
+                    "slots":    1,
+                    "gpu_used": job["gpus_req"],
+                }
 
             elif self.pool_nodes_mixed[pool] > 0:
-                # Fill the second slot of an existing mixed node IN THIS POOL.
+                filled_existing_mixed = True
                 node_id = next(
-                    nid for nid, (p, s) in self._mixed_node_slots.items()
-                    if p == pool and s == 1
+                    (nid for nid, st in self._mixed_node_slots.items()
+                    if st["pool"] == pool and st["slots"] == 1
+                    and st["gpu_used"] + job["gpus_req"] <= spec["gpus"]),
+                    None
                 )
-                self._mixed_node_slots[node_id] = (pool, 2)
+                assert node_id is not None, (
+                    f"[BUG] pool_nodes_mixed[{pool}]={self.pool_nodes_mixed[pool]} "
+                    f"but no compatible mixed node found for job gpus_req={job['gpus_req']}"
+                )
+                st = self._mixed_node_slots[node_id]
+                st["slots"]   += 1
+                st["gpu_used"] += job["gpus_req"]
                 self.pool_nodes_mixed[pool] -= 1
 
             else:
@@ -630,9 +692,12 @@ class EagleHPCEnvCoalloc(gym.Env):
             if cores_allocated > 0 else 0.0
         )
         gpu_waste = 0.0
-        if spec["gpus"] > 0 and slot_config == "full":
-            allocated_gpus = job["nodes_req"] * spec["gpus"]
-            gpu_waste = (allocated_gpus - job["gpus_req"]) / max(allocated_gpus, 1)
+        if spec["gpus"] > 0 and job["gpus_req"] > 0:
+            if slot_config == "full":
+                allocated_gpus = job["nodes_req"] * spec["gpus"]
+            else:
+                allocated_gpus = spec["gpus"] // 2  
+            gpu_waste = max(0.0, allocated_gpus - job["gpus_req"]) / max(allocated_gpus, 1)
 
         running_job = {
             **job,
@@ -640,6 +705,8 @@ class EagleHPCEnvCoalloc(gym.Env):
             "slot_config":    slot_config,
             "coalloc_node_id": running_node_id if slot_config == "half" else None,
             "start_time":     self.current_time,
+            "gpus_allocated": (job["gpus_req"] if slot_config == "half" else job["nodes_req"] 
+                               * spec["gpus"]  if spec["gpus"] > 0      else 0),
             "remaining":      job["run_time"],
             "core_waste":     core_waste,
             "mem_waste":      mem_waste,
@@ -649,6 +716,8 @@ class EagleHPCEnvCoalloc(gym.Env):
         pos = bisect.bisect_right(self._running_keys, job["run_time"])
         self._running_keys.insert(pos, job["run_time"])
         self.running_jobs.insert(pos, running_job)
+
+        return filled_existing_mixed 
 
 
     def _complete_jobs(self) -> float:
@@ -676,20 +745,25 @@ class EagleHPCEnvCoalloc(gym.Env):
                 self.pool_free_cores[pool] += CORES_PER_SOCKET
 
                 node_id = job["coalloc_node_id"]
-                node_pool, slots_before = self._mixed_node_slots[node_id]
+                st           = self._mixed_node_slots[node_id]
+                node_pool    = st["pool"]
+                slots_before = st["slots"]
+
                 assert node_pool == pool, (
                     f"[BUG] node_id {node_id} belongs to pool {node_pool}, "
                     f"but completing job was in pool {pool}"
                 )
 
+                if spec_r["gpus"] > 0 and job["gpus_allocated"] > 0:
+                    self.free_gpu_slots += job["gpus_allocated"]
+
                 if slots_before == 1:
-                    # Last job on this node → fully free.
                     del self._mixed_node_slots[node_id]
                     self.pool_nodes_mixed[pool]     -= 1
                     self.pool_nodes_full_free[pool] += 1
                 elif slots_before == 2:
-                    # Partner still running → node reverts to mixed.
-                    self._mixed_node_slots[node_id] = (pool, 1)
+                    st["slots"]   -= 1
+                    st["gpu_used"] -= job["gpus_allocated"]  
                     self.pool_nodes_mixed[pool] += 1
                 else:
                     raise RuntimeError(
@@ -728,55 +802,178 @@ class EagleHPCEnvCoalloc(gym.Env):
 
     def _opportunity_penalty(self, job: Dict, pool: str) -> float:
         """
-        Penalise half-slot in a pool when:
-          (a) the job fits in a cheaper (smaller) pool as a full job, OR
-          (b) pending queue has jobs that truly need this pool's full nodes
-              and there are not enough full-free nodes to satisfy them.
+        Penalise half-slot allocations that fragment scarce resources.
 
-        Condition (a) prevents the agent from routing small-memory jobs to
-        huge/half just to collect the colocation bonus.
-        Condition (b) prevents the agent from fragmenting scarce large/huge
-        pools when demand is high.
+        Penalty conditions:
+        (a) The job fits in a cheaper/smaller pool.
+        (b) The target pool is under pressure from jobs that truly need it.
+        (c) The allocation would create harmful GPU fragmentation.
         """
-        penalty = 0.0
-        mem_gb  = job["mem_req_mb"] / 1024.0
 
-        # (a) Cheaper pool available as full job?
+        penalty = 0.0
+
+        nodes = max(job["nodes_req"], 1)
+
+        mem_gb_total = job["mem_req_mb"] / 1024.0
+        gpus_total   = job["gpus_req"]
+
+        # Normalize per node
+        mem_per_node  = mem_gb_total / nodes
+        gpus_per_node = gpus_total / nodes
+
+        # (a) Cheaper/smaller pool exists
         for cheaper_pool in POOL_MEM_ORDER:
             if cheaper_pool == pool:
                 break
             spec = POOL_SPECS[cheaper_pool]
-            if spec["gpus"] > 0:
-                continue  # don't route non-GPU jobs to GPU pool
-            if mem_gb <= spec["mem_gb"] * max(job["nodes_req"], 1):
-                # Job fits in a cheaper pool — penalise using this one as half
-                penalty -= self.r_opportunity_penalty
-                break
 
-        # (b) Queue pressure on this pool (only large/huge)
-        if pool in ("large", "huge") and penalty == 0.0:
+            # GPUs per node do not fit
+            if gpus_per_node > spec["gpus"]:
+                continue
+
+            # Memory per node does not fit
+            if mem_per_node > spec["mem_gb"]:
+                continue
+
+            # Job fits in a cheaper pool
+            penalty -= self.r_opportunity_penalty
+            break
+
+        # (b) Queue pressure / fragmentation pressure
+        if pool in ("large", "huge", "gpu") and penalty == 0.0:
             if pool == "large":
                 jobs_needing = sum(
                     1 for j in self.pending_jobs
-                    if j["mem_req_mb"] / 1024.0 >
-                    POOL_SPECS["standard"]["mem_gb"] * max(j["nodes_req"], 1)
+                    if (
+                        (
+                            (j["mem_req_mb"] / 1024.0)
+                            / max(j["nodes_req"], 1)
+                        ) > POOL_SPECS["standard"]["mem_gb"]
+                    )
                 )
-            else:
+            elif pool == "huge":
+                # Jobs that cannot fit in large
                 jobs_needing = sum(
                     1 for j in self.pending_jobs
-                    if j["mem_req_mb"] / 1024.0 >
-                    POOL_SPECS["large"]["mem_gb"] * max(j["nodes_req"], 1)
+                    if (
+                        (
+                            (j["mem_req_mb"] / 1024.0)
+                            / max(j["nodes_req"], 1)
+                        ) > POOL_SPECS["large"]["mem_gb"]
+                    )
                 )
-            if jobs_needing > 0 and self.pool_nodes_full_free[pool] <= jobs_needing:
+            else:  # gpu pool
+                jobs_needing = sum(
+                    1 for j in self.pending_jobs
+                    if (
+                        # Needs full GPU capacity per node
+                        (
+                            j["gpus_req"]
+                            / max(j["nodes_req"], 1)
+                        ) >= POOL_SPECS["gpu"]["gpus"]
+                        or
+                        # Needs more than half GPU-node memory
+                        (
+                            (
+                                j["mem_req_mb"] / 1024.0
+                            )
+                            / max(j["nodes_req"], 1)
+                        ) > HALF_MEM_GB["gpu"]
+                    )
+                )
+                current_job_fragments = (
+                    gpus_per_node < POOL_SPECS["gpu"]["gpus"]
+                    and mem_per_node <= HALF_MEM_GB["gpu"]
+                )
+                if not current_job_fragments:
+                    return penalty
+
+            # Penalise fragmentation under pressure
+            if (
+                jobs_needing > 0
+                and self.pool_nodes_full_free[pool] <= jobs_needing
+            ):
                 penalty -= self.r_opportunity_penalty
 
         return penalty
+    # def _colocation_bonus(self, pool: str) -> float:
+    #     """Bonus for filling an already-mixed node (completing co-allocation)."""
+    #     if self.pool_nodes_mixed[pool] > 0:
+    #         return self.r_colocation_bonus
+    #     return 0.0
+    
+    def _best_eligible_action(self, job: Dict) -> Tuple[Optional[int], float]:
+        """
+        Return the best eligible action with lowest resource footprint among all
+        possible actions, regardless of current capacity. Used to determine the 
+        defer target.
+        """
+        cores = job["cores_req"]
+        mem_gb  = job["mem_req_mb"] / 1024.0
+        gpus = job["gpus_req"]
+        nodes = max(job["nodes_req"], 1)
+        mask = self._eligible_actions_mask(job, against_capacity=True)
 
-    def _colocation_bonus(self, pool: str) -> float:
-        """Bonus for filling an already-mixed node (completing co-allocation)."""
-        if self.pool_nodes_mixed[pool] > 0:
-            return self.r_colocation_bonus
-        return 0.0
+        best_action, best_waste = None, float("inf")
+        for action, (pool, slot) in ACTION_TO_POOL_SLOT.items():
+            if not mask[action]:
+                continue
+            spec = POOL_SPECS[pool]
+            alloc_cores = CORES_PER_SOCKET if slot == "half" else job["nodes_req"] * spec["cores_per_node"]
+            alloc_mem = (spec["mem_gb"] * job["nodes_req"] if slot == "full" else spec["mem_gb"] * 0.5)
+            
+            waste_gpus = 0.0
+            # Eligible actions have mem and core > 0
+            waste_mem = (alloc_mem - mem_gb) / max(alloc_mem, 1.0)
+            waste_cores = (alloc_cores - cores) / max(alloc_cores, 1.0)
+            if (gpus > 0 and spec["gpus"] > 0):
+                alloc_gpus = job["nodes_req"] * spec["gpus"] if slot == "full" else spec["gpus"] * 0.5
+                waste_gpus = (alloc_gpus - gpus) / max(alloc_gpus, 1.0) 
+            waste_score = (
+                0.40 * waste_mem +
+                0.20 * waste_cores +
+                0.40 * waste_gpus +
+                0.15 * POOL_SCARCITY_WEIGHT[pool]
+            )
+            if waste_score < best_waste:
+                best_waste = waste_score
+                best_action = action
+            
+        return best_action, best_waste if best_action is not None else float("inf")
+
+
+    def _next_release_time_for_action(self, target_action: int) -> float:
+        """
+        Return the time until the best slot becomes available for target_action.
+        For full slots: first completion in that pool.
+        For half slots: first completion in that pool (frees a half-slot).
+        """
+        pool, slot = ACTION_TO_POOL_SLOT[target_action]
+        for job in self.running_jobs:   # sorted by remaining
+            if job["pool"] == pool:
+                return max(job["remaining"], 60.0)
+        return 300.0
+
+
+    def _can_defer(self, job: Dict) -> bool:
+        """
+        Eligible restritions to defer a job
+        """
+        n_defers = job.get("n_defers", 0)
+        if n_defers >= MAX_DEFERS:
+            return False
+        if job["age"] >= job["wallclock_req"] * 0.5:
+            return False
+        
+        best_action, _ = self._best_eligible_action(job)
+        if best_action is None:
+            return False
+        
+        current_mask = self._eligible_actions_mask(job)
+
+        #Only makes sense to defer if the best eligible action is currently ineligible
+        return current_mask[best_action] == 0
+
 
     # ── Observation ───────────────────────────────────────────────────────────
 
@@ -856,7 +1053,7 @@ class EagleHPCEnvCoalloc(gym.Env):
             elig = self._eligible_actions_mask(self._job_to_schedule).astype(np.float32)
         else:
             elig = np.ones(N_ACTIONS, dtype=np.float32)
-        buf[self._bf_end:self._elig_end] = elig
+        buf[self._bf_end:self._elig_end] = elig[:ELIGIBLE_MASK_FEATS]
 
         # 7. Memory fit ratio per action
         off = self._elig_end
@@ -869,9 +1066,21 @@ class EagleHPCEnvCoalloc(gym.Env):
                              if slot == "full" else spec["mem_gb"] * 0.5)
                 buf[off + action] = (min(mem_req_gb / alloc_mem, 1.0)
                                      if alloc_mem > 0 and mem_req_gb <= alloc_mem else 0.0)
+        
+        # 8. Defer Features [wait_norm, n_defers_norm, defer_cost_norm]
+        off = self._mf_end 
+        if self._job_to_schedule is not None:
+            j = self._job_to_schedule
+            buf[off]   = min(j.get("age", 0) / MAX_WAIT_REF_S, 1.0)
+            buf[off+1] = min(j.get("n_defers", 0) / MAX_DEFERS, 1.0)
+            buf[off+2] = min(
+                (j.get("age", 0) / MAX_WAIT_REF_S) *
+                (j.get("n_defers", 0) / max(MAX_DEFERS, 1)),
+                1.0
+            )
 
-        # 8. Cluster state [free_cores, free_nodes, half_slots, mixed] × 4 + 4 global
-        off = self._mf_end
+        # 9. Cluster state [free_cores, free_nodes, half_slots, mixed] × 4 + 4 global
+        off = self._def_end
         for i, name in enumerate(POOL_NAMES):
             nodes_cap = POOL_SPECS[name]["nodes"]
             cores_cap = nodes_cap * POOL_SPECS[name]["cores_per_node"]
@@ -896,6 +1105,7 @@ class EagleHPCEnvCoalloc(gym.Env):
         # 9. Action mask for RLlib
         if self._job_to_schedule is not None:
             mask = self._eligible_actions_mask(self._job_to_schedule).astype(np.float32)
+            mask[DEFER_ACTION] = float(self._can_defer(self._job_to_schedule))
             if mask.sum() == 0:
                 mask = np.ones(N_ACTIONS, dtype=np.float32)
         else:
@@ -907,57 +1117,197 @@ class EagleHPCEnvCoalloc(gym.Env):
     # ── Step ──────────────────────────────────────────────────────────────────
 
     def step(self, action: int) -> Tuple:
+        """
+        Execute one scheduling decision and advance the simulation.
+        Some reward components:
+        - r_opportunity
+            Penalises half-slot allocations that fragment scarce pools when
+            smaller/cheaper pools could satisfy the job or when queue pressure
+            exists for that pool.
+        - r_colocation
+            Rewards filling an already mixed node.
+        - r_defer
+            Penalises delaying jobs. PPO should learn to defer only when the
+            future allocation quality compensates the defer penalty.
+        """
         reward = 0.0
 
         if self._job_to_schedule is not None:
+            # ================================================================
+            # DEFER ACTION
+            # ================================================================
+            if action == DEFER_ACTION:
+                j = self._job_to_schedule
+                starvation = (
+                    j.get("n_defers", 0) >= MAX_DEFERS or
+                    j["age"] >= j["wallclock_req"] * 0.5
+                )
+                best_action, _ = self._best_eligible_action(j)
+                current_mask   = self._eligible_actions_mask(j)
+                best_available = (
+                    best_action is not None and
+                    current_mask[best_action]
+                )
+                # ------------------------------------------------------------
+                # Invalid defer: if job already starved or the best placement is already available
+                # ------------------------------------------------------------
+                if starvation or best_available:
+                    if best_action is not None and current_mask[best_action]:
+                        action = best_action
+                    else:
+                        valid_actions = np.where(current_mask > 0)[0]
+                        action = int(valid_actions[0]) if len(valid_actions) > 0 else 0
+
+                # ------------------------------------------------------------
+                # Valid defer
+                # ------------------------------------------------------------
+                else:
+                    delay = self._next_release_time_for_action(best_action)
+
+                    j["n_defers"] = j.get("n_defers", 0) + 1
+                    j["eligible_after"] = self.current_time + delay
+
+                    # Remove from pending queue
+                    for i, pj in enumerate(self.pending_jobs):
+                        if pj["job_id"] == j["job_id"]:
+                            self.pending_jobs.pop(i)
+                            self._pending_keys.pop(i)
+                            break
+
+                    # Reinsert ordered by new submit time
+                    pos = bisect.bisect_right(self._pending_keys, j["submit_sec"])
+                    self._pending_keys.insert(pos, j["submit_sec"])
+                    self.pending_jobs.insert(pos, j)
+
+                    # defer penalty only
+                    r_defer = -self.alpha * min(delay / MAX_WAIT_REF_S, 1.0)
+
+                    reward += r_defer
+                    reward += self._complete_jobs()
+
+                    reward = float(np.clip(reward / 10.0, -8.0, 8.0))
+
+                    has_next = self._determine_schedulable_job()
+
+                    terminated = (
+                        not has_next or
+                        self.jobs_started >= self.max_jobs_episode or
+                        self.current_time >= EPISODE_TIMEOUT_S
+                    )
+
+                    self.step_count += 1
+
+                    info = {
+                        "jobs_completed":       self.jobs_completed,
+                        "jobs_started":         self.jobs_started,
+                        "pending_jobs":         len(self.pending_jobs),
+                        "running_jobs":         len(self.running_jobs),
+                        "current_time_days":    self.current_time / 86400.0,
+                        "pool_nodes_full_free": dict(self.pool_nodes_full_free),
+                        "pool_nodes_mixed":     dict(self.pool_nodes_mixed),
+                        "is_backfill":          self._is_backfill,
+                        "deferred":             True,
+                        "defer_delay_s":        delay,
+                        "defer_target_action":  best_action,
+                    }
+
+                    return self._get_obs(), reward, terminated, False, info
+
+            # ================================================================
+            # NORMAL ALLOCATION
+            # ================================================================
             pool, slot_config = ACTION_TO_POOL_SLOT[action]
-            mask              = self._eligible_actions_mask(self._job_to_schedule)
+
+            mask = self._eligible_actions_mask(self._job_to_schedule)
+            # fallback if invalid action selected
+            if not mask[action]:
+                alloc_mask = mask.copy()
+                alloc_mask[DEFER_ACTION] = 0.0  
+                valid_actions = np.where(alloc_mask > 0)[0]
+
+                if len(valid_actions) > 0:
+                    action = int(valid_actions[0])
+                    pool, slot_config = ACTION_TO_POOL_SLOT[action]
+                else:
+                    reward -= 3.0
 
             if mask[action]:
+
                 head_job = self.pending_jobs[0] if self.pending_jobs else None
+
                 head_age = head_job["age"] if head_job else 0.0
                 job_age  = self._job_to_schedule["age"]
 
+                # ------------------------------------------------------------
+                # WAIT PENALTY
+                # ------------------------------------------------------------
                 r_wait = -self.alpha * (
                     0.8 * min(head_age / MAX_WAIT_REF_S, 1.0) +
                     0.2 * min(job_age  / MAX_WAIT_REF_S, 1.0)
                 )
 
+                # ------------------------------------------------------------
+                # HALF-SLOT SPECIFIC TERMS
+                # ------------------------------------------------------------
                 r_opportunity = 0.0
                 r_colocation  = 0.0
+
                 if slot_config == "half":
                     r_opportunity = self._opportunity_penalty(self._job_to_schedule, pool)
-                    r_colocation  = self._colocation_bonus(pool)
 
-                self._assign_job(self._job_to_schedule, pool, slot_config)
+                filled_existing = self._assign_job(self._job_to_schedule, pool, slot_config)
 
-                # Find the just-assigned running job for waste metrics
+                # if slot_config == "half" and filled_existing:
+                #     r_colocation = self.r_colocation_bonus
+
                 jid = self._job_to_schedule["job_id"]
-                running = next(j for j in self.running_jobs if j["job_id"] == jid)
 
-                r_core  = -self.beta  * running["core_waste"]
-                r_mem   = -self.gamma * running["mem_waste"]
-                r_gpu   = -self.delta * running["gpu_waste"]
-                r_look  = self._lookahead_bonus()
+                running = next(
+                    (j for j in self.running_jobs if j["job_id"] == jid),
+                    None
+                )
 
-                fn = self._free_nodes(pool)
-                occupancy  = 1.0 - (fn / POOL_SPECS[pool]["nodes"])
-                r_scarcity = -POOL_SCARCITY_WEIGHT[pool] * occupancy
+                # ------------------------------------------------------------
+                # WASTE PENALTIES
+                # ------------------------------------------------------------
+                r_waste = 0.0
 
-                reward += (r_wait + r_core + r_mem + r_gpu + r_look
-                           + r_scarcity + r_opportunity + r_colocation)
-            else:
-                reward -= 3.0
+                if running is not None:
 
+                    r_core = -self.beta  * running["core_waste"]
+                    r_mem  = -self.gamma * running["mem_waste"]
+                    r_gpu  = -self.delta * running["gpu_waste"]
+
+                    r_waste = r_core + r_mem + r_gpu
+
+                # ------------------------------------------------------------
+                # LOOKAHEAD BONUS
+                # ------------------------------------------------------------
+                r_look = self._lookahead_bonus()
+
+                reward += (
+                    r_wait +
+                    r_waste +
+                    r_look +
+                    r_opportunity +
+                    r_colocation
+                )
+
+        # ====================================================================
+        # COMPLETE JOBS / TIME ADVANCE
+        # ====================================================================
         reward += self._complete_jobs()
-        reward  = float(np.clip(reward / 10.0, -8.0, 8.0))
 
-        has_next    = self._determine_schedulable_job()
-        terminated  = (not has_next
-                       or self.jobs_started >= self.max_jobs_episode
-                       or self.current_time >= EPISODE_TIMEOUT_S)
+        reward = float(np.clip(reward / 10.0, -8.0, 8.0))
+
+        has_next = self._determine_schedulable_job()
+
+        terminated = (
+            not has_next or
+            self.jobs_started >= self.max_jobs_episode or
+            self.current_time >= EPISODE_TIMEOUT_S
+        )
         self.step_count += 1
-
         info = {
             "jobs_completed":       self.jobs_completed,
             "jobs_started":         self.jobs_started,
@@ -967,6 +1317,7 @@ class EagleHPCEnvCoalloc(gym.Env):
             "pool_nodes_full_free": dict(self.pool_nodes_full_free),
             "pool_nodes_mixed":     dict(self.pool_nodes_mixed),
             "is_backfill":          self._is_backfill,
+            "deferred":             False,
         }
         return self._get_obs(), reward, terminated, False, info
 
@@ -1015,9 +1366,12 @@ class EagleHPCEnvCoalloc(gym.Env):
                   f"Wall:{j['wallclock_req']/3600:6.1f}h  Age:{j['age']/3600:5.1f}h")
             print(f"   Eligible: {el}")
             if last_action is not None:
-                p, s = ACTION_TO_POOL_SLOT[last_action]
-                valid = f"{p}/{s}" in el
-                print(f"   Chosen → {p}/{s}  {'✓' if valid else '✗ INVALID'}")
+                if last_action == DEFER_ACTION:
+                    print(f"   Chosen → defer")
+                else:
+                    p, s = ACTION_TO_POOL_SLOT[last_action]
+                    valid = f"{p}/{s}" in el
+                    print(f"   Chosen → {p}/{s}  {'✓' if valid else '✗ INVALID'}")
         else:
             print("→ No job to schedule (advancing time)")
         print(f"{'='*100}")

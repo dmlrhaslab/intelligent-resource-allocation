@@ -99,11 +99,11 @@ def load_split_info() -> dict:
 
 def find_best_checkpoint(checkpoint_dir: Path) -> Path:
     ppo_dirs = sorted(
-        [p for p in checkpoint_dir.glob("*/PPO_eagle-scheduler_4bed9*") if p.is_dir()],
+        [p for p in checkpoint_dir.glob("*/PPO_eagle-scheduler_d203b*") if p.is_dir()],
         key=lambda p: p.stat().st_mtime,
     )
     ppo_dirs += sorted(
-        [p for p in checkpoint_dir.glob("PPO_eagle-scheduler_4bed9*") if p.is_dir()],
+        [p for p in checkpoint_dir.glob("PPO_eagle-scheduler_d203b*") if p.is_dir()],
         key=lambda p: p.stat().st_mtime,
     )
     # Fallback: any Eagle PPO experiment

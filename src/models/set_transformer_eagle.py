@@ -61,13 +61,13 @@ class SetTransformerScheduler(TorchModelV2, nn.Module):
 
         self._features = None
 
-        print(f"[SetTransformer] Inicializado com queue_dim=224 | total_obs=369 | mlp_input=273")
+        print(f"[SetTransformer] Inicializado com queue_dim=224 | total_obs=372 | mlp_input=273")
 
     @override(TorchModelV2)
     def forward(self, input_dict, state, seq_lens):
 
         if isinstance(input_dict["obs"], dict):
-            obs = input_dict["obs"]["obs"].float()      # (B, 369)
+            obs = input_dict["obs"]["obs"].float()      # (B, 372)
         else:
             obs = input_dict["obs"].float()             # fallback if obs is not a dict
 
