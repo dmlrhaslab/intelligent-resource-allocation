@@ -7,11 +7,6 @@ Uses EagleHPCEnvCoalloc with a standard MLP policy (identical architecture
 to 10_eagle_train.py). The co-allocation environment adds half-slot actions
 for intra-node job sharing.
 
-Key differences vs 10_eagle_train.py:
-  - Environment: EagleHPCEnvCoalloc (obs_dim=383, action_space=Discrete(7))
-  - Action space: 7 actions (pool x slot_config)
-  - Cluster state includes per-pool half-slot and mixed-node tracking
-  - Reward includes r_opportunity (penalty) and r_colocation (bonus)
 """
 
 import os
@@ -35,6 +30,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from src.envs.eagle_env_coalloc import EagleHPCEnvCoalloc
 from src.models.set_transformer_eagle import SetTransformerScheduler as EagleScheduler
+from src.utils.curriculum_callback import CurriculumCallback
 
 # ── Action-Masking Model ───────────────────────────────────────────────────────
 # The standard MLP policy ignores the action_mask in the observation dict -
@@ -67,7 +63,7 @@ class ActionMaskingModel(TorchModelV2, nn.Module):
         # input_dict["obs"] is the flat observation (RLlib flattens Dict spaces)
         # We need to recover obs and action_mask from the original dict.
         obs_flat       = input_dict["obs_flat"]
-        original       = input_dict["obs"]          # original Dict obs
+        original       = input_dict["obs"]          
         action_mask    = original["action_mask"]    # shape (B, N_ACTIONS)
 
         # Run the FC network on the true obs features only
@@ -127,8 +123,8 @@ def main():
     # Co-allocation reward shaping
     parser.add_argument("--r-opportunity", type=float, default=0.30,
                         help="Opportunity cost penalty for half-slot in scarce pool (default: 0.30)")
-    parser.add_argument("--r-colocation",  type=float, default=0.20,
-                        help="Co-location bonus for filling a mixed node (default: 0.20)")
+    #parser.add_argument("--r-colocation",  type=float, default=0.20,
+    #                    help="Co-location bonus for filling a mixed node (default: 0.20)")
     args = parser.parse_args()
 
     n_runners       = args.workers
@@ -160,8 +156,7 @@ def main():
     print(f"  Device:           {'GPU' if torch.cuda.is_available() else 'CPU'}")
     print(f"\n  Reward weights:   α={args.alpha} β={args.beta} "
           f"γ={args.gamma} δ={args.delta} ε={args.eps} ε_look={args.eps_look}")
-    print(f"  Co-alloc shaping: r_opportunity={args.r_opportunity} "
-          f"r_colocation={args.r_colocation}")
+    print(f"  Co-alloc shaping: r_opportunity={args.r_opportunity} ")
     print("=" * 70 + "\n")
 
     # ── Ray init ──────────────────────────────────────────────────────────────
@@ -215,7 +210,7 @@ def main():
         "eps":                   args.eps,
         "eps_look":              args.eps_look,
         "r_opportunity_penalty": args.r_opportunity,
-        "r_colocation_bonus":    args.r_colocation,
+        #"r_colocation_bonus":    args.r_colocation,
     }
 
     register_env("eagle-coalloc", lambda cfg: EagleHPCEnvCoalloc(cfg))
@@ -264,6 +259,7 @@ def main():
             num_learners=1,
             num_gpus_per_learner=1 if torch.cuda.is_available() else 0,
         )
+        .callbacks(CurriculumCallback)
         .debugging(log_level="WARN")
         .reporting(
             min_sample_timesteps_per_iteration=train_batch * 2,

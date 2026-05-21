@@ -3,13 +3,9 @@
 ================================
 Evaluate trained PPO co-allocation agent vs baselines on the Eagle test set.
 
-Uses EagleHPCEnvCoalloc v2 (7 actions, obs_dim variable, explicit node-state counters).
+Uses EagleHPCEnvCoalloc (10 actions, obs_dim variable, explicit node-state counters).
 
 Changes vs previous version:
-  - load_policy_once updated for ActionMaskingModel checkpoint layout:
-      weights are under "internal_model._hidden_layers.*" and
-      "internal_model._logits._model.0.*" instead of the bare keys
-      produced by a plain FullyConnectedNetwork checkpoint.
   - Mask is applied inside the model at training time; at eval we apply it
       again on raw logits for safety (zero-cost, keeps baselines comparable).
   - obs_dim probe compares env obs only (no mask concatenation) because the
@@ -203,7 +199,6 @@ def load_policy_once(checkpoint_path: Path):
 
     # ── Detect checkpoint layout ──────────────────────────────────────────────
     # New layout (ActionMaskingModel):  keys start with "internal_model."
-    # Old layout (plain FullyConnected): keys start with "_hidden_layers."
     has_internal = any(k.startswith("internal_model.") for k in weights)
     prefix = "internal_model." if has_internal else ""
 
@@ -213,8 +208,6 @@ def load_policy_once(checkpoint_path: Path):
         print("  Checkpoint layout: plain FullyConnectedNetwork (no prefix)")
 
     # ── Discover hidden layer keys ────────────────────────────────────────────
-    # RLlib's FullyConnectedNetwork stores each hidden layer as a Sequential:
-    #   _hidden_layers.{i}._model.0.weight
     # We sort by layer index to preserve order.
     hidden_weight_pattern = f"{prefix}_hidden_layers."
     hidden_keys = sorted(
