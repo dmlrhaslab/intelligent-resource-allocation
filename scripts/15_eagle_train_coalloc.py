@@ -106,25 +106,25 @@ def main():
     parser = argparse.ArgumentParser(
         description="Train PPO co-allocation scheduler on Eagle workload"
     )
-    parser.add_argument("--iterations",      type=int,   default=100)
-    parser.add_argument("--workers",         type=int,   default=8)
+    parser.add_argument("--iterations",      type=int,   default=200)
+    parser.add_argument("--workers",         type=int,   default=6)
     parser.add_argument("--envs-per-worker", type=int,   default=1)
     parser.add_argument("--episode-jobs",    type=int,   default=2000)
     parser.add_argument("--window-size",     type=int,   default=32)
     parser.add_argument("--sample-timeout",  type=float, default=600.0)
     parser.add_argument("--ray-address",     type=str,   default=None)
     # Standard reward weights
-    parser.add_argument("--alpha",    type=float, default=0.35)
-    parser.add_argument("--beta",     type=float, default=0.08)
-    parser.add_argument("--gamma",    type=float, default=0.32)
-    parser.add_argument("--delta",    type=float, default=0.20)
+    parser.add_argument("--alpha",    type=float, default=0.40)
+    parser.add_argument("--beta",     type=float, default=0.10)
+    parser.add_argument("--gamma",    type=float, default=0.25)
+    parser.add_argument("--delta",    type=float, default=0.25)
     parser.add_argument("--eps",      type=float, default=0.40)
-    parser.add_argument("--eps-look", type=float, default=0.35)
+    parser.add_argument("--eps-look", type=float, default=0.10)
     # Co-allocation reward shaping
-    parser.add_argument("--r-opportunity", type=float, default=0.30,
-                        help="Opportunity cost penalty for half-slot in scarce pool (default: 0.30)")
-    #parser.add_argument("--r-colocation",  type=float, default=0.20,
-    #                    help="Co-location bonus for filling a mixed node (default: 0.20)")
+    parser.add_argument("--r-opportunity", type=float, default=0.45,
+                        help="Opportunity cost penalty for half-slot in scarce pool")
+    parser.add_argument("--r-colocation",  type=float, default=0.45,
+                        help="Co-location bonus for filling a mixed node")
     args = parser.parse_args()
 
     n_runners       = args.workers
@@ -139,7 +139,7 @@ def main():
     print("=" * 70)
 
     info         = load_split_info()
-    episode_jobs = args.episode_jobs or info.get("episode_jobs", 5000)
+    episode_jobs = args.episode_jobs or info.get("episode_jobs", 2000)
     train_path   = info["train_parquet"]
 
     print(f"\n  Train dataset:    {train_path}")
@@ -156,7 +156,7 @@ def main():
     print(f"  Device:           {'GPU' if torch.cuda.is_available() else 'CPU'}")
     print(f"\n  Reward weights:   α={args.alpha} β={args.beta} "
           f"γ={args.gamma} δ={args.delta} ε={args.eps} ε_look={args.eps_look}")
-    print(f"  Co-alloc shaping: r_opportunity={args.r_opportunity} ")
+    print(f"  Co-alloc shaping: r_opportunity={args.r_opportunity} r_colocation={args.r_colocation}")
     print("=" * 70 + "\n")
 
     # ── Ray init ──────────────────────────────────────────────────────────────
@@ -210,7 +210,7 @@ def main():
         "eps":                   args.eps,
         "eps_look":              args.eps_look,
         "r_opportunity_penalty": args.r_opportunity,
-        #"r_colocation_bonus":    args.r_colocation,
+        "r_colocation_bonus":    args.r_colocation,
     }
 
     register_env("eagle-coalloc", lambda cfg: EagleHPCEnvCoalloc(cfg))
@@ -239,7 +239,7 @@ def main():
             train_batch_size_per_learner=train_batch * 2,
             minibatch_size=max(1000, train_batch // 8),
             num_epochs=10,
-            entropy_coeff=0.02,
+            entropy_coeff=0.03,
             clip_param=0.3,
             vf_clip_param=6.0,
             vf_loss_coeff=0.8,
@@ -279,7 +279,7 @@ def main():
                 num_to_keep=5,
             ),
             storage_path=str(CHECKPOINT_DIR),
-            name="ppo_eagle_coalloc_v13",
+            name="ppo_eagle_coalloc_v3",
             verbose=1,
         ),
     )

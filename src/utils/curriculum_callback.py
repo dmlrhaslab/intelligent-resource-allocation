@@ -1,9 +1,10 @@
 from ray.rllib.algorithms.callbacks import DefaultCallbacks
 
 CURRICULUM_PHASES = [
-    (30,  2000),
-    (70,  3000),
-    (100, 4000),
+    (50,  2000),
+    (100, 2500),
+    (150,  3000),
+    (200, 3500),
 ]
 
 class CurriculumCallback(DefaultCallbacks):

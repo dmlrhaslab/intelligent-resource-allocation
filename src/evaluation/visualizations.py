@@ -84,7 +84,7 @@ def _plot_bar(metrics_dict: Dict[str, Dict], output_dir: Path):
         ("avg_slowdown",       "Avg slowdown",        False),
         ("avg_core_waste_pct", "Core waste (%)",      False),
         ("avg_mem_waste_pct",  "Memory waste (%)",    False),
-        ("jobs_completed",     "Jobs completed",      True),
+        ("avg_gpu_waste_pct",  "GPU waste (%)",       False),
     ]
 
     fig, axes = plt.subplots(2, 3, figsize=(16, 9))
@@ -92,7 +92,11 @@ def _plot_bar(metrics_dict: Dict[str, Dict], output_dir: Path):
                  fontsize=14, fontweight="bold", y=1.01)
 
     for ax, (key, label, higher_is_better) in zip(axes.flat, panels):
-        values = [metrics_dict[m].get(key, 0) for m in methods]
+        values = [
+            metrics_dict[m].get(key, 0) * 100 if key == "avg_gpu_waste_pct"
+            else metrics_dict[m].get(key, 0)
+            for m in methods
+        ]
         bars   = ax.bar(methods, values, color=colors, alpha=0.85,
                         edgecolor="white", linewidth=0.5)
 
@@ -148,6 +152,7 @@ def _plot_radar(metrics_dict: Dict[str, Dict], output_dir: Path):
         ("avg_slowdown",       "Slow-\ndown"),
         ("avg_core_waste_pct", "Core\nwaste"),
         ("avg_mem_waste_pct",  "Mem\nwaste"),
+        ("avg_gpu_waste_pct",  "GPU\nwaste"),
     ]
     labels = [r[1] for r in radar_metrics]
     keys   = [r[0] for r in radar_metrics]

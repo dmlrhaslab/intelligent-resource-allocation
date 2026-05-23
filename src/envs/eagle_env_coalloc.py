@@ -152,15 +152,15 @@ class EagleHPCEnvCoalloc(gym.Env):
         self.backfill_enabled = config.get("backfill_enabled", True)
         self.eval_start_idx   = config.get("eval_start_idx", None)
 
-        self.alpha    = config.get("alpha",    0.35)
-        self.beta     = config.get("beta",     0.08)
-        self.gamma    = config.get("gamma",    0.32)
-        self.delta    = config.get("delta",    0.20)
+        self.alpha    = config.get("alpha",    0.40)
+        self.beta     = config.get("beta",     0.10)
+        self.gamma    = config.get("gamma",    0.25)
+        self.delta    = config.get("delta",    0.25)
         self.eps      = config.get("eps",      0.40)
-        self.eps_look = config.get("eps_look", 0.35)
+        self.eps_look = config.get("eps_look", 0.10)
 
-        self.r_opportunity_penalty = config.get("r_opportunity_penalty", 0.30)
-        #self.r_colocation_bonus    = config.get("r_colocation_bonus",    0.20)
+        self.r_opportunity_penalty = config.get("r_opportunity_penalty", 0.45)
+        self.r_colocation_bonus    = config.get("r_colocation_bonus",    0.45)
 
         data_ref = config.get("data_ref", None)
         if data_ref is not None:
@@ -223,15 +223,15 @@ class EagleHPCEnvCoalloc(gym.Env):
         self.n_jobs     = len(self._data)
 
     def _build_spaces(self):
-        self._obs_dim = (self.window_size * JOB_FEATS
-                         + RUN_WINDOW * RUN_FEATS
-                         + QUEUE_AGG_FEATS
-                         + POOL_RELEASE_FEATS
-                         + IS_BACKFILL_FEATS
-                         + ELIGIBLE_MASK_FEATS
-                         + MEM_FIT_FEATS
-                         + CLUSTER_FEATS
-                         + DEFER_FEATS
+        self._obs_dim = (self.window_size * JOB_FEATS # 32 * 7 = 224
+                         + RUN_WINDOW * RUN_FEATS # 16 * 7 = 112
+                         + QUEUE_AGG_FEATS # 8
+                         + POOL_RELEASE_FEATS # 4
+                         + IS_BACKFILL_FEATS # 1
+                         + ELIGIBLE_MASK_FEATS # 9
+                         + MEM_FIT_FEATS # 9
+                         + CLUSTER_FEATS # 20
+                         + DEFER_FEATS # 3
                          )
         print(f"[EagleCoallocV2] obs_dim = {self._obs_dim}")
         self.observation_space = spaces.Dict({
@@ -896,11 +896,12 @@ class EagleHPCEnvCoalloc(gym.Env):
                 penalty -= self.r_opportunity_penalty
 
         return penalty
-    # def _colocation_bonus(self, pool: str) -> float:
-    #     """Bonus for filling an already-mixed node (completing co-allocation)."""
-    #     if self.pool_nodes_mixed[pool] > 0:
-    #         return self.r_colocation_bonus
-    #     return 0.0
+    
+    def _colocation_bonus(self, pool: str) -> float:
+        """Bonus for filling an already-mixed node (completing co-allocation)."""
+        if self.pool_nodes_mixed[pool] > 0:
+            return self.r_colocation_bonus
+        return 0.0
     
     def _best_eligible_action(self, job: Dict) -> Tuple[Optional[int], float]:
         """
@@ -1124,8 +1125,6 @@ class EagleHPCEnvCoalloc(gym.Env):
             Penalises half-slot allocations that fragment scarce pools when
             smaller/cheaper pools could satisfy the job or when queue pressure
             exists for that pool.
-        - r_colocation
-            Rewards filling an already mixed node.
         - r_defer
             Penalises delaying jobs. PPO should learn to defer only when the
             future allocation quality compensates the defer penalty.
@@ -1257,8 +1256,8 @@ class EagleHPCEnvCoalloc(gym.Env):
 
                 filled_existing = self._assign_job(self._job_to_schedule, pool, slot_config)
 
-                # if slot_config == "half" and filled_existing:
-                #     r_colocation = self.r_colocation_bonus
+                if slot_config == "half" and filled_existing:
+                    r_colocation = self.r_colocation_bonus
 
                 jid = self._job_to_schedule["job_id"]
 
@@ -1341,37 +1340,141 @@ class EagleHPCEnvCoalloc(gym.Env):
     def render(self, mode="human", last_action=None):
         if mode != "human":
             return
+
         status = "BACKFILL" if self._is_backfill else "FCFS HEAD"
+
         print(f"\n{'='*100}")
         print(f"Simulation Time: {self.current_time/86400:7.2f} days  |  "
-              f"Pending: {len(self.pending_jobs):4d}  |  "
-              f"Running: {len(self.running_jobs):3d}  |  "
-              f"Completed: {self.jobs_completed:6d}")
+            f"Pending: {len(self.pending_jobs):4d}  |  "
+            f"Running: {len(self.running_jobs):3d}  |  "
+            f"Completed: {self.jobs_completed:6d}")
         print(f"{'='*100}")
+
+        # Pool state — coalloc-aware: full_free / mixed / occupied + half_slots
+        print(f"   {'Pool':<10} {'full_free':>9} {'mixed':>6} {'occupied':>9} "
+            f"{'half_slots':>11} {'gpu_free':>9}")
+        print(f"   {'-'*60}")
         for pool in POOL_NAMES:
-            fn  = self._free_nodes(pool)
-            hs  = self._half_slots_free(pool)
-            mx  = self.pool_nodes_mixed[pool]
-            frf = self.pool_nodes_full_free[pool]
-            cap = POOL_SPECS[pool]["nodes"]
-            occ = cap - frf - mx
-            print(f"  {pool:<10}: full_free={frf:4d}  mixed={mx:4d}  "
-                  f"occupied={occ:4d}  free_nodes={fn:4d}  half_slots={hs:4d}")
-        if self._job_to_schedule:
-            j  = self._job_to_schedule
-            el = self._eligible_pools(j)
-            print(f"\n→ {status} Job:")
-            print(f"   Nodes:{j['nodes_req']:3d}  Cores:{j['cores_req']:4d}  "
-                  f"Mem:{j['mem_req_mb']/1024:7.1f}GB  "
-                  f"Wall:{j['wallclock_req']/3600:6.1f}h  Age:{j['age']/3600:5.1f}h")
-            print(f"   Eligible: {el}")
-            if last_action is not None:
-                if last_action == DEFER_ACTION:
-                    print(f"   Chosen → defer")
-                else:
-                    p, s = ACTION_TO_POOL_SLOT[last_action]
-                    valid = f"{p}/{s}" in el
-                    print(f"   Chosen → {p}/{s}  {'✓' if valid else '✗ INVALID'}")
+            frf  = self.pool_nodes_full_free[pool]
+            mx   = self.pool_nodes_mixed[pool]
+            cap  = POOL_SPECS[pool]["nodes"]
+            occ  = cap - frf - mx
+            hs   = self._half_slots_free(pool)
+            spec = POOL_SPECS[pool]
+            if spec["gpus"] > 0:
+                gpu_free = frf * spec["gpus"] + sum(
+                    spec["gpus"] - st["gpu_used"]
+                    for st in self._mixed_node_slots.values()
+                    if st["pool"] == pool and st["slots"] == 1
+                )
+                gpu_str = f"{gpu_free:>9d}"
+            else:
+                gpu_str = f"{'—':>9}"
+            print(f"   {pool:<10} {frf:>9d} {mx:>6d} {occ:>9d} {hs:>11d} {gpu_str}")
+
+        if not self._job_to_schedule:
+            print("\n-> No job to schedule (advancing time)")
+            print(f"{'='*100}")
+            return
+
+        j          = self._job_to_schedule
+        eligible   = self._eligible_pools(j)
+        mem_req_gb = j["mem_req_mb"] / 1024.0
+        nd         = j.get("n_defers", 0)
+
+        print(f"\n-> {status} Job to schedule:  [defers: {nd}/{MAX_DEFERS}]")
+        print(f"   Nodes: {j['nodes_req']:4d}  |  "
+            f"Cores: {j['cores_req']:5d}  |  "
+            f"GPUs: {j['gpus_req']:3d}  |  "
+            f"Mem: {mem_req_gb:7.1f} GB  |  "
+            f"Walltime: {j['wallclock_req']/3600:6.1f}h  |  "
+            f"Age: {j['age']/3600:5.1f}h")
+        print(f"   Eligible: {eligible if eligible else '—'}")
+
+        if last_action is None:
+            print(f"{'='*100}")
+            return
+
+        # ── Defer action ───────────────────────────────────────────────────────
+        if last_action == DEFER_ACTION:
+            best_action, _ = self._best_eligible_action(j)
+            if best_action is not None:
+                bp, bs = ACTION_TO_POOL_SLOT[best_action]
+                delay  = self._next_release_time_for_action(best_action)
+                print(f"   CHOSEN -> DEFER  "
+                    f"(target: {bp}/{bs}  |  est. release: {delay/3600:.1f}h  |  "
+                    f"defers after: {nd+1}/{MAX_DEFERS})")
+            else:
+                print(f"   CHOSEN -> DEFER  (no clear target)")
+            print(f"{'='*100}")
+            return
+
+        # ── Pool/slot allocation ───────────────────────────────────────────────
+        if last_action not in ACTION_TO_POOL_SLOT:
+            print(f"   CHOSEN -> UNKNOWN action {last_action}")
+            print(f"{'='*100}")
+            return
+
+        chosen_pool, chosen_slot = ACTION_TO_POOL_SLOT[last_action]
+        chosen_label = f"{chosen_pool}/{chosen_slot}"
+        is_valid     = chosen_label in eligible
+
+        # Best eligible action (against current capacity) for optimal comparison
+        best_action, _ = self._best_eligible_action(j)
+        best_label     = (f"{ACTION_TO_POOL_SLOT[best_action][0]}/"
+                        f"{ACTION_TO_POOL_SLOT[best_action][1]}"
+                        if best_action is not None else "—")
+
+        is_optimal = is_valid and (chosen_label == best_label)
+        is_coloc   = (chosen_slot == "half"
+                    and self.pool_nodes_mixed.get(chosen_pool, 0) > 0)
+
+        if not is_valid:
+            tag = "  ✗ INVALID (penalty -3.0)"
+        elif is_optimal:
+            tag = "  ✓ optimal"
         else:
-            print("→ No job to schedule (advancing time)")
+            tag = f"  ⚠ sub-optimal  (best: {best_label})"
+
+        coloc_note = "  [fills mixed node]" if is_coloc else ""
+        print(f"   CHOSEN -> {chosen_label.upper()}{tag}{coloc_note}")
+
+        # Per-action waste table
+        print(f"\n   {'Pool/slot':<20} {'Mem alloc':>10} {'Mem req':>9} "
+            f"{'Mem waste':>10} {'Available':>10}")
+        print(f"   {'-'*65}")
+        for act, (pool, slot) in ACTION_TO_POOL_SLOT.items():
+            spec     = POOL_SPECS[pool]
+            alloc    = (spec["mem_gb"] * max(j["nodes_req"], 1)
+                        if slot == "full" else spec["mem_gb"] * 0.5)
+            waste    = max(0.0, alloc - mem_req_gb) / max(alloc, 1) * 100
+            label    = f"{pool}/{slot}"
+            in_elig  = label in eligible
+
+            if slot == "full":
+                avail = self.pool_nodes_full_free[pool]
+                avail_str = f"{avail:>9d}n"
+            else:
+                avail = self._half_slots_free(pool)
+                avail_str = f"{avail:>9d}hs"
+
+            marker = ""
+            if label == chosen_label:
+                marker = "  <- chosen"
+                if not is_valid:
+                    marker += " (INVALID)"
+                elif is_optimal:
+                    marker += " (optimal)"
+                else:
+                    marker += " (sub-opt)"
+            elif label == best_label and not is_optimal:
+                marker = "  <- best"
+
+            elig_mark = "" if in_elig else "  (ineligible)"
+            print(f"   {label:<20} {alloc:>8.0f} GB  "
+                f"{mem_req_gb:>7.1f} GB  "
+                f"{waste:>9.1f}%  "
+                f"{avail_str}"
+                f"{marker}{elig_mark}")
+
         print(f"{'='*100}")

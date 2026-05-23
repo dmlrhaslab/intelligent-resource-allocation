@@ -22,7 +22,12 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from src.envs.eagle_env_coalloc import EagleHPCEnvCoalloc, ACTION_TO_POOL_SLOT, N_ACTIONS
+from src.envs.eagle_env_coalloc import (
+    EagleHPCEnvCoalloc,
+    ACTION_TO_POOL_SLOT,
+    DEFER_ACTION,
+    N_ACTIONS,
+)
 from src.evaluation.eagle_baselines_coalloc import (
     evaluate_fcfs_firstfit,
     evaluate_memory_fit_best,
@@ -30,6 +35,7 @@ from src.evaluation.eagle_baselines_coalloc import (
     evaluate_random,
     evaluate_greedy_coalloc,
 )
+from src.evaluation.visualizations import plot_comparison, save_metrics
 
 timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
 
@@ -48,7 +54,6 @@ COLORS = {
     "GreedyCoalloc": "#e3d518",
     "WorstFit":      "#e74c3c",
     "Random":        "#f39c12",
-
 }
 
 
@@ -96,6 +101,7 @@ def _run_baseline(env: EagleHPCEnvCoalloc,
     m["steps"]                = steps
     m["half_slot_rate"]       = 0.0
     m["colocation_rate"]      = 0.0
+    m["defer_rate"]           = 0.0
     m["invalid_action_count"] = 0
     m["invalid_action_rate"]  = 0.0
     m["action_counts"]        = {i: 0 for i in range(N_ACTIONS)}
@@ -148,12 +154,12 @@ def load_dataset(parquet_path: str):
 
 def find_best_checkpoint(checkpoint_dir: Path) -> Path:
     ppo_dirs = sorted(
-        [p for p in checkpoint_dir.glob("*PPO_eagle-coalloc_*") if p.is_dir()],
+        [p for p in checkpoint_dir.glob("*PPO_eagle-coalloc_57*") if p.is_dir()],
         key=lambda p: p.stat().st_mtime,
     )
     if not ppo_dirs:
         ppo_dirs = sorted(
-            [p for p in checkpoint_dir.glob("*/PPO_eagle-coalloc_*") if p.is_dir()],
+            [p for p in checkpoint_dir.glob("*/PPO_eagle-coalloc_57*") if p.is_dir()],
             key=lambda p: p.stat().st_mtime,
         )
     if not ppo_dirs:
@@ -169,11 +175,15 @@ def find_best_checkpoint(checkpoint_dir: Path) -> Path:
 
 
 def load_policy_once(checkpoint_path: Path):
+    """
+    Load SetTransformerScheduler weights from a checkpoint pickle.
+    The obs_dim is inferred from the checkpoint weights themselves so this
+    function never needs to be updated when the observation space changes.
+    """
     import pickle
     import torch
     from src.models.set_transformer_eagle import SetTransformerScheduler
     import gymnasium as gym
-    import numpy as np
 
     policy_pkl = checkpoint_path / "policies" / "default_policy" / "policy_state.pkl"
     print(f"  Loading: {policy_pkl.relative_to(checkpoint_path.parent.parent.parent)}")
@@ -182,22 +192,28 @@ def load_policy_once(checkpoint_path: Path):
 
     weights = state["weights"]
 
-    obs_dim   = 383   # total_obs_dim do ambiente coalloc
-    n_actions = 7     # N_ACTIONS
+    # Infer obs_dim and n_actions from the saved weight shapes instead of
+    # hardcoding them. mlp.0.weight shape = (256, embed*2 + rest_dim).
+    # rest_dim = total_obs_dim - queue_dim  where queue_dim = 32*7 = 224.
+    mlp0_in   = weights["mlp.0.weight"].shape[1]   # e.g. 294
+    rest_dim  = mlp0_in - 64 * 2                   # subtract embed_dim * 2
+    obs_dim   = rest_dim + 224                      # add back queue_dim
+    n_actions = weights["logits_layer.weight"].shape[0]
+
+    print(f"  Inferred obs_dim={obs_dim}, n_actions={n_actions} from checkpoint weights")
 
     obs_space_inner = gym.spaces.Box(0.0, 1.0, (obs_dim,), dtype=np.float32)
     obs_space = gym.spaces.Dict({
         "obs":         obs_space_inner,
         "action_mask": gym.spaces.Box(0.0, 1.0, (n_actions,), dtype=np.float32),
     })
-    obs_space.original_space = obs_space  # RLlib expectation
+    obs_space.original_space = obs_space
     action_space = gym.spaces.Discrete(n_actions)
 
     model = SetTransformerScheduler(
         obs_space, action_space, n_actions, {}, "set_transformer_eval"
     )
 
-    # Load weights
     model_weights = {k: torch.FloatTensor(v) for k, v in weights.items()}
     model.load_state_dict(model_weights)
     model.eval()
@@ -207,13 +223,7 @@ def load_policy_once(checkpoint_path: Path):
         import torch as _t
         obs  = _t.FloatTensor(obs_dict["obs"]).unsqueeze(0)
         mask = _t.FloatTensor(obs_dict["action_mask"]).unsqueeze(0)
-
-        input_dict = {
-            "obs": {
-                "obs":         obs,
-                "action_mask": mask,
-            }
-        }
+        input_dict = {"obs": {"obs": obs, "action_mask": mask}}
         with _t.no_grad():
             logits, _ = model.forward(input_dict, [], None)
         return int(logits[0].argmax().item())
@@ -225,12 +235,19 @@ def load_policy_once(checkpoint_path: Path):
 
 def run_ppo_on_window(action_fn, env: EagleHPCEnvCoalloc,
                       render_path=None) -> dict:
+    """
+    Roll out the PPO policy on one evaluation window.
+
+    Handles the defer action (DEFER_ACTION = 8) explicitly so that
+    ACTION_TO_POOL_SLOT is never accessed with an out-of-range key.
+    """
     obs, _ = env.reset()
     done   = False
-    steps  = 0
+    steps         = 0
     invalid_count = 0
     half_count    = 0
     coloc_count   = 0
+    defer_count   = 0
     action_counts = {i: 0 for i in range(N_ACTIONS)}
 
     render_file = open(render_path, "w", encoding="utf-8") if render_path else None
@@ -240,21 +257,25 @@ def run_ppo_on_window(action_fn, env: EagleHPCEnvCoalloc,
             action = action_fn(obs)
             mask   = obs["action_mask"]
 
-            # Safety net: SetTransformer guarantees valid actions during
-            # training, but inference runs outside the model so we double-check.
+            # Safety net: if the model chose a masked action, override it.
             if mask[action] == 0:
                 invalid_count += 1
                 valid  = np.where(mask > 0)[0]
                 action = int(valid[0]) if len(valid) > 0 else action
 
-            pool, slot = ACTION_TO_POOL_SLOT[action]
-            action_counts[action] += 1
+            action_counts[action] = action_counts.get(action, 0) + 1
 
-            if slot == "half":
-                half_count += 1
-                # Use pool_nodes_mixed directly (v2 fix - no pool_slots_half_free)
-                if env.pool_nodes_mixed[pool] > 0:
-                    coloc_count += 1
+            # Defer action does not map to a (pool, slot) pair - handle separately.
+            if action == DEFER_ACTION:
+                defer_count += 1
+            else:
+                # action is guaranteed to be in ACTION_TO_POOL_SLOT (0-7) here.
+                pool, slot = ACTION_TO_POOL_SLOT[action]
+                if slot == "half":
+                    half_count += 1
+                    # Count as co-location only if a mixed node already existed.
+                    if env.pool_nodes_mixed.get(pool, 0) > 0:
+                        coloc_count += 1
 
             obs, _, done, _, _ = env.step(action)
             steps += 1
@@ -270,8 +291,9 @@ def run_ppo_on_window(action_fn, env: EagleHPCEnvCoalloc,
     m["steps"]                = steps
     m["invalid_action_count"] = invalid_count
     m["invalid_action_rate"]  = invalid_count / max(steps, 1)
-    m["half_slot_rate"]       = half_count / max(steps, 1)
+    m["half_slot_rate"]       = half_count  / max(steps, 1)
     m["colocation_rate"]      = coloc_count / max(half_count, 1)
+    m["defer_rate"]           = defer_count / max(steps, 1)
     m["action_counts"]        = action_counts
     return m
 
@@ -279,9 +301,11 @@ def run_ppo_on_window(action_fn, env: EagleHPCEnvCoalloc,
 # ── Results helpers ───────────────────────────────────────────────────────────
 
 SCALAR_KEYS = [
-    "jobs_completed", "jobs_started", "avg_wait_time_h", "avg_turnaround_h",
-    "avg_slowdown", "avg_core_waste_pct", "avg_mem_waste_pct", "avg_gpu_waste_pct",
-    "half_slot_rate", "colocation_rate", "invalid_action_count", "invalid_action_rate",
+    "jobs_completed", "jobs_started",
+    "avg_wait_time_h", "avg_turnaround_h", "avg_slowdown",
+    "avg_core_waste_pct", "avg_mem_waste_pct", "avg_gpu_waste_pct",
+    "half_slot_rate", "colocation_rate", "defer_rate",
+    "invalid_action_count", "invalid_action_rate",
 ]
 
 
@@ -295,7 +319,7 @@ def average_across_windows(all_results: list) -> dict:
                     if method in wr and key in wr[method]]
             if vals:
                 averaged[method][key] = float(np.mean(vals))
-        # Aggregate action counts across windows
+        # Aggregate action counts across all windows (sum, not average)
         total_counts = {}
         for wr in all_results:
             if method in wr and "action_counts" in wr[method]:
@@ -310,13 +334,14 @@ def print_results(averaged: dict):
     methods = list(averaged.keys())
     col_w   = 10
 
-    print(f"\n{'=' * 105}")
+    print(f"\n{'=' * 115}")
     print("RESULTS")
-    print(f"{'=' * 105}")
+    print(f"{'=' * 115}")
     print(f"{'Method':<22} {'Wait(h)':>{col_w}} {'Slowdown':>{col_w}} "
           f"{'CoreW%':>{col_w}} {'MemW%':>{col_w}} "
-          f"{'Half%':>{col_w}} {'ColocR%':>{col_w}} {'Invalids':>{col_w}}")
-    print("-" * 105)
+          f"{'Half%':>{col_w}} {'ColocR%':>{col_w}} "
+          f"{'Defer%':>{col_w}} {'Invalids':>{col_w}}")
+    print("-" * 115)
 
     for method, m in averaged.items():
         wait  = m.get("avg_wait_time_h",    0.0)
@@ -325,12 +350,14 @@ def print_results(averaged: dict):
         mem   = m.get("avg_mem_waste_pct",   0.0)
         half  = m.get("half_slot_rate",      0.0) * 100
         coloc = m.get("colocation_rate",     0.0) * 100
+        defer = m.get("defer_rate",          0.0) * 100
         inv   = int(m.get("invalid_action_count", 0))
         print(f"{method:<22} {wait:>{col_w}.2f} {slow:>{col_w}.3f} "
               f"{core:>{col_w}.1f} {mem:>{col_w}.1f} "
-              f"{half:>{col_w}.1f} {coloc:>{col_w}.1f} {inv:>{col_w}}")
+              f"{half:>{col_w}.1f} {coloc:>{col_w}.1f} "
+              f"{defer:>{col_w}.1f} {inv:>{col_w}}")
 
-    print(f"{'=' * 105}")
+    print(f"{'=' * 115}")
 
     if "PPO" in averaged and "FCFS+FirstFit" in averaged:
         ppo  = averaged["PPO"]
@@ -351,11 +378,14 @@ def print_results(averaged: dict):
         print(f"\n  PPO half-slot rate : {ppo.get('half_slot_rate', 0)*100:.1f}%")
         print(f"  PPO colocation rate: {ppo.get('colocation_rate', 0)*100:.1f}%  "
               f"(of half-slot steps)")
+        print(f"  PPO defer rate     : {ppo.get('defer_rate', 0)*100:.1f}%  "
+              f"(of all steps)")
 
 
 # ── obs_dim compatibility probe ───────────────────────────────────────────────
 
 def probe_obs_dim(action_fn, ckpt_obs_dim: int, data_ref, env_config: dict):
+    """Verify that the checkpoint obs_dim matches the live environment."""
     probe_cfg = {**env_config, "max_jobs_episode": 10, "eval_start_idx": 0}
     probe_env = EagleHPCEnvCoalloc(probe_cfg)
     obs_d, _  = probe_env.reset()
@@ -371,58 +401,111 @@ def probe_obs_dim(action_fn, ckpt_obs_dim: int, data_ref, env_config: dict):
 
     return env_obs_dim
 
-# ── Plots ─────────────────────────────────────────────────────────────────────
 
-def plot_results(averaged: dict, all_window_results: list,
-                 starts: list, output_dir: Path):
+# ──  Plot action distribution with half/full breakdown ──────
+
+def _plot_coalloc_action_dist(averaged: dict, output_dir: Path):
+    """
+    Bar chart of PPO action distribution with half/full colour coding,
+    plus a pie chart of full vs half slot usage.
+    Only generated when PPO results are present.
+    """
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     import matplotlib.patches as mpatches
 
-    output_dir.mkdir(parents=True, exist_ok=True)
-    methods   = list(averaged.keys())
-    n_methods = len(methods)
-    n_windows = len(starts)
-    bar_cols  = [COLORS.get(m, "#888888") for m in methods]
+    if "PPO" not in averaged or "action_counts" not in averaged["PPO"]:
+        return
 
-    # ── Fig 1: Averaged metrics (2×3 bar charts) ──────────────────────────────
-    fig, axes = plt.subplots(2, 3, figsize=(16, 10))
-    fig.suptitle("Eagle Co-allocation - Averaged Evaluation Metrics",
-                 fontsize=14, fontweight="bold")
+    counts = averaged["PPO"]["action_counts"]
 
-    metrics_def = [
-        ("avg_wait_time_h",    "Avg Wait Time (h)",   False),
-        ("avg_slowdown",       "Avg Slowdown",         False),
-        ("avg_core_waste_pct", "Core Waste (%)",       False),
-        ("avg_mem_waste_pct",  "Memory Waste (%)",     False),
-        ("half_slot_rate",     "Half-Slot Rate (%)",   True),
-        ("colocation_rate",    "Colocation Rate (%)",  True),
-    ]
+    # Build labels: actions 0-7 are (pool, slot) pairs; action 8 is defer.
+    labels = []
+    for i in range(N_ACTIONS):
+        if i == DEFER_ACTION:
+            labels.append("defer")
+        else:
+            pool, slot = ACTION_TO_POOL_SLOT[i]
+            labels.append(f"{pool}\n/{slot}")
 
-    x = np.arange(n_methods)
-    for ax, (key, label, is_pct) in zip(axes.flat, metrics_def):
-        vals = [averaged[m].get(key, 0.0) * (100 if is_pct else 1) for m in methods]
-        bars = ax.bar(x, vals, color=bar_cols, edgecolor="white", linewidth=0.8)
-        ax.set_title(label, fontsize=11, fontweight="bold")
-        ax.set_xticks(x)
-        ax.set_xticklabels(methods, rotation=20, ha="right", fontsize=8)
-        ax.grid(axis="y", alpha=0.3)
-        ax.spines["top"].set_visible(False)
-        ax.spines["right"].set_visible(False)
-        max_val = max(vals) if vals else 1
-        for bar, val in zip(bars, vals):
+    vals  = [counts.get(i, 0) for i in range(N_ACTIONS)]
+    total = max(sum(vals), 1)
+
+    # Colour by slot type: full=blue, half=red, defer=grey
+    def _bar_color(i):
+        if i == DEFER_ACTION:
+            return "#95a5a6"
+        return "#3498db" if ACTION_TO_POOL_SLOT[i][1] == "full" else "#e74c3c"
+
+    acols = [_bar_color(i) for i in range(N_ACTIONS)]
+
+    fig, axes = plt.subplots(1, 2, figsize=(15, 5))
+    fig.suptitle("PPO Action Distribution (aggregated across all windows)",
+                 fontsize=13, fontweight="bold")
+
+    # Left: bar chart
+    ax = axes[0]
+    bars = ax.bar(range(N_ACTIONS), vals, color=acols, edgecolor="white")
+    ax.set_xticks(range(N_ACTIONS))
+    ax.set_xticklabels(labels, fontsize=8)
+    ax.set_ylabel("Number of steps")
+    ax.set_title("Assignments per action")
+    ax.grid(axis="y", alpha=0.3)
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+    for bar, val in zip(bars, vals):
+        if val > 0:
             ax.text(bar.get_x() + bar.get_width() / 2,
-                    bar.get_height() + max_val * 0.01,
-                    f"{val:.2f}", ha="center", va="bottom", fontsize=7)
+                    bar.get_height() + total * 0.003,
+                    f"{val/total*100:.1f}%",
+                    ha="center", va="bottom", fontsize=7)
+    legend_patches = [
+        mpatches.Patch(color="#3498db", label="Full slot"),
+        mpatches.Patch(color="#e74c3c", label="Half slot"),
+        mpatches.Patch(color="#95a5a6", label="Defer"),
+    ]
+    ax.legend(handles=legend_patches, fontsize=9)
+
+    # Right: pie chart (full / half / defer)
+    ax = axes[1]
+    full_t  = sum(vals[i] for i in range(N_ACTIONS)
+                  if i != DEFER_ACTION and ACTION_TO_POOL_SLOT[i][1] == "full")
+    half_t  = sum(vals[i] for i in range(N_ACTIONS)
+                  if i != DEFER_ACTION and ACTION_TO_POOL_SLOT[i][1] == "half")
+    defer_t = vals[DEFER_ACTION]
+    pie_vals   = [v for v in [full_t, half_t, defer_t] if v > 0]
+    pie_labels = [l for l, v in
+                  zip(["Full slots", "Half slots", "Defer"], [full_t, half_t, defer_t])
+                  if v > 0]
+    pie_colors = [c for c, v in
+                  zip(["#3498db", "#e74c3c", "#95a5a6"], [full_t, half_t, defer_t])
+                  if v > 0]
+    ax.pie(pie_vals, labels=pie_labels, colors=pie_colors,
+           autopct="%1.1f%%", startangle=90,
+           textprops={"fontsize": 10})
+    ax.set_title("Full / Half / Defer usage")
 
     plt.tight_layout()
-    p = output_dir / "eval_averaged_metrics.png"
+    p = output_dir / "eval_ppo_action_dist.png"
     plt.savefig(p, dpi=150, bbox_inches="tight")
     plt.close()
     print(f"  Plot → {p}")
 
-    # ── Fig 2: Per-window wait time (grouped bars) ────────────────────────────
+
+# ── Per-window wait time plot ──────────────────────────────────────────────────
+
+def _plot_per_window_wait(averaged: dict, all_window_results: list,
+                          starts: list, output_dir: Path):
+    """Grouped bar chart of avg wait time per evaluation window."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    methods   = list(averaged.keys())
+    n_methods = len(methods)
+    n_windows = len(starts)
+
     fig, ax = plt.subplots(figsize=(10, 5))
     fig.suptitle("Per-Window Avg Wait Time (h)", fontsize=13, fontweight="bold")
 
@@ -442,110 +525,11 @@ def plot_results(averaged: dict, all_window_results: list,
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
     plt.tight_layout()
+
     p = output_dir / "eval_per_window_wait.png"
     plt.savefig(p, dpi=150, bbox_inches="tight")
     plt.close()
     print(f"  Plot → {p}")
-
-    # ── Fig 3: PPO action distribution ───────────────────────────────────────
-    if "PPO" in averaged and "action_counts" in averaged["PPO"]:
-        counts = averaged["PPO"]["action_counts"]
-        labels = [f"{ACTION_TO_POOL_SLOT[i][0]}\n/{ACTION_TO_POOL_SLOT[i][1]}"
-                  for i in range(N_ACTIONS)]
-        vals   = [counts.get(i, 0) for i in range(N_ACTIONS)]
-        total  = max(sum(vals), 1)
-        acols  = ["#3498db" if ACTION_TO_POOL_SLOT[i][1] == "full"
-                  else "#e74c3c" for i in range(N_ACTIONS)]
-
-        fig, axes = plt.subplots(1, 2, figsize=(14, 5))
-        fig.suptitle("PPO Action Distribution (aggregated across all windows)",
-                     fontsize=13, fontweight="bold")
-
-        ax = axes[0]
-        bars = ax.bar(range(N_ACTIONS), vals, color=acols, edgecolor="white")
-        ax.set_xticks(range(N_ACTIONS))
-        ax.set_xticklabels(labels, fontsize=9)
-        ax.set_ylabel("Number of assignments")
-        ax.set_title("Assignments per action")
-        ax.grid(axis="y", alpha=0.3)
-        ax.spines["top"].set_visible(False)
-        ax.spines["right"].set_visible(False)
-        for bar, val in zip(bars, vals):
-            if val > 0:
-                ax.text(bar.get_x() + bar.get_width() / 2,
-                        bar.get_height() + total * 0.003,
-                        f"{val/total*100:.1f}%", ha="center", va="bottom", fontsize=8)
-        legend_patches = [
-            mpatches.Patch(color="#3498db", label="Full slot"),
-            mpatches.Patch(color="#e74c3c", label="Half slot"),
-        ]
-        ax.legend(handles=legend_patches, fontsize=9)
-
-        ax = axes[1]
-        full_t = sum(vals[i] for i in range(N_ACTIONS)
-                     if ACTION_TO_POOL_SLOT[i][1] == "full")
-        half_t = sum(vals[i] for i in range(N_ACTIONS)
-                     if ACTION_TO_POOL_SLOT[i][1] == "half")
-        wedge_labels = [f"Full slots\n({full_t/total*100:.1f}%)",
-                        f"Half slots\n({half_t/total*100:.1f}%)"]
-        ax.pie([full_t, half_t], labels=wedge_labels,
-               colors=["#3498db", "#e74c3c"],
-               autopct="%1.1f%%", startangle=90,
-               textprops={"fontsize": 10})
-        ax.set_title("Full vs Half slot usage")
-
-        plt.tight_layout()
-        p = output_dir / "eval_ppo_action_dist.png"
-        plt.savefig(p, dpi=150, bbox_inches="tight")
-        plt.close()
-        print(f"  Plot → {p}")
-
-    # ── Fig 4: Radar chart ────────────────────────────────────────────────────
-    try:
-        radar_keys   = [
-            "avg_wait_time_h",
-            "avg_slowdown",
-            "avg_core_waste_pct",
-            "avg_mem_waste_pct",
-        ]
-        radar_labels = ["Wait\ntime", "Slow-\ndown", "Core\nwaste", "Mem\nwaste"]
-        N      = len(radar_keys)
-        angles = [n / N * 2 * np.pi for n in range(N)]
-        angles += angles[:1]
-
-        fig, ax = plt.subplots(figsize=(7, 7), subplot_kw={"polar": True})
-        fig.suptitle("Performance radar\n(smaller area = worse)",
-                     fontsize=12, fontweight="bold")
-
-        ax.set_theta_offset(np.pi / 2)
-        ax.set_theta_direction(-1)
-        ax.set_xticks(angles[:-1])
-        ax.set_xticklabels(radar_labels, fontsize=10)
-        ax.set_ylim(0, 1)
-        ax.set_yticks([0.25, 0.5, 0.75, 1.0])
-        ax.set_yticklabels(["25%", "50%", "75%", "100%"], fontsize=7, color="grey")
-        ax.grid(color="grey", linestyle="--", linewidth=0.5, alpha=0.5)
-
-        raw     = {m: [averaged[m].get(k, 0.0) for k in radar_keys] for m in methods}
-        col_max = [max(raw[m][i] for m in methods) for i in range(N)]
-        col_max = [v if v > 0 else 1.0 for v in col_max]
-        norm    = {m: [raw[m][i] / col_max[i] for i in range(N)] for m in methods}
-
-        for method in methods:
-            values = norm[method] + norm[method][:1]
-            ax.plot(angles, values, linewidth=2,
-                    color=COLORS.get(method, "#888888"), label=method)
-            ax.fill(angles, values, alpha=0.08,
-                    color=COLORS.get(method, "#888888"))
-
-        ax.legend(loc="upper right", bbox_to_anchor=(1.35, 1.15), fontsize=9)
-        plt.tight_layout()
-        p = output_dir / "eval_radar.png"
-        plt.savefig(p, dpi=150, bbox_inches="tight")
-        plt.close()
-        print(f"  Plot → {p}")
-    except Exception as e:
-        print(f"  Radar chart skipped: {e}")
 
 
 # ── Main ──────────────────────────────────────────────────────────────────────
@@ -616,7 +600,7 @@ def main():
               f"jobs [{start:,} → {start+args.episode_jobs:,}]")
         print(f"{'─' * 76}")
 
-        env_config = {**base_env_config, "eval_start_idx": start}
+        env_config     = {**base_env_config, "eval_start_idx": start}
         window_results = {}
 
         if action_fn is not None:
@@ -629,6 +613,7 @@ def main():
                   f"wait={m['avg_wait_time_h']:.2f}h · "
                   f"half={m['half_slot_rate']*100:.1f}% · "
                   f"coloc={m['colocation_rate']*100:.1f}% · "
+                  f"defer={m['defer_rate']*100:.1f}% · "
                   f"invalids={m['invalid_action_count']}  ({m['steps']} steps)")
             print(f"    Render → {render_path}")
 
@@ -667,26 +652,35 @@ def main():
     # ── Plots ─────────────────────────────────────────────────────────────────
     print(f"\n{'─' * 76}")
     print("Generating plots...")
-    plot_results(averaged, all_window_results, starts, RESULTS_DIR)
+    RESULTS_DIR.mkdir(parents=True, exist_ok=True)
 
-    # ── Save JSON ─────────────────────────────────────────────────────────────
-    ts = datetime.now().strftime("%Y%m%d_%H%M%S")
+    # Main comparison plots via shared visualizations.py
+    # Strip coalloc-only keys that visualizations.py doesn't know about
+    viz_metrics = {
+        method: {k: v for k, v in m.items() if k not in ("action_counts",)}
+        for method, m in averaged.items()
+    }
+    plot_comparison(viz_metrics, RESULTS_DIR)
+    save_metrics(viz_metrics, RESULTS_DIR / f"eval_averaged_{timestamp}.json")
 
-    avg_path = RESULTS_DIR / f"eval_averaged_{ts}.json"
-    with open(avg_path, "w") as f:
-        json.dump({method: {k: v for k, v in m.items() if k in SCALAR_KEYS}
-                   for method, m in averaged.items()}, f, indent=2)
+    # Co-alloc specific plots
+    _plot_coalloc_action_dist(averaged, RESULTS_DIR)
+    _plot_per_window_wait(averaged, all_window_results, starts, RESULTS_DIR)
 
-    per_win_path = RESULTS_DIR / f"eval_per_window_{ts}.json"
+    # ── Save per-window JSON ───────────────────────────────────────────────────
+    per_win_path = RESULTS_DIR / f"eval_per_window_{timestamp}.json"
     with open(per_win_path, "w") as f:
         json.dump([{
-            "window": i + 1, "start_idx": s,
-            "results": {method: {k: v for k, v in m.items() if k in SCALAR_KEYS}
-                        for method, m in wr.items()}
-        } for i, (s, wr) in enumerate(zip(starts, all_window_results))], f, indent=2)
+            "window":    i + 1,
+            "start_idx": s,
+            "results": {
+                method: {k: v for k, v in m.items() if k in SCALAR_KEYS}
+                for method, m in wr.items()
+            }
+        } for i, (s, wr) in enumerate(zip(starts, all_window_results))],
+            f, indent=2)
 
-    print(f"\n  Averaged   : {avg_path}")
-    print(f"  Per-window : {per_win_path}")
+    print(f"\n  Per-window : {per_win_path}")
     print("\n" + "=" * 76)
     print("EVALUATION COMPLETE")
     print("=" * 76)

@@ -18,15 +18,25 @@ class SetTransformerScheduler(TorchModelV2, nn.Module):
         self.job_feats = 7
         self.n_jobs    = 32
         self.queue_dim = self.n_jobs * self.job_feats          # 7 * 32 = 224
+
+        print(f"[SetTransformer_Eavluation] Inicializando com obs_space={obs_space} | action_space={action_space}")
+        
+        # if isinstance(obs_space, gym.spaces.Dict):
+        #     self.total_obs_dim = obs_space["obs"].shape[0]
+        # else:
+        #     self.total_obs_dim = obs_space.original_space["obs"].shape[0]
         
         # Eagle - no co-alocation - 4 actions
         #self.total_obs_dim = 369          
 
         # Eagle - no co-alocation - 5 actions 
-        self.total_obs_dim = 372  
+        #self.total_obs_dim = 372  
 
         # Eagle - co-alocation - 7 actions
         #self.total_obs_dim = 383
+
+        # Eagle - co-alocation - 10 actions
+        self.total_obs_dim = 390
 
         embed_dim = 64
         n_heads   = 4
@@ -61,7 +71,7 @@ class SetTransformerScheduler(TorchModelV2, nn.Module):
 
         self._features = None
 
-        print(f"[SetTransformer] Inicializado com queue_dim=224 | total_obs=372 | mlp_input=273")
+        print(f"[SetTransformer] Inicializado com queue_dim=224 | total_obs={self.total_obs_dim} | mlp_input=273")
 
     @override(TorchModelV2)
     def forward(self, input_dict, state, seq_lens):
