@@ -125,7 +125,7 @@ POOL_RELEASE_FEATS  = 4
 IS_BACKFILL_FEATS   = 1
 ELIGIBLE_MASK_FEATS = N_ACTIONS
 MEM_FIT_FEATS       = N_ACTIONS
-CLUSTER_FEATS       = 20
+CLUSTER_FEATS       = 22
 DEFER_FEATS         = 3 
 
 
@@ -153,14 +153,14 @@ class EagleHPCEnvCoalloc(gym.Env):
         self.eval_start_idx   = config.get("eval_start_idx", None)
 
         self.alpha    = config.get("alpha",    0.40)
-        self.beta     = config.get("beta",     0.10)
-        self.gamma    = config.get("gamma",    0.25)
+        self.beta     = config.get("beta",     0.15)
+        self.gamma    = config.get("gamma",    0.40)
         self.delta    = config.get("delta",    0.25)
         self.eps      = config.get("eps",      0.40)
         self.eps_look = config.get("eps_look", 0.10)
 
-        self.r_opportunity_penalty = config.get("r_opportunity_penalty", 0.45)
-        self.r_colocation_bonus    = config.get("r_colocation_bonus",    0.45)
+        self.r_opportunity_penalty = config.get("r_opportunity_penalty", 0.20)
+        self.r_colocation_bonus    = config.get("r_colocation_bonus",    0.25)
 
         data_ref = config.get("data_ref", None)
         if data_ref is not None:
@@ -898,10 +898,21 @@ class EagleHPCEnvCoalloc(gym.Env):
         return penalty
     
     def _colocation_bonus(self, pool: str) -> float:
-        """Bonus for filling an already-mixed node (completing co-allocation)."""
-        if self.pool_nodes_mixed[pool] > 0:
-            return self.r_colocation_bonus
-        return 0.0
+        """
+        Bonus for filling an already-mixed node, scaled down under queue pressure.
+        Under high queue pressure, filling a node quickly matters less than
+        throughput — so the bonus shrinks to avoid perverse incentives.
+        """
+        if self.pool_nodes_mixed[pool] <= 0:
+            return 0.0
+        
+        # Queue pressure: fraction of pending jobs waiting (0=idle, 1=saturated)
+        q_pressure = min(len(self.pending_jobs) / 200.0, 1.0)
+        
+        # Bonus disappears under high queue pressure
+        pressure_discount = max(0.0, 1.0 - q_pressure)
+        
+        return self.r_colocation_bonus * pressure_discount
     
     def _best_eligible_action(self, job: Dict) -> Tuple[Optional[int], float]:
         """
@@ -1102,6 +1113,11 @@ class EagleHPCEnvCoalloc(gym.Env):
         buf[off2+1] = used_cores / self._total_cores
         buf[off2+2] = min(len(self.pending_jobs) / 200.0, 1.0)
         buf[off2+3] = min(self.current_time / (86400.0 * 30), 1.0)
+        buf[off2 + 4] = min(len(self.pending_jobs) / 200.0, 1.0)  
+        buf[off2 + 5] = (                                            
+            sum(1 for j in self.pending_jobs if j["nodes_req"] >= 4)
+            / max(len(self.pending_jobs), 1)
+        )
 
         # 9. Action mask for RLlib
         if self._job_to_schedule is not None:
