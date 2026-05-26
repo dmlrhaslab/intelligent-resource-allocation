@@ -36,7 +36,7 @@ class SetTransformerScheduler(TorchModelV2, nn.Module):
         #self.total_obs_dim = 383
 
         # Eagle - co-alocation - 10 actions
-        self.total_obs_dim = 390
+        self.total_obs_dim = 392
 
         embed_dim = 64
         n_heads   = 4

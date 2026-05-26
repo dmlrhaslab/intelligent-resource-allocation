@@ -115,15 +115,15 @@ def main():
     parser.add_argument("--ray-address",     type=str,   default=None)
     # Standard reward weights
     parser.add_argument("--alpha",    type=float, default=0.40)
-    parser.add_argument("--beta",     type=float, default=0.10)
-    parser.add_argument("--gamma",    type=float, default=0.25)
+    parser.add_argument("--beta",     type=float, default=0.15)
+    parser.add_argument("--gamma",    type=float, default=0.40)
     parser.add_argument("--delta",    type=float, default=0.25)
     parser.add_argument("--eps",      type=float, default=0.40)
     parser.add_argument("--eps-look", type=float, default=0.10)
     # Co-allocation reward shaping
-    parser.add_argument("--r-opportunity", type=float, default=0.45,
+    parser.add_argument("--r-opportunity", type=float, default=0.20,
                         help="Opportunity cost penalty for half-slot in scarce pool")
-    parser.add_argument("--r-colocation",  type=float, default=0.45,
+    parser.add_argument("--r-colocation",  type=float, default=0.25,
                         help="Co-location bonus for filling a mixed node")
     args = parser.parse_args()
 
@@ -160,10 +160,9 @@ def main():
     print("=" * 70 + "\n")
 
     # ── Ray init ──────────────────────────────────────────────────────────────
-    if args.ray_address:
-        ray.init(address=args.ray_address, ignore_reinit_error=True)
-    else:
-        ray.init(ignore_reinit_error=True)
+   
+    ray.init(address=None, ignore_reinit_error=True)
+   
 
     print(f"Ray cluster resources: {ray.cluster_resources()}\n")
 

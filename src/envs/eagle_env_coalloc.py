@@ -230,7 +230,7 @@ class EagleHPCEnvCoalloc(gym.Env):
                          + IS_BACKFILL_FEATS # 1
                          + ELIGIBLE_MASK_FEATS # 9
                          + MEM_FIT_FEATS # 9
-                         + CLUSTER_FEATS # 20
+                         + CLUSTER_FEATS # 22
                          + DEFER_FEATS # 3
                          )
         print(f"[EagleCoallocV2] obs_dim = {self._obs_dim}")
@@ -905,14 +905,8 @@ class EagleHPCEnvCoalloc(gym.Env):
         """
         if self.pool_nodes_mixed[pool] <= 0:
             return 0.0
-        
-        # Queue pressure: fraction of pending jobs waiting (0=idle, 1=saturated)
         q_pressure = min(len(self.pending_jobs) / 200.0, 1.0)
-        
-        # Bonus disappears under high queue pressure
-        pressure_discount = max(0.0, 1.0 - q_pressure)
-        
-        return self.r_colocation_bonus * pressure_discount
+        return self.r_colocation_bonus * max(0.0, 1.0 - q_pressure)
     
     def _best_eligible_action(self, job: Dict) -> Tuple[Optional[int], float]:
         """
@@ -1113,11 +1107,11 @@ class EagleHPCEnvCoalloc(gym.Env):
         buf[off2+1] = used_cores / self._total_cores
         buf[off2+2] = min(len(self.pending_jobs) / 200.0, 1.0)
         buf[off2+3] = min(self.current_time / (86400.0 * 30), 1.0)
-        buf[off2 + 4] = min(len(self.pending_jobs) / 200.0, 1.0)  
-        buf[off2 + 5] = (                                            
+        buf[off2 + 4] = buf[off2+2]  
+        buf[off2 + 5] = (
             sum(1 for j in self.pending_jobs if j["nodes_req"] >= 4)
             / max(len(self.pending_jobs), 1)
-        )
+        ) if self.pending_jobs else 0.0
 
         # 9. Action mask for RLlib
         if self._job_to_schedule is not None:
