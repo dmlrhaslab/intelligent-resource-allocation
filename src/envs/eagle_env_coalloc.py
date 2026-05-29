@@ -1307,7 +1307,8 @@ class EagleHPCEnvCoalloc(gym.Env):
         # ====================================================================
         reward += self._complete_jobs()
 
-        reward = float(np.clip(reward / 10.0, -8.0, 8.0))
+        episode_scale = max(self.max_jobs_episode / 2000.0, 1.0)
+        reward = float(np.clip(reward / (10.0 * episode_scale), -8.0, 8.0))
 
         has_next = self._determine_schedulable_job()
 

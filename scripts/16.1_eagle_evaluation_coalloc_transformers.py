@@ -154,12 +154,12 @@ def load_dataset(parquet_path: str):
 
 def find_best_checkpoint(checkpoint_dir: Path) -> Path:
     ppo_dirs = sorted(
-        [p for p in checkpoint_dir.glob("*PPO_eagle-coalloc_62ae7*") if p.is_dir()],
+        [p for p in checkpoint_dir.glob("*PPO_eagle-coalloc_de45e*") if p.is_dir()],
         key=lambda p: p.stat().st_mtime,
     )
     if not ppo_dirs:
         ppo_dirs = sorted(
-            [p for p in checkpoint_dir.glob("*/PPO_eagle-coalloc_62ae7*") if p.is_dir()],
+            [p for p in checkpoint_dir.glob("*/PPO_eagle-coalloc_de45e*") if p.is_dir()],
             key=lambda p: p.stat().st_mtime,
         )
     if not ppo_dirs:

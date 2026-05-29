@@ -114,11 +114,11 @@ def main():
     parser.add_argument("--sample-timeout",  type=float, default=600.0)
     parser.add_argument("--ray-address",     type=str,   default=None)
     # Standard reward weights
-    parser.add_argument("--alpha",    type=float, default=0.40)
+    parser.add_argument("--alpha",    type=float, default=0.25) #0.40
     parser.add_argument("--beta",     type=float, default=0.15)
     parser.add_argument("--gamma",    type=float, default=0.40)
     parser.add_argument("--delta",    type=float, default=0.25)
-    parser.add_argument("--eps",      type=float, default=0.40)
+    parser.add_argument("--eps",      type=float, default=0.60) #0.40
     parser.add_argument("--eps-look", type=float, default=0.10)
     # Co-allocation reward shaping
     parser.add_argument("--r-opportunity", type=float, default=0.20,
@@ -240,8 +240,8 @@ def main():
             num_epochs=10,
             entropy_coeff=0.03,
             clip_param=0.3,
-            vf_clip_param=6.0,
-            vf_loss_coeff=0.8,
+            vf_clip_param=10.0,
+            vf_loss_coeff=2.0,
             grad_clip=0.6,
             use_kl_loss=False,
             kl_coeff=0.0,
