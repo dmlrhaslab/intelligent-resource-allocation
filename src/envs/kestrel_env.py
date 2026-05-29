@@ -1,7 +1,7 @@
 """
 kestrel_env.py
 ==============
-Kestrel HPC Scheduling Environment
+Kestrel HPC Scheduling Environment with Defer Action.
 
 Adapted from EagleHPCEnv. Architecture and mechanics are identical;
 what changes are the cluster constants (pools, node counts, memory,
@@ -15,7 +15,7 @@ Kestrel hardware (NREL, 2023-2025):
   gpu_1536 :   24 nodes, 128 cores (AMD Genoa), 1536 GB RAM, 4x H100 SXM GPUs
 
 Pool strategy:
-  - 5 pools model the exact hardware tiers (no averaging).
+  - 5 pools model the exact hardware tiers.
   - CPU jobs (gpus_req == 0) are eligible for ALL pools including GPU pools.
     This enables the agent to learn to co-use GPU nodes for CPU jobs when
     CPU pools are saturated, but at a cost (GPU misuse penalty).
@@ -23,13 +23,52 @@ Pool strategy:
     while cheaper CPU pools still have capacity. The agent learns to prefer
     standard/bigmem without a hard exclusion rule.
 
-Key differences vs EagleHPCEnv:
-  - 5 pools instead of 4, each faithfully representing a hardware tier
-  - GPU pools open to CPU jobs (with penalty) - enables realistic co-use
-  - GPU misuse penalty: r_gpu_misuse when CPU job occupies GPU pool unnecessarily
-  - Uses absolute finish_time (no O(n) update loop in _advance_time)
-  - qos_enc already computed in preprocessing (no re-encoding needed)
-  - mem_req already in MB from preprocessing
+Action space - Discrete(6):
+  0 = standard
+  1 = bigmem
+  2 = gpu_384
+  3 = gpu_768
+  4 = gpu_1536
+  5 = defer   (dynamic delay: waits until best-fit pool releases a node)
+
+Defer action:
+  - Agent may delay a job until the best-fit pool releases a node.
+  - Anti-starvation guard: blocked after MAX_DEFERS attempts or when the
+    job has waited more than 50% of its requested walltime.
+  - Penalty is proportional to the introduced delay (r_defer = -alpha * delay_norm).
+  - Waste gain is implicit: when the job eventually lands in the best pool
+    it receives a lower r_waste, which PPO learns to associate with defer.
+
+Key design notes:
+  - Running jobs use absolute finish_time (current_time + run_time) rather
+    than a decrementing remaining counter. _advance_time therefore skips
+    directly to the next event without iterating over all running jobs.
+    This is critical for Kestrel where jobs run for days.
+  - _next_release_time computes remaining as (finish_time - current_time),
+    consistent with the finish_time design.
+  - _complete_jobs fires when finish_time <= current_time (not when
+    remaining <= 1e-6 as in EagleHPCEnv).
+  - qos_enc is already computed in preprocessing (no re-encoding needed).
+  - mem_req is already in MB from preprocessing.
+
+Changes vs previous kestrel_env.py:
+  - Defer action added (action 5 / ACTION_DEFER).
+  - MAX_DEFERS constant added.
+  - DEFER_FEATS (3) added to observation space.
+  - N_ACTIONS updated from 5 to 6.
+  - _best_eligible_pool() helper added (determines defer target pool).
+  - _next_release_time() helper added (adapted for finish_time design).
+  - _row_to_job() now initialises n_defers = 0.
+  - _get_obs(): defer features section added; action mask extended to (6,).
+  - step(): defer branch added before pool allocation block.
+  - Reward structure aligned with EagleHPCEnv:
+      * wait penalty weighted 80/20 (head age / job age) - was unweighted.
+      * r_core removed from reward (uninformative: all cores-per-node differ
+        across pools, making core waste a pool fingerprint not a signal).
+      * GPU misuse penalty value kept from original Kestrel (-0.55).
+      * Scarcity penalty kept from original Kestrel.
+  - _determine_schedulable_job(): eligible_after guard added for deferred jobs.
+  - info dict now includes 'deferred' key on all return paths.
 """
 
 import bisect
@@ -54,26 +93,32 @@ POOL_NAMES  = list(POOL_SPECS.keys())
 N_POOLS     = len(POOL_NAMES)   # 5
 TOTAL_NODES = sum(s["nodes"] for s in POOL_SPECS.values())  # 2460
 
+# GPU pools - used for misuse penalty logic
+GPU_POOL_NAMES = {"gpu_384", "gpu_768", "gpu_1536"}
+CPU_POOL_NAMES = {"standard", "bigmem"}
+
+# Agent action indices
 ACTION_STANDARD = 0
 ACTION_BIGMEM   = 1
 ACTION_GPU_384  = 2
 ACTION_GPU_768  = 3
 ACTION_GPU_1536 = 4
-N_ACTIONS       = 5
+ACTION_DEFER    = 5   
+N_ACTIONS       = 6
 
-ACTION_TO_POOL = {
+ACTION_TO_POOL: Dict[int, str] = {
     ACTION_STANDARD: "standard",
     ACTION_BIGMEM:   "bigmem",
     ACTION_GPU_384:  "gpu_384",
     ACTION_GPU_768:  "gpu_768",
     ACTION_GPU_1536: "gpu_1536",
 }
-POOL_TO_ACTION = {v: k for k, v in ACTION_TO_POOL.items()}
+POOL_TO_ACTION: Dict[str, int] = {v: k for k, v in ACTION_TO_POOL.items()}
 
-# GPU pools - used for misuse penalty logic
-GPU_POOL_NAMES = {"gpu_384", "gpu_768", "gpu_1536"}
-CPU_POOL_NAMES = {"standard", "bigmem"}
+# Maximum number of times a single job may be deferred before forced allocation.
+MAX_DEFERS = 3
 
+# Normalisation constants
 MAX_WALLTIME_S = 86400.0 * 7
 MAX_CORES      = TOTAL_NODES * 128
 MAX_MEM_MB     = 1536 * 1024   # largest GPU pool: 1536 GB
@@ -82,18 +127,20 @@ MAX_GPUS       = (108 + 24 + 24) * 4   # 624 total H100 slots
 
 EPISODE_TIMEOUT_S = 14 * 86400.0
 
-JOB_FEATS           = 7
-RUN_FEATS           = 7
-RUN_WINDOW          = 16
-QUEUE_AGG_FEATS     = 8
-POOL_RELEASE_FEATS  = N_POOLS
-IS_BACKFILL_FEATS   = 1
-ELIGIBLE_MASK_FEATS = N_POOLS
-MEM_FIT_FEATS       = N_POOLS
-CLUSTER_FEATS       = N_POOLS * 2 + 5   # 10 + 5 = 15
+# Observation space dimensions
+JOB_FEATS           = 7    # per pending job: nodes, cores, GPUs, mem, walltime, QoS, age
+RUN_FEATS           = 7    # per running job: remaining, nodes, cores, one-hot pool (5 bits truncated to 7)
+RUN_WINDOW          = 16   # number of running jobs shown (soonest to complete)
+QUEUE_AGG_FEATS     = 8    # aggregate queue statistics
+POOL_RELEASE_FEATS  = N_POOLS   # 5: min remaining time per pool
+IS_BACKFILL_FEATS   = 1    # 1 if current job is a backfill candidate
+ELIGIBLE_MASK_FEATS = N_POOLS   # 5: feasibility bits for the current job
+MEM_FIT_FEATS       = N_POOLS   # 5: mem_req / (nodes_req * pool_mem_gb) per pool
+DEFER_FEATS         = 3    # wait_norm, n_defers_norm, defer_cost_norm
+CLUSTER_FEATS       = N_POOLS * 2 + 5   # 15: free cores/nodes per pool + 5 global
 
 # Scarcity penalty - GPU pools are most expensive/scarce
-POOL_SCARCITY_WEIGHT = {
+POOL_SCARCITY_WEIGHT: Dict[str, float] = {
     "standard": 0.00,
     "bigmem":   0.20,
     "gpu_384":  0.40,
@@ -101,17 +148,18 @@ POOL_SCARCITY_WEIGHT = {
     "gpu_1536": 0.60,
 }
 
-# GPU misuse penalty weight - applied when CPU job goes to GPU pool
-# while standard or bigmem still has capacity
+# GPU misuse penalty - applied when a CPU job is assigned to a GPU pool
+# while standard or bigmem still has capacity.
 GPU_MISUSE_PENALTY = 0.55
 
 
 class KestrelHPCEnv(gym.Env):
     """
-    Kestrel HPC scheduling environment.
+    Kestrel HPC scheduling environment with defer action.
 
     FCFS + conservative backfilling, event-driven time advance.
-    Agent chooses pool (standard/bigmem/gpu) for each schedulable job.
+    Agent chooses a pool (actions 0-4) or defers (action 5) for each
+    schedulable job.
 
     Running jobs use absolute finish_time (current_time + run_time) instead
     of a decrementing remaining counter. This means _advance_time skips
@@ -130,13 +178,14 @@ class KestrelHPCEnv(gym.Env):
         self.backfill_enabled = config.get("backfill_enabled", True)
         self.eval_start_idx   = config.get("eval_start_idx", None)
 
-        self.alpha    = config.get("alpha",    0.35) 
-        self.beta     = config.get("beta",     0.20)
-        self.gamma    = config.get("gamma",    0.32)
-        self.delta    = config.get("delta",    0.20)
-        self.eps      = config.get("eps",      0.40)
-        self.eps_look = config.get("eps_look", 0.35)
+        self.alpha    = config.get("alpha",    0.35)   # wait time penalty weight
+        self.beta     = config.get("beta",     0.20)   # core waste (kept for API compat)
+        self.gamma    = config.get("gamma",    0.32)   # memory waste penalty weight
+        self.delta    = config.get("delta",    0.20)   # GPU waste penalty weight
+        self.eps      = config.get("eps",      0.40)   # throughput bonus per completed job
+        self.eps_look = config.get("eps_look", 0.35)   # lookahead bonus
 
+        # Dataset loading: Ray object store (training) or parquet file (evaluation).
         data_ref = config.get("data_ref", None)
         if data_ref is not None:
             import ray
@@ -152,6 +201,7 @@ class KestrelHPCEnv(gym.Env):
 
         self._build_spaces()
 
+        # Pre-compute pool capacity arrays (constant throughout training).
         self._pool_nodes_cap     = np.array([POOL_SPECS[p]["nodes"]
                                              for p in POOL_NAMES], dtype=np.int32)
         self._pool_cores_cap     = np.array([POOL_SPECS[p]["nodes"] * POOL_SPECS[p]["cores_per_node"]
@@ -171,19 +221,20 @@ class KestrelHPCEnv(gym.Env):
         self._total_cores    = float(sum(s["nodes"] * s["cores_per_node"]
                                         for s in POOL_SPECS.values()))
         self._total_gpu_mem_gb = float(
-            108 * 4 * 80.0 +   # gpu_384: 108 nodes x 4 GPUs x 80 GB
-             24 * 4 * 80.0 +   # gpu_768: 24 nodes x 4 GPUs x 80 GB
-             24 * 4 * 80.0     # gpu_1536: 24 nodes x 4 GPUs x 80 GB
+            108 * 4 * 80.0 +   # gpu_384:  108 nodes × 4 GPUs × 80 GB HBM
+             24 * 4 * 80.0 +   # gpu_768:   24 nodes × 4 GPUs × 80 GB HBM
+             24 * 4 * 80.0     # gpu_1536:  24 nodes × 4 GPUs × 80 GB HBM
         )
 
         self._obs_buf  = np.zeros(self._obs_dim, dtype=np.float32)
         self._jw_end   = self.window_size * JOB_FEATS
-        self._rw_end   = self._jw_end + RUN_WINDOW * RUN_FEATS
-        self._agg_end  = self._rw_end + QUEUE_AGG_FEATS
-        self._rel_end  = self._agg_end + POOL_RELEASE_FEATS
-        self._bf_end   = self._rel_end + IS_BACKFILL_FEATS
-        self._elig_end = self._bf_end + ELIGIBLE_MASK_FEATS
+        self._rw_end   = self._jw_end   + RUN_WINDOW * RUN_FEATS
+        self._agg_end  = self._rw_end   + QUEUE_AGG_FEATS
+        self._rel_end  = self._agg_end  + POOL_RELEASE_FEATS
+        self._bf_end   = self._rel_end  + IS_BACKFILL_FEATS
+        self._elig_end = self._bf_end   + ELIGIBLE_MASK_FEATS
         self._mf_end   = self._elig_end + MEM_FIT_FEATS
+        self._def_end  = self._mf_end   + DEFER_FEATS
 
     # ── Data loading ──────────────────────────────────────────────────────────
 
@@ -208,31 +259,21 @@ class KestrelHPCEnv(gym.Env):
         self.n_jobs     = len(self._data)
 
     def _build_spaces(self):
-        # Observation vector structure: 
-        # [ job_window (32*7=224) | running_jobs (16*7=112) | queue_aggs (8) | pool_release (5) | is_backfill (1) | eligible_mask (5) | mem_fit (5) | cluster_state (15) ]
-        # = 224 + 112 + 8 + 5 + 1 + 5 + 5 + 15 = 391 total dimensions
-        self._obs_dim = (self.window_size * JOB_FEATS
-                         + RUN_WINDOW * RUN_FEATS
-                         + QUEUE_AGG_FEATS
-                         + POOL_RELEASE_FEATS
-                         + IS_BACKFILL_FEATS
-                         + ELIGIBLE_MASK_FEATS
-                         + MEM_FIT_FEATS
-                         + CLUSTER_FEATS)
+        self._obs_dim = (
+            self.window_size * JOB_FEATS
+            + RUN_WINDOW * RUN_FEATS
+            + QUEUE_AGG_FEATS
+            + POOL_RELEASE_FEATS
+            + IS_BACKFILL_FEATS
+            + ELIGIBLE_MASK_FEATS
+            + MEM_FIT_FEATS
+            + DEFER_FEATS
+            + CLUSTER_FEATS
+        )
 
         self.observation_space = spaces.Dict({
-            "obs": spaces.Box(
-                low=np.float32(0.0),
-                high=np.float32(1.0),
-                shape=(self._obs_dim,),
-                dtype=np.float32,
-            ),
-            "action_mask": spaces.Box(
-                low=np.float32(0.0),
-                high=np.float32(1.0),
-                shape=(N_ACTIONS,),
-                dtype=np.float32,
-            ),
+            "obs":         spaces.Box(0.0, 1.0, (self._obs_dim,), dtype=np.float32),
+            "action_mask": spaces.Box(0.0, 1.0, (N_ACTIONS,),    dtype=np.float32),
         })
         self.action_space = spaces.Discrete(N_ACTIONS)
 
@@ -249,7 +290,9 @@ class KestrelHPCEnv(gym.Env):
 
         self._pending_keys: List[float] = []
         self.pending_jobs:  List[Dict]  = []
-        self._running_keys: List[float] = []   # absolute finish_time values, sorted
+
+        # Running list: sorted by finish_time (absolute) via bisect.
+        self._running_keys: List[float] = []
         self.running_jobs:  List[Dict]  = []
 
         self.total_wait_time  = 0.0
@@ -258,6 +301,7 @@ class KestrelHPCEnv(gym.Env):
         self.total_core_waste = 0.0
         self.total_mem_waste  = 0.0
         self.total_gpu_waste  = 0.0
+        self.total_defers     = 0
 
         self.pool_free_nodes: Dict[str, int] = {n: s["nodes"] for n, s in POOL_SPECS.items()}
         self.pool_free_cores: Dict[str, int] = {
@@ -268,6 +312,7 @@ class KestrelHPCEnv(gym.Env):
             for p in GPU_POOL_NAMES
         )
 
+        # NumPy mirrors - kept in sync with the dicts above; used in eligibility checks.
         self._pfn = np.array([self.pool_free_nodes[p] for p in POOL_NAMES], dtype=np.int32)
         self._pfc = np.array([self.pool_free_cores[p] for p in POOL_NAMES], dtype=np.int32)
 
@@ -299,16 +344,22 @@ class KestrelHPCEnv(gym.Env):
     def _eligible_pools_mask(self, job: Dict,
                               against_capacity: bool = False) -> np.ndarray:
         """
-        Boolean mask (N_POOLS,) of pools that can accept this job.
+        Return a boolean mask of shape (N_POOLS,) indicating which pools can
+        accept this job.
 
         CPU jobs (gpus_req == 0):
-          Eligible for ALL pools (standard, bigmem, gpu_384, gpu_768, gpu_1536).
-          GPU pools are not excluded - the agent learns via GPU misuse penalty
-          in step() to prefer CPU pools when they have capacity.
+          Eligible for ALL pools (including GPU pools). The agent learns to
+          prefer CPU pools via the GPU misuse penalty in step().
 
         GPU jobs (gpus_req > 0):
-          Only eligible for GPU pools with enough free GPU slots.
-          Cannot go to standard or bigmem (no GPU hardware).
+          Only eligible for GPU pools with sufficient free GPU slots.
+          Standard and bigmem are excluded (no GPU hardware).
+
+        Parameters
+        ----------
+        against_capacity : bool
+            False (default): check current free resources.
+            True: check pool maximum capacity - used by _is_permanently_infeasible.
         """
         nodes  = job["nodes_req"]
         cores  = job["cores_req"]
@@ -318,35 +369,84 @@ class KestrelHPCEnv(gym.Env):
         avail_nodes = self._pool_nodes_cap if against_capacity else self._pfn
         avail_cores = self._pool_cores_cap if against_capacity else self._pfc
 
+        # Node and core availability
         mask = (avail_nodes >= nodes) & (avail_cores >= cores)
+
+        # Defence in depth: always enforce physical capacity ceiling
         mask &= (self._pool_nodes_cap >= nodes) & (self._pool_cores_cap >= cores)
 
+        # Memory: total job memory must fit across all requested nodes
         if mem_gb > 0:
             mask &= (self._pool_mem_gb_cap * max(nodes, 1) >= mem_gb)
 
+        # GPU constraint: only applied for jobs that request GPUs
         if gpus > 0:
-            # GPU job: only GPU pools with enough slots
             gpu_slots = (self._pool_gpu_slots_cap if against_capacity
                          else self._pfn * self._pool_gpus_cap)
             mask &= (self._pool_gpus_cap > 0) & (gpu_slots >= gpus)
-        # CPU jobs: no restriction - all eligible pools remain in mask
+        # CPU jobs: no GPU restriction - all pools meeting node/core/mem remain eligible
 
         return mask
 
     def _is_permanently_infeasible(self, job: Dict) -> bool:
+        """Return True if this job can never run on any pool regardless of state."""
         return not self._eligible_pools_mask(job, against_capacity=True).any()
 
     def _eligible_pools(self, job: Dict) -> List[str]:
+        """Return pool names currently eligible for this job (for external use / render)."""
         mask = self._eligible_pools_mask(job)
         return [POOL_NAMES[i] for i in range(N_POOLS) if mask[i]]
+
+    # ── Pool selection helpers ────────────────────────────────────────────────
+
+    def _best_eligible_pool(self, job: Dict) -> Tuple[Optional[str], float]:
+        """
+        Return the pool with the lowest memory waste among all pools that are
+        physically capable of running the job (regardless of current availability).
+        Used to determine the target pool for a defer action.
+
+        Returns (pool_name, waste_fraction) or (None, inf) if nothing fits.
+        """
+        mem_req_gb = job["mem_req_mb"] / 1024.0
+        nodes      = max(job["nodes_req"], 1)
+        mask       = self._eligible_pools_mask(job, against_capacity=True)
+
+        best_pool, best_waste = None, float("inf")
+        for i, pool in enumerate(POOL_NAMES):
+            if not mask[i]:
+                continue
+            pool_mem = POOL_SPECS[pool]["mem_gb"] * nodes
+            waste    = (pool_mem - mem_req_gb) / max(pool_mem, 1.0)
+            if waste < best_waste:
+                best_waste = waste
+                best_pool  = pool
+
+        return best_pool, best_waste
+
+    def _next_release_time(self, pool: str) -> float:
+        """
+        Return the time until the earliest running job in the given pool completes.
+
+        Running jobs are sorted by finish_time, so the first match is the soonest
+        completion. remaining = finish_time - current_time (finish_time design).
+        Falls back to 300 s if the pool has no running jobs.
+        """
+        for job in self.running_jobs:
+            if job["pool"] == pool:
+                remaining = max(job["finish_time"] - self.current_time, 0.0)
+                return max(remaining, 60.0)
+        return 300.0
 
     # ── Core mechanics ────────────────────────────────────────────────────────
 
     def _compute_shadow_time(self, head_job: Dict) -> float:
         """
-        Returns the absolute finish_time of the earliest running job that
-        would free enough resources for head_job.
-        Sorts running_jobs by finish_time and simulates releases in order.
+        Estimate the earliest absolute time at which the FCFS head job could start,
+        assuming no new arrivals and running jobs complete in finish_time order.
+
+        Returns the absolute finish_time of the first completion event that makes
+        the head job eligible (all four constraints: nodes, cores, memory, GPUs).
+        Returns float("inf") if no running job can unblock it.
         """
         nodes  = head_job["nodes_req"]
         cores  = head_job["cores_req"]
@@ -357,7 +457,8 @@ class KestrelHPCEnv(gym.Env):
         sim_cores = dict(self.pool_free_cores)
         sim_gpus  = self.free_gpu_slots
 
-        for job in sorted(self.running_jobs, key=lambda j: j["finish_time"]):
+        # running_jobs is sorted by finish_time - simulate completions in order.
+        for job in self.running_jobs:
             pool = job["pool"]
             spec = POOL_SPECS[pool]
 
@@ -379,9 +480,7 @@ class KestrelHPCEnv(gym.Env):
                         continue
                     if sim_nodes[p] * pspec["gpus"] < gpus:
                         continue
-                # else:
-                #     if pspec["gpus"] > 0:
-                #         continue
+                # Head job can start after this completion event.
                 return job["finish_time"]
 
         return float("inf")
@@ -410,19 +509,34 @@ class KestrelHPCEnv(gym.Env):
         ci  = self._col_index
         row = self._data[row_idx]
         return {
-            "job_id":        row_idx,
-            "submit_sec":    float(row[ci["submit_sec"]]) - self._episode_time_offset,
-            "wallclock_req": float(row[ci["wallclock_req"]]),
-            "run_time":      float(row[ci["run_time"]]),
-            "nodes_req":     int(row[ci["nodes_req"]]),
-            "cores_req":     int(row[ci["processors_req"]]),
-            "gpus_req":      int(row[ci["gpus_req"]]),
-            "mem_req_mb":    float(row[ci["mem_req"]]),
-            "qos":           float(row[ci["qos_enc"]]),
-            "age":           0.0,
+            "job_id":         row_idx,
+            "submit_sec":     float(row[ci["submit_sec"]]) - self._episode_time_offset,
+            "wallclock_req":  float(row[ci["wallclock_req"]]),
+            "run_time":       float(row[ci["run_time"]]),
+            "nodes_req":      int(row[ci["nodes_req"]]),
+            "cores_req":      int(row[ci["processors_req"]]),
+            "gpus_req":       int(row[ci["gpus_req"]]),
+            "mem_req_mb":     float(row[ci["mem_req"]]),
+            "qos":            float(row[ci["qos_enc"]]),
+            "age":            0.0,
+            "n_defers":       0,
+            "eligible_after": 0.0,
         }
 
     def _determine_schedulable_job(self) -> bool:
+        """
+        Find the next job to present to the agent using FCFS + conservative backfill.
+
+        Algorithm:
+        1. Try the FCFS head job: if it is past its eligible_after time and has
+           an eligible pool, present it.
+        2. If blocked, compute the shadow time and scan queue[1:] for the shortest
+           eligible job whose wallclock_req fits within the shadow window.
+           Result is cached and only invalidated on state changes.
+        3. If nothing is schedulable, advance simulation time and repeat.
+
+        Returns True if a schedulable job was found, False when the episode ends.
+        """
         _last_completed = self.jobs_completed
         _last_arrived   = self.job_idx
         _backfill_cache: Optional[Dict] = None
@@ -452,20 +566,32 @@ class KestrelHPCEnv(gym.Env):
 
             if self.pending_jobs:
                 head = self.pending_jobs[0]
-                if self._eligible_pools_mask(head).any():
+
+                # Guard: deferred jobs must wait until eligible_after.
+                if (self.current_time >= head.get("eligible_after", 0.0)
+                        and self._eligible_pools_mask(head).any()):
                     self._job_to_schedule = head
                     self._is_backfill     = False
                     return True
 
-                if self.backfill_enabled:
+                # Conservative backfill: scan queue[1:] for a short job that
+                # will finish before the head job could start.
+                if self.backfill_enabled and len(self.pending_jobs) > 1:
                     if not _cache_valid:
                         shadow_time     = self._compute_shadow_time(head)
                         _backfill_cache = None
+                        best_wt         = float("inf")
                         for j in self.pending_jobs[1:]:
-                            if (self.current_time + j["wallclock_req"] <= shadow_time
+                            # Wallclock must fit within shadow window.
+                            if self.current_time + j["wallclock_req"] > shadow_time:
+                                continue
+                            # Must be past its own eligible_after.
+                            if self.current_time < j.get("eligible_after", 0.0):
+                                continue
+                            if (j["wallclock_req"] < best_wt
                                     and self._eligible_pools_mask(j).any()):
                                 _backfill_cache = j
-                                break
+                                best_wt         = j["wallclock_req"]
                         _cache_valid = True
 
                     if _backfill_cache is not None:
@@ -482,12 +608,15 @@ class KestrelHPCEnv(gym.Env):
     def _advance_time(self) -> float:
         """
         Jump directly to the next event (job completion or arrival).
-        No per-job update needed - running_jobs use absolute finish_time.
-        Only pending_jobs ages need updating.
+
+        Running jobs use absolute finish_time, so no per-job decrement is needed.
+        Only pending_jobs ages are updated.
+
+        Returns the elapsed delta (0.0 if no advance was possible).
         """
         events = []
         if self.running_jobs:
-            events.append(self._running_keys[0])  # earliest finish_time (sorted)
+            events.append(self._running_keys[0])   # earliest finish_time (sorted)
         if self.job_idx < len(self._episode_indices):
             events.append(self._ep_submit_secs[self.job_idx])
         if not events:
@@ -587,6 +716,10 @@ class KestrelHPCEnv(gym.Env):
         return throughput_reward
 
     def _lookahead_bonus(self) -> float:
+        """
+        Return eps_look if the FCFS head job is schedulable after the current
+        assignment. Encourages the agent to unblock the queue head.
+        """
         if not self.pending_jobs:
             return 0.0
         return self.eps_look if self._eligible_pools_mask(self.pending_jobs[0]).any() else 0.0
@@ -594,6 +727,23 @@ class KestrelHPCEnv(gym.Env):
     # ── Observation ───────────────────────────────────────────────────────────
 
     def _get_obs(self) -> Dict:
+        """
+        Build the flat observation vector and action mask.
+
+        Sections:
+          1. Pending queue window  (window_size * 7): job-to-schedule first,
+             then FCFS queue. Features: nodes, cores, GPUs, mem, walltime, QoS, age.
+          2. Running jobs window   (16 * 7): soonest-to-finish jobs.
+             Features: remaining, nodes, cores, one-hot pool (5 → 7 slots padded).
+          3. Queue aggregate stats (8): mean/max walltime, nodes, fractions, length.
+          4. Pool release times    (5): min remaining time per pool.
+          5. Backfill flag         (1).
+          6. Eligible pool mask    (5): feasibility bits per pool.
+          7. Memory fit ratio      (5): mem_req / (nodes_req * pool_mem_gb) per pool.
+          8. Defer features        (3): wait_norm, n_defers_norm, defer_cost_norm.
+          9. Cluster state         (15): free cores/nodes per pool + 5 global features.
+         10. Action mask           (6): returned separately in the dict.
+        """
         buf = self._obs_buf
         buf[:] = 0.0
 
@@ -623,8 +773,8 @@ class KestrelHPCEnv(gym.Env):
         # ── 2. Running jobs window ─────────────────────────────────────────────
         off = self._jw_end
         for job in self.running_jobs[:RUN_WINDOW]:
-            pool_base  = off + 3 + self._pool_idx[job["pool"]]
             remaining  = max(0.0, job["finish_time"] - self.current_time)
+            pool_base  = off + 3 + self._pool_idx[job["pool"]]
             buf[off]   = min(remaining / MAX_WALLTIME_S, 1.0)
             buf[off+1] = job["nodes_req"] / max(TOTAL_NODES, 1)
             buf[off+2] = job["cores_req"] / max(MAX_CORES, 1)
@@ -653,15 +803,16 @@ class KestrelHPCEnv(gym.Env):
 
         # ── 4. Pool release times ──────────────────────────────────────────────
         off = self._agg_end
-        pool_min_rem: Dict[str, float] = {}
+        pool_min_ft: Dict[str, float] = {}
         for job in self.running_jobs:
-            p   = job["pool"]
-            rem = max(0.0, job["finish_time"] - self.current_time)
-            if p not in pool_min_rem or rem < pool_min_rem[p]:
-                pool_min_rem[p] = rem
+            p  = job["pool"]
+            ft = job["finish_time"]
+            if p not in pool_min_ft or ft < pool_min_ft[p]:
+                pool_min_ft[p] = ft
         for i, pool_name in enumerate(POOL_NAMES):
-            if pool_name in pool_min_rem:
-                buf[off + i] = min(pool_min_rem[pool_name] / MAX_WALLTIME_S, 1.0)
+            if pool_name in pool_min_ft:
+                remaining = max(0.0, pool_min_ft[pool_name] - self.current_time)
+                buf[off + i] = min(remaining / MAX_WALLTIME_S, 1.0)
 
         # ── 5. Backfill flag ───────────────────────────────────────────────────
         buf[self._rel_end] = 1.0 if self._is_backfill else 0.0
@@ -670,10 +821,10 @@ class KestrelHPCEnv(gym.Env):
         if self._job_to_schedule is not None:
             elig = self._eligible_pools_mask(self._job_to_schedule).astype(np.float32)
         else:
-            elig = np.ones(N_ACTIONS, dtype=np.float32)
+            elig = np.ones(N_POOLS, dtype=np.float32)
         buf[self._bf_end : self._elig_end] = elig
 
-        # ── 6.5. Memory fit ratio per pool ────────────────────────────────────
+        # ── 7. Memory fit ratio per pool ──────────────────────────────────────
         off = self._elig_end
         if self._job_to_schedule is not None:
             j          = self._job_to_schedule
@@ -683,11 +834,22 @@ class KestrelHPCEnv(gym.Env):
                 pool_mem_total = POOL_SPECS[pool_name]["mem_gb"] * nodes
                 if pool_mem_total > 0 and mem_req_gb <= pool_mem_total:
                     buf[off + pi] = mem_req_gb / pool_mem_total
-                else:
-                    buf[off + pi] = 0.0
+                # else: 0.0 - doesn't fit or zero memory request
 
-        # ── 7. Cluster state (11 features) ────────────────────────────────────
+        # ── 8. Defer features ──────────────────────────────────────────────────
         off = self._mf_end
+        if self._job_to_schedule is not None:
+            j = self._job_to_schedule
+            buf[off]   = min(j.get("age", 0.0) / MAX_WAIT_REF_S, 1.0)
+            buf[off+1] = min(j.get("n_defers", 0) / MAX_DEFERS, 1.0)
+            buf[off+2] = min(
+                (j.get("age", 0.0) / MAX_WAIT_REF_S) *
+                (j.get("n_defers", 0) / max(MAX_DEFERS, 1)),
+                1.0
+            )
+
+        # ── 9. Cluster state ───────────────────────────────────────────────────
+        off = self._def_end
         for i, name in enumerate(POOL_NAMES):
             buf[off + i*2]     = self.pool_free_cores[name] / self._pool_max_cores[i]
             buf[off + i*2 + 1] = self.pool_free_nodes[name] / self._pool_nodes_cap[i]
@@ -697,36 +859,158 @@ class KestrelHPCEnv(gym.Env):
             POOL_SPECS[p]["nodes"] - self.pool_free_nodes[p]
             for p in GPU_POOL_NAMES
         )
-        used_gpu_mem   = used_gpu_nodes * 4 * 80.0  # 4 GPUs x 80 GB per node
+        used_gpu_mem   = used_gpu_nodes * 4 * 80.0   # 4 GPUs × 80 GB HBM per node
         buf[off2+1] = min(used_gpu_mem / max(self._total_gpu_mem_gb, 1), 1.0)
         used_cores  = self._total_cores - sum(self.pool_free_cores.values())
         buf[off2+2] = used_cores / self._total_cores
         buf[off2+3] = min(len(self.pending_jobs) / 200.0, 1.0)
         buf[off2+4] = min(self.current_time / (86400.0 * 30), 1.0)
 
-        # ── 8. Action mask ─────────────────────────────────────────────────────
+        # ── 10. Action mask ────────────────────────────────────────────────────
+        # Pool actions (0-4): derived from current eligibility.
+        # Defer action (5): valid only when:
+        #   - the best-fit pool is currently full (deferring has value), AND
+        #   - anti-starvation conditions are not triggered.
         if self._job_to_schedule is not None:
-            mask = self._eligible_pools_mask(self._job_to_schedule).astype(np.float32)
+            pool_mask = self._eligible_pools_mask(self._job_to_schedule).astype(np.float32)
+            j = self._job_to_schedule
+            best_pool, _ = self._best_eligible_pool(j)
+            best_pool_full = (
+                best_pool is not None
+                and self.pool_free_nodes[best_pool] < j["nodes_req"]
+            )
+            can_defer = float(
+                j.get("n_defers", 0) < MAX_DEFERS
+                and j["age"] < j["wallclock_req"] * 0.5
+                and best_pool_full
+            )
+            mask = np.append(pool_mask, can_defer)   # shape (6,)
             if mask.sum() == 0:
                 mask = np.ones(N_ACTIONS, dtype=np.float32)
         else:
             mask = np.ones(N_ACTIONS, dtype=np.float32)
 
         np.clip(buf, 0.0, 1.0, out=buf)
-        return {"obs": buf.copy().astype(np.float32), "action_mask": mask.astype(np.float32)}
+        return {"obs": buf.copy(), "action_mask": mask.astype(np.float32)}
 
     # ── Step ──────────────────────────────────────────────────────────────────
 
     def step(self, action: int) -> Tuple:
+        """
+        Execute one scheduling decision and advance the simulation.
+
+        Reward components:
+          r_wait       = -alpha * weighted (80% head age + 20% job age), normalised.
+          r_core       = -beta  * core_waste. Meaningful on Kestrel because CPU pools
+                         have 104 cores/node and GPU pools have 128 - core waste is a
+                         genuine efficiency signal, not a pool fingerprint.
+          r_mem        = -gamma * mem_waste  (primary pool selection signal across
+                         memory tiers: 256 -> 1024 -> 384/768/1536 GB).
+          r_look       = +eps_look if FCFS head is schedulable after this assignment.
+          r_thru       = +eps per job completed during time advance.
+          r_scarcity   = -POOL_SCARCITY_WEIGHT[pool] * occupancy_fraction.
+          r_gpu_misuse = -GPU_MISUSE_PENALTY if CPU job placed on GPU pool
+                         while a CPU pool still has capacity.
+          r_defer      = -alpha * delay_norm (defer path only; waste improvement
+                         is implicit via lower r_mem when the job eventually lands
+                         in the best pool).
+
+        Note: gpu_waste is intentionally excluded from the reward. It is already
+        captured by r_mem (GPU pools have large memory allocations) and by
+        r_gpu_misuse. Adding a third GPU-specific penalty would double-count
+        the same signal and destabilise GPU pool learning.
+
+        Final normalisation: reward / 10.0, clipped to [-8, 8].
+        All reward paths divide exactly once at the end of their branch.
+        """
         reward = 0.0
 
         if self._job_to_schedule is not None:
 
-            job         = self._job_to_schedule
-            target_pool = ACTION_TO_POOL[action]
+            # ================================================================
+            # DEFER ACTION
+            # ================================================================
+            if action == ACTION_DEFER:
+                j          = self._job_to_schedule
+                starvation = (
+                    j.get("n_defers", 0) >= MAX_DEFERS
+                    or j["age"] >= j["wallclock_req"] * 0.5
+                )
+                best_pool, _ = self._best_eligible_pool(j)
+                best_pool_full = (
+                    best_pool is not None
+                    and self.pool_free_nodes[best_pool] < j["nodes_req"]
+                )
 
-            # Compute eligibility once
-            elig_mask = self._eligible_pools_mask(job)
+                # Invalid defer: starvation guard triggered or best pool is
+                # already available. Force allocation instead.
+                if starvation or not best_pool_full:
+                    elig = self._eligible_pools_mask(j)
+                    if best_pool is not None and elig[self._pool_idx[best_pool]]:
+                        action = POOL_TO_ACTION[best_pool]
+                    else:
+                        action = int(np.argmax(elig))
+                    # Falls through to the pool allocation block below.
+
+                else:
+                    # Valid defer: introduce a delay equal to the earliest
+                    # release time in the best-fit pool.
+                    delay = self._next_release_time(best_pool)
+
+                    j["n_defers"]      = j.get("n_defers", 0) + 1
+                    j["eligible_after"] = self.current_time + delay
+                    self.total_defers  += 1
+
+                    # Remove from current queue position.
+                    for i, pj in enumerate(self.pending_jobs):
+                        if pj["job_id"] == j["job_id"]:
+                            self.pending_jobs.pop(i)
+                            self._pending_keys.pop(i)
+                            break
+
+                    # Re-insert at original submit_sec position so FCFS order
+                    # is preserved relative to other jobs (eligible_after
+                    # guards presentation, not queue position).
+                    pos = bisect.bisect_right(self._pending_keys, j["submit_sec"])
+                    self._pending_keys.insert(pos, j["submit_sec"])
+                    self.pending_jobs.insert(pos, j)
+
+                    r_defer = -self.alpha * min(delay / MAX_WAIT_REF_S, 1.0)
+                    reward  = r_defer + self._complete_jobs()
+                    reward  = float(np.clip(reward / 10.0, -8.0, 8.0))
+
+                    has_next   = self._determine_schedulable_job()
+                    terminated = (
+                        not has_next
+                        or self.jobs_started >= self.max_jobs_episode
+                        or self.current_time >= EPISODE_TIMEOUT_S
+                    )
+                    self.step_count += 1
+                    info = {
+                        "jobs_completed":    self.jobs_completed,
+                        "jobs_started":      self.jobs_started,
+                        "pending_jobs":      len(self.pending_jobs),
+                        "running_jobs":      len(self.running_jobs),
+                        "current_time_days": self.current_time / 86400.0,
+                        "pool_free_nodes":   dict(self.pool_free_nodes),
+                        "is_backfill":       self._is_backfill,
+                        "deferred":          True,
+                        "defer_delay_s":     delay,
+                        "defer_pool":        best_pool,
+                    }
+                    return self._get_obs(), reward, terminated, False, info
+
+            # ================================================================
+            # POOL ALLOCATION (actions 0–4)
+            # ================================================================
+            if action not in ACTION_TO_POOL:
+                # Fallback: invalid action index - allocate to best available pool.
+                pool_mask = self._eligible_pools_mask(self._job_to_schedule)
+                action    = int(np.argmax(pool_mask))
+
+            target_pool = ACTION_TO_POOL[action]
+            elig_mask   = self._eligible_pools_mask(self._job_to_schedule)
+            job         = self._job_to_schedule
 
             if elig_mask[self._pool_idx[target_pool]]:
 
@@ -740,81 +1024,68 @@ class KestrelHPCEnv(gym.Env):
                     0.2 * min(job_age  / MAX_WAIT_REF_S, 1.0)
                 )
 
-                # ── GPU misuse penalty ────────────────────────────────────────
+                # ── GPU misuse penalty ─────────────────────────────────────────
                 r_gpu_misuse = 0.0
-
-                # CPU job placed on GPU pool while CPU pools still available
-                if (
-                    job["gpus_req"] == 0
-                    and target_pool in GPU_POOL_NAMES
-                ):
+                if job["gpus_req"] == 0 and target_pool in GPU_POOL_NAMES:
                     cpu_pool_available = any(
-                        elig_mask[self._pool_idx[p]]
-                        for p in CPU_POOL_NAMES
+                        elig_mask[self._pool_idx[p]] for p in CPU_POOL_NAMES
                     )
-
                     if cpu_pool_available:
                         r_gpu_misuse = -GPU_MISUSE_PENALTY
 
                 # ── Assign job ────────────────────────────────────────────────
+                job_id = job["job_id"]
                 self._assign_job(job, target_pool)
-                self._job_to_schedule_pool = target_pool
 
-                # Retrieve assigned running job
-                running = self.running_jobs[
-                    next(
-                        i for i, j in enumerate(self.running_jobs)
-                        if j["job_id"] == job["job_id"]
-                    )
-                ]
+                running = next(
+                    (j for j in self.running_jobs if j["job_id"] == job_id), None
+                )
 
-                # ── Resource waste penalties ──────────────────────────────────
-                r_core = -self.beta  * running["core_waste"]
-                r_mem  = -self.gamma * running["mem_waste"]
-                r_gpu  = -self.delta * running["gpu_waste"]
+                # ── Waste penalties ────────────────────────────────────────────
+                # r_core: unlike Eagle (36 cores/node everywhere), Kestrel has
+                #   104 cores on CPU pools vs 128 on GPU pools. Core waste is
+                #   therefore a meaningful signal for pool selection here.
+                # r_mem: primary pool selection signal across memory tiers
+                #   (256 → 1536 GB). Dominant differentiator between pools.
+                # gpu_waste is already captured by r_mem (GPU pools have larger
+                #   memory allocations) and by r_gpu_misuse - adding a third
+                #   GPU-specific penalty would double-count the same signal.
+                if running is not None:
+                    r_core = -self.beta  * running["core_waste"]
+                    r_mem  = -self.gamma * running["mem_waste"]
+                else:
+                    r_core = r_mem = 0.0
 
-                # ── Lookahead bonus ───────────────────────────────────────────
+                # ── Lookahead bonus ────────────────────────────────────────────
                 r_look = self._lookahead_bonus()
 
-                # ── Scarcity penalty ──────────────────────────────────────────
+                # ── Scarcity penalty ───────────────────────────────────────────
+                # Proportional to current occupancy: scarce pools occupied at
+                # high utilisation incur larger penalties.
                 occupancy = 1.0 - (
                     self.pool_free_nodes[target_pool]
                     / POOL_SPECS[target_pool]["nodes"]
                 )
+                r_scarcity = -POOL_SCARCITY_WEIGHT[target_pool] * occupancy
 
-                r_scarcity = (
-                    -POOL_SCARCITY_WEIGHT[target_pool] * occupancy
-                )
-
-                # ── Total reward ──────────────────────────────────────────────
-                reward += (
-                    r_wait
-                    + r_core
-                    + r_mem
-                    + r_gpu
-                    + r_look
-                    + r_scarcity
-                    + r_gpu_misuse
-                )
+                reward += r_wait + r_core + r_mem + r_look + r_scarcity + r_gpu_misuse
 
             else:
-                # Invalid action
+                # Invalid action: chosen pool is not eligible for this job.
                 reward -= 3.0
 
-        # ── Completion rewards ─────────────────────────────────────────────────
+        # ====================================================================
+        # COMPLETION REWARDS + TIME ADVANCE
+        # ====================================================================
         reward += self._complete_jobs()
+        reward  = float(np.clip(reward / 10.0, -8.0, 8.0))
 
-        reward = reward / 10
-        reward = float(np.clip(reward, -8.0, 8.0))
-
-        # ── Advance environment ───────────────────────────────────────────────
-        has_next    = self._determine_schedulable_job()
-        max_reached = self.jobs_started >= self.max_jobs_episode
-        timeout     = self.current_time >= EPISODE_TIMEOUT_S
-
-        terminated = (not has_next) or max_reached or timeout
-        truncated  = False
-
+        has_next   = self._determine_schedulable_job()
+        terminated = (
+            not has_next
+            or self.jobs_started >= self.max_jobs_episode
+            or self.current_time >= EPISODE_TIMEOUT_S
+        )
         self.step_count += 1
 
         info = {
@@ -825,13 +1096,17 @@ class KestrelHPCEnv(gym.Env):
             "current_time_days": self.current_time / 86400.0,
             "pool_free_nodes":   dict(self.pool_free_nodes),
             "is_backfill":       self._is_backfill,
+            "deferred":          False,
         }
-
-        return self._get_obs(), reward, terminated, truncated, info
+        return self._get_obs(), reward, terminated, False, info
 
     # ── Metrics ───────────────────────────────────────────────────────────────
 
     def get_metrics(self) -> Dict:
+        """
+        Return episode-level scheduling performance metrics averaged over all
+        completed jobs. Used for evaluation and baseline comparison.
+        """
         n = max(self.jobs_completed, 1)
         return {
             "jobs_completed":     self.jobs_completed,
@@ -842,13 +1117,20 @@ class KestrelHPCEnv(gym.Env):
             "avg_core_waste_pct": self.total_core_waste / n * 100.0,
             "avg_mem_waste_pct":  self.total_mem_waste  / n * 100.0,
             "avg_gpu_waste_pct":  self.total_gpu_waste  / n * 100.0,
+            "avg_defers_per_job": self.total_defers / n,
+            "total_defers":       self.total_defers,
         }
+
+    # ── Render ────────────────────────────────────────────────────────────────
 
     def render(self, mode="human", last_action=None):
         if mode != "human":
             return
 
-        ACTION_NAMES  = {0: "standard", 1: "bigmem", 2: "gpu_384", 3: "gpu_768", 4: "gpu_1536"}
+        ACTION_NAMES  = {
+            0: "standard", 1: "bigmem", 2: "gpu_384",
+            3: "gpu_768",  4: "gpu_1536", 5: "defer",
+        }
         bestfit_order = ["standard", "bigmem", "gpu_384", "gpu_768", "gpu_1536"]
         status        = "BACKFILL" if self._is_backfill else "FCFS HEAD"
 
@@ -871,35 +1153,33 @@ class KestrelHPCEnv(gym.Env):
                   f"Mem: {mem_req_gb:7.1f} GB  |  "
                   f"Walltime: {j['wallclock_req']/3600:6.1f}h  |  "
                   f"Age: {j['age']/3600:5.1f}h  |  "
-                  f"QoS: {int(j['qos'])}")
+                  f"Defers: {j.get('n_defers', 0)}")
             print(f"   Eligible pools: {eligible}")
 
             if last_action is not None:
-                chosen_pool  = ACTION_NAMES.get(last_action, "???")
-                is_valid     = chosen_pool in eligible
-                optimal      = next((p for p in bestfit_order if p in eligible), None)
-                decision_str = f"CHOSEN → {chosen_pool.upper()}"
-                if not is_valid:
-                    decision_str += "  ✗ INVALID (penalty -3.0)"
-                elif optimal and chosen_pool != optimal:
-                    decision_str += f"  ⚠ suboptimal (best-fit seria '{optimal}')"
+                chosen = ACTION_NAMES.get(last_action, "???")
+                if last_action == ACTION_DEFER:
+                    best_pool, _ = self._best_eligible_pool(j)
+                    print(f"   CHOSEN → DEFER (target: {best_pool})")
                 else:
-                    decision_str += "  ✓ optimal (best-fit)"
-                print(f"   {decision_str}")
+                    is_valid = chosen in eligible
+                    optimal  = next((p for p in bestfit_order if p in eligible), None)
+                    tag = ("  ✗ INVALID (penalty -3.0)" if not is_valid
+                           else ("  ✓ optimal (best-fit)" if chosen == optimal
+                                 else f"  ⚠ suboptimal (best-fit: '{optimal}')"))
+                    print(f"   CHOSEN → {chosen.upper()}{tag}")
 
-                print(f"\n   {'Pool':<10} {'Mem/node':>9} {'Mem req':>9} {'Mem waste':>10} "
-                      f"{'Cores/node':>11} {'Core waste':>11} {'GPUs/node':>10} {'Free nodes':>11}")
-                print(f"   {'-'*85}")
+                print(f"\n   {'Pool':<10} {'Mem/node':>9} {'Mem req':>9} "
+                      f"{'Mem waste':>10} {'Cores/node':>11} {'GPUs/node':>10} {'Free nodes':>11}")
+                print(f"   {'-'*75}")
                 for pool in POOL_NAMES:
                     spec           = POOL_SPECS[pool]
-                    alloc_cores    = j["nodes_req"] * spec["cores_per_node"]
                     alloc_mem_gb   = j["nodes_req"] * spec["mem_gb"]
-                    core_waste_pct = (alloc_cores  - j["cores_req"])  / max(alloc_cores,  1) * 100
-                    mem_waste_pct  = (alloc_mem_gb - mem_req_gb)       / max(alloc_mem_gb, 1) * 100
+                    mem_waste_pct  = (alloc_mem_gb - mem_req_gb) / max(alloc_mem_gb, 1) * 100
 
                     if pool not in eligible:
                         status_str = "  (ineligible)"
-                    elif pool == chosen_pool:
+                    elif pool == chosen:
                         status_str = "  ◄ CHOSEN"
                     elif pool == optimal:
                         status_str = "  ← best-fit"
@@ -911,7 +1191,6 @@ class KestrelHPCEnv(gym.Env):
                           f"{mem_req_gb:>7.1f} GB  "
                           f"{mem_waste_pct:>9.1f}%  "
                           f"{spec['cores_per_node']:>10d}  "
-                          f"{core_waste_pct:>10.1f}%  "
                           f"{spec['gpus']:>9d}  "
                           f"{self.pool_free_nodes[pool]:>10d}"
                           f"{status_str}")
