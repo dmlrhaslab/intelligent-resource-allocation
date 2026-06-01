@@ -21,7 +21,7 @@ from pathlib import Path
 import pandas as pd
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).parent.parent))
+sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
 
 # ── Config ────────────────────────────────────────────────────────────────────
@@ -60,7 +60,7 @@ def create_temporal_split(
     df = pd.read_parquet(RAW_PARQUET)
     print(f"  Total jobs: {len(df):,}")
 
-    # Sort by submit_time — critical for temporal split integrity
+    # Sort by submit_time - critical for temporal split integrity
     df = df.sort_values("submit_time").reset_index(drop=True)
 
     # Temporal cutoff: last test_ratio of the timeline
@@ -81,7 +81,7 @@ def create_temporal_split(
 
     # Sanity: check no data leakage
     assert train_df["submit_time"].max() < test_df["submit_time"].min(), \
-        "ERROR: temporal leakage detected — train/test overlap"
+        "ERROR: temporal leakage detected - train/test overlap"
 
     # Episode count estimates
     n_train_episodes = len(train_df) // episode_jobs

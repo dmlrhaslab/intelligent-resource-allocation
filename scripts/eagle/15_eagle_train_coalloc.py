@@ -26,7 +26,7 @@ from ray.rllib.models.torch.torch_modelv2 import TorchModelV2
 from ray.rllib.models.torch.fcnet import FullyConnectedNetwork
 from ray.rllib.utils.annotations import override
 
-sys.path.insert(0, str(Path(__file__).parent.parent))
+sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
 from src.envs.eagle_env_coalloc import EagleHPCEnvCoalloc
 from src.models.set_transformer_eagle import SetTransformerScheduler as EagleScheduler

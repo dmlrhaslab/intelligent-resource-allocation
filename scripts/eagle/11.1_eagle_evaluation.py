@@ -9,21 +9,6 @@ generation instead of manual selection, plus distribution reporting
 
 No render output - optimised for speed in large-scale evaluation.
 
-Key differences vs 11_eagle_evaluation.py:
-  - Stratified windows by temporal period (no manual selection bias)
-  - No render files (saves ~30% time per window)
-  - Distribution reporting: mean ± std | min → max per method
-  - Per-period breakdown for temporal analysis
-  - ETA tracking per window
-  - Three JSON outputs: per-window, averaged, by-period
-
-Key differences vs 22_kestrel_evaluation_stratified.py:
-  - Uses EagleHPCEnvWithMetrics (adds p95_wait_time_h, jain_fairness_index, etc.)
-  - Uses Eagle baselines from eagle_baselines.py
-  - Supports --warmup for pre-filling the cluster
-  - Pool utilization keys: util_standard, util_large, util_huge, util_gpu
-  - find_best_checkpoint uses Eagle experiment naming pattern
-
 Usage:
     python scripts/11.1_eagle_evaluation_stratified.py
     python scripts/11.1_eagle_evaluation_stratified.py --n-periods 3 --windows-per-period 3
@@ -43,7 +28,7 @@ import ray
 import numpy as np
 import pandas as pd
 
-sys.path.insert(0, str(Path(__file__).parent.parent))
+sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
 from src.envs.eagle_env import EagleHPCEnv
 from src.envs.eagle_metrics import EagleHPCEnvWithMetrics
@@ -54,7 +39,7 @@ from src.evaluation.eagle_baselines import (
     evaluate_random,
 )
 
-PROJECT_ROOT   = Path(__file__).parent.parent
+PROJECT_ROOT   = Path(__file__).parent.parent.parent
 SPLIT_INFO     = PROJECT_ROOT / "data" / "Eagle" / "processed" / "split_infoEagle.json"
 CHECKPOINT_DIR = PROJECT_ROOT / "checkpoints"
 RESULTS_DIR    = PROJECT_ROOT / "results" / "eagle" / "evaluation"
@@ -154,7 +139,7 @@ def load_policy_once(checkpoint_path: Path):
     import torch.nn as nn
 
     policy_pkl = checkpoint_path / "policies" / "default_policy" / "policy_state.pkl"
-    print(f"  Loading: {policy_pkl.relative_to(checkpoint_path.parent.parent.parent)}")
+    print(f"  Loading: {policy_pkl.relative_to(checkpoint_path.parent.parent.parent.parent)}")
     with open(policy_pkl, "rb") as f:
         state = pickle.load(f)
     weights = state["weights"]

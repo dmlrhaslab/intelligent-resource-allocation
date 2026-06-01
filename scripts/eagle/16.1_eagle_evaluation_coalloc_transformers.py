@@ -99,11 +99,11 @@ def load_dataset(parquet_path: str):
 
 def find_best_checkpoint(checkpoint_dir: Path) -> Path:
     ppo_dirs = sorted(
-        [p for p in checkpoint_dir.glob("*/PPO_*") if p.is_dir()],
+        [p for p in checkpoint_dir.glob("*/PPO_eagle*") if p.is_dir()],
         key=lambda p: p.stat().st_mtime,
     )
     ppo_dirs += sorted(
-        [p for p in checkpoint_dir.glob("PPO_*") if p.is_dir()],
+        [p for p in checkpoint_dir.glob("PPO_eagle*") if p.is_dir()],
         key=lambda p: p.stat().st_mtime,
     )
     if not ppo_dirs:
@@ -121,13 +121,13 @@ def find_best_checkpoint(checkpoint_dir: Path) -> Path:
 def load_policy_once(checkpoint_path: Path):
     """
     Load SetTransformerScheduler weights from a checkpoint pickle.
-    Infers mlp_input_dim from checkpoint weights — no hardcoding needed.
+    Infers mlp_input_dim from checkpoint weights - no hardcoding needed.
     """
     import pickle
     from gymnasium import spaces
 
     policy_pkl = checkpoint_path / "policies" / "default_policy" / "policy_state.pkl"
-    print(f"  Loading: {policy_pkl.relative_to(checkpoint_path.parent.parent.parent)}")
+    print(f"  Loading: {policy_pkl.relative_to(checkpoint_path.parent.parent.parent.parent)}")
     with open(policy_pkl, "rb") as f:
         state = pickle.load(f)
 
@@ -536,7 +536,7 @@ def _plot_comparison(averaged: dict, output_dir: Path):
     ]
 
     fig, axes = plt.subplots(1, len(metrics), figsize=(16, 5))
-    fig.suptitle("Method Comparison — Kestrel HPC Scheduler", fontsize=13, fontweight="bold")
+    fig.suptitle("Method Comparison - Kestrel HPC Scheduler", fontsize=13, fontweight="bold")
 
     for ax, (key, label) in zip(axes, metrics):
         vals  = [averaged[m].get(key, 0) for m in methods]
@@ -577,7 +577,7 @@ def main():
         starts = [min(s, n_test - args.episode_jobs) for s in starts]
 
     print("\n" + "=" * 76)
-    print("KESTREL EVALUATION — SetTransformer PPO")
+    print("KESTREL EVALUATION - SetTransformer PPO")
     print("=" * 76)
     print(f"\nTest set   : {test_path}")
     print(f"Test jobs  : {n_test:,}")
@@ -609,7 +609,7 @@ def main():
             action_fn, ckpt_obs_dim = load_policy_once(checkpoint)
             probe_obs_dim(ckpt_obs_dim, data_ref)
         except Exception as e:
-            print(f"WARNING: Could not load PPO — {e}\nRunning baselines only.\n")
+            print(f"WARNING: Could not load PPO - {e}\nRunning baselines only.\n")
 
     baselines = {
         "FCFS+FirstFit": evaluate_fcfs_firstfit,

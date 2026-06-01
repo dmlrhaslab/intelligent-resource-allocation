@@ -1,22 +1,16 @@
 """
-11_eagle_evaluation.py
+14_eagle_evaluation_transformer.py
 ======================
-Evaluate trained PPO agent vs baselines on the Eagle test set.
+Evaluate trained PPO agent (SetTransformerScheduler) vs baselines.
 
 Runs all methods on N fixed windows of the test set.
 Ray and the policy are loaded ONCE and reused across all windows.
 
 Usage:
-    python scripts/11_eagle_evaluation.py
-    python scripts/11_eagle_evaluation.py --episode-jobs 5000 --n-windows 3
-    python scripts/11_eagle_evaluation.py --eval-starts "0,100000,500000"
-    python scripts/11_eagle_evaluation.py --baselines-only
-
-Baselines:
-    FCFS+FirstFit  - SLURM default (primary baseline)
-    MemoryFitBest  - memory-aware heuristic (informed upper bound)
-    WorstFit       - worst-fit (lower bound)
-    Random         - random valid action (absolute lower bound)
+    python scripts/14_eagle_evaluation_transformer.py
+    python scripts/14_eagle_evaluation_transformer.py --episode-jobs 5000 --n-windows 3
+    python scripts/14_eagle_evaluation_transformer.py --eval-starts "0,100000,500000"
+    python scripts/14_eagle_evaluation_transformer.py --baselines-only
 """
 
 import sys
@@ -25,25 +19,28 @@ import argparse
 import contextlib
 from pathlib import Path
 from datetime import datetime
+from xml.parsers.expat import model
+import pickle
+from gymnasium import spaces
 
 import ray
 import numpy as np
 import pandas as pd
+import torch
 
-sys.path.insert(0, str(Path(__file__).parent.parent))
+sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
 from src.envs.eagle_env import EagleHPCEnv
 from src.envs.eagle_metrics import EagleHPCEnvWithMetrics
 from src.evaluation.eagle_baselines import (
-    #evaluate_fcfs_bestfit,
     evaluate_fcfs_firstfit,
-    #evaluate_sjf_bestfit,
     evaluate_memory_fit_best,
     evaluate_backfill_only,
     evaluate_random,
 )
+from src.models.set_transformer_eagle import SetTransformerScheduler as EagleScheduler
 
-PROJECT_ROOT   = Path(__file__).parent.parent
+PROJECT_ROOT   = Path(__file__).parent.parent.parent
 SPLIT_INFO     = PROJECT_ROOT / "data" / "Eagle" / "processed" / "split_infoEagle.json"
 CHECKPOINT_DIR = PROJECT_ROOT / "checkpoints"
 RESULTS_DIR    = PROJECT_ROOT / "results" / "eagle" / "evaluation"
@@ -58,9 +55,7 @@ def parse_args():
     p.add_argument("--checkpoint",     type=str,   default=None)
     p.add_argument("--baselines-only", action="store_true")
     p.add_argument("--warmup",         type=float, default=0.0,
-                   help="Pre-fill cluster to this utilization before each window "
-                        "(0.0 = disabled, 0.7 = 70%% occupied). "
-                        "Uses synthetic jobs with real workload footprints.")
+                   help="Pre-fill cluster to this utilization before each window.")
     return p.parse_args()
 
 
@@ -68,15 +63,14 @@ def load_split_info():
     with open(SPLIT_INFO) as f:
         return json.load(f)
 
-# Não funcionam: 1e690, 5b9b7, 6b5dd, 72c2a, b70b5, fff0c
 
 def find_best_checkpoint(checkpoint_dir: Path) -> Path:
     ppo_dirs = sorted(
-        [p for p in checkpoint_dir.glob("*/PPO_eagle-scheduler_*") if p.is_dir()],
+        [p for p in checkpoint_dir.glob("*/PPO_eagle-scheduler_5c496*") if p.is_dir()],
         key=lambda p: p.stat().st_mtime,
     )
     ppo_dirs += sorted(
-        [p for p in checkpoint_dir.glob("PPO_eagle-scheduler_*") if p.is_dir()],
+        [p for p in checkpoint_dir.glob("PPO_eagle-scheduler_5c496*") if p.is_dir()],
         key=lambda p: p.stat().st_mtime,
     )
     if not ppo_dirs:
@@ -114,75 +108,95 @@ def load_dataset(parquet_path: str):
     col_index  = {c: i for i, c in enumerate(df.columns)}
     data_array = df.to_numpy(dtype="float32")
 
-    # n_partitions removed - partition_enc no longer in observation space.
     data_ref = ray.put({"data": data_array, "col_index": col_index})
     print(f"  Dataset in object store: {data_array.nbytes/1e6:.0f} MB ({len(data_array):,} jobs)")
     return data_ref, len(data_array)
 
 
-def load_policy_once(checkpoint_path: Path):
-    """Load policy ONCE - reused across all windows."""
-    import pickle
-    import torch
-    import torch.nn as nn
-
+def load_set_transformer_policy(checkpoint_path: Path):
     policy_pkl = checkpoint_path / "policies" / "default_policy" / "policy_state.pkl"
-    print(f"  Loading: {policy_pkl.relative_to(checkpoint_path.parent.parent.parent)}")
+    print(f"  Loading: {policy_pkl.relative_to(checkpoint_path.parent.parent.parent.parent)}")
+
     with open(policy_pkl, "rb") as f:
         state = pickle.load(f)
-    weights = state["weights"]
 
-    hidden_keys = sorted(
-        [k for k in weights if k.startswith("_hidden_layers") and k.endswith(".weight")],
-        key=lambda k: int(k.split(".")[1])
+    print("\n[DEBUG] Top-level keys:", list(state.keys()))
+    weights = state.get("weights", state.get("model", state))
+    print("[DEBUG] Sample checkpoint keys:", list(weights.keys())[:10])
+
+    # ── Model init ────────────────────────────────────────
+    obs_space = spaces.Dict({
+        "obs":         spaces.Box(low=0.0, high=1.0, shape=(372,), dtype=np.float32),
+        "action_mask": spaces.Box(low=0.0, high=1.0, shape=(5,),   dtype=np.float32),
+    })
+
+    model = EagleScheduler(
+        obs_space    = obs_space,
+        action_space = spaces.Discrete(5),
+        num_outputs  = 5,
+        model_config = {},
+        name         = "set_transformer_eagle",
     )
-    obs_dim     = weights[hidden_keys[0]].shape[1]
-    hidden_dims = [weights[k].shape[0] for k in hidden_keys]
-    n_actions   = weights["_logits._model.0.weight"].shape[0]
-    print(f"  Architecture: obs={obs_dim} → {hidden_dims} → {n_actions} actions")
 
-    class FCNet(nn.Module):
-        def __init__(self):
-            super().__init__()
-            layers, in_dim = [], obs_dim
-            for h in hidden_dims:
-                layers += [nn.Linear(in_dim, h), nn.Tanh()]
-                in_dim = h
-            self.hidden = nn.Sequential(*layers)
-            self.logits = nn.Linear(in_dim, n_actions)
+    model_keys = set(model.state_dict().keys())
+    print("[DEBUG] Model keys:", list(model_keys)[:10])
 
-        def forward(self, x):
-            return self.logits(self.hidden(x))
+    # ── Weight mapping ────────────────────
+    filtered_w = {}
 
-    net = FCNet()
-    new_sd = {}
-    for i, k in enumerate(hidden_keys):
-        new_sd[f"hidden.{i*2}.weight"] = torch.FloatTensor(weights[k])
-        new_sd[f"hidden.{i*2}.bias"]   = torch.FloatTensor(weights[k.replace(".weight", ".bias")])
-    new_sd["logits.weight"] = torch.FloatTensor(weights["_logits._model.0.weight"])
-    new_sd["logits.bias"]   = torch.FloatTensor(weights["_logits._model.0.bias"])
-    net.load_state_dict(new_sd)
-    net.eval()
-    print(f"  Weights loaded - obs_dim={obs_dim}")
+    for k, v in weights.items():
+        clean_k = k
+        
+        for prefix in ["_model.", "model.", "module.", "default_policy."]:
+            if clean_k.startswith(prefix):
+                clean_k = clean_k[len(prefix):]
 
-    def action_fn(obs_dict):
-        import torch as _t
-        obs  = obs_dict["obs"]
-        mask = obs_dict.get("action_mask", None)
-        # RLlib concatenates action_mask to obs during training
-        if mask is not None:
-            obs = np.concatenate([obs, mask])
-        with _t.no_grad():
-            logits = net(_t.FloatTensor(obs).unsqueeze(0))[0]
-            if mask is not None:
-                logits = logits + (1.0 - _t.FloatTensor(mask)) * (-1e9)
-        return int(logits.argmax().item())
+        if clean_k not in model_keys and "." in clean_k:
+            suffix = clean_k.split(".", 1)[1]
+            if suffix in model_keys:
+                clean_k = suffix
 
-    return action_fn, obs_dim
+        if clean_k in model_keys:
+            filtered_w[clean_k] = torch.FloatTensor(v)
+
+    # ── Final Debug ───────────────────────────────────────
+    missing = model_keys - set(filtered_w.keys())
+    print(f"\n[DEBUG] Matched keys: {len(filtered_w)}")
+    print("[DEBUG] Sample matched:", list(filtered_w.keys())[:5])
+
+    if missing:
+        print(f"  ⚠ Missing keys (random init): {missing}")
+
+    model.load_state_dict(filtered_w, strict=True)  
+    model.eval()
+
+    print(f"  ✓ EagleScheduler loaded ({len(filtered_w)}/{len(model_keys)} weight tensors)\n")
+
+    # ── Action fn ─────────────────────────────────────────
+    def action_fn(obs_dict: dict) -> int:
+        """
+        obs_dict has keys:
+          "obs"         → np.ndarray shape (369,)
+          "action_mask" → np.ndarray shape (5,)
+
+        Wraps them into the format SetTransformerScheduler.forward() expects.
+        Action mask is applied inside forward() via log-mask.
+        """
+        with torch.no_grad():
+            input_dict = {
+                "obs": {
+                    "obs":         torch.FloatTensor(obs_dict["obs"]).unsqueeze(0),
+                    "action_mask": torch.FloatTensor(obs_dict["action_mask"]).unsqueeze(0),
+                }
+            }
+            logits, _ = model.forward(input_dict, None, None)
+            return int(logits.argmax(dim=-1).item())
+
+    return action_fn
 
 
 def run_ppo_on_window(action_fn, env, render_path=None) -> dict:
-    """Run the PPO policy for one evaluation window."""
+    """Run the PPO/SetTransformer policy for one evaluation window."""
     obs, _ = env.reset()
     done   = False
     steps  = 0
@@ -224,7 +238,7 @@ def print_results(results: dict):
               f"{m.get('avg_core_waste_pct', 0):>8.1f} "
               f"{m.get('avg_mem_waste_pct', 0):>7.1f} "
               f"{m.get('jain_fairness_index', 0):>9.3f} "
-              f"{m.get('invalid_action_count', 0):>9.1f} "
+              f"{int(m.get('invalid_action_count', 0)):>9d} "
               f"{int(m.get('jobs_completed', 0)):>7}")
 
     if "PPO" in results:
@@ -234,16 +248,15 @@ def print_results(results: dict):
         ppo  = results["PPO"]
         base = results.get("FCFS+FirstFit", {})
         for metric, label in [
-            ("avg_wait_time_h",       "Wait time     "),
-            ("p95_wait_time_h",       "P95 wait time "),
-            ("avg_slowdown",          "Slowdown      "),
-            ("avg_core_waste_pct",    "Core waste    "),
-            ("avg_mem_waste_pct",     "Memory waste  "),
-            ("jain_fairness_index",   "Fairness (↑)  "),
+            ("avg_wait_time_h",     "Wait time     "),
+            ("p95_wait_time_h",     "P95 wait time "),
+            ("avg_slowdown",        "Slowdown      "),
+            ("avg_core_waste_pct",  "Core waste    "),
+            ("avg_mem_waste_pct",   "Memory waste  "),
+            ("jain_fairness_index", "Fairness (↑)  "),
         ]:
             bv, pv = base.get(metric, 0), ppo.get(metric, 0)
             if bv > 0:
-                # Fairness: higher is better, others: lower is better
                 higher_better = metric == "jain_fairness_index"
                 imp  = (bv - pv) / bv * 100
                 if higher_better:
@@ -272,55 +285,19 @@ def average_across_windows(all_results: list) -> dict:
     return averaged
 
 
-# ── Obs-dim padding wrapper ───────────────────────────────────────────────────
-
-class ObsPadWrapper:
-    """
-    Compatibility shim for checkpoints trained with a different obs_dim.
-    Applied automatically when a mismatch is detected at startup.
-    """
-
-    def __init__(self, env, pad_to: int):
-        self.env    = env
-        self.pad_to = pad_to
-
-    def _pad(self, obs_dict: dict) -> dict:
-        obs     = np.concatenate([obs_dict["obs"], obs_dict["action_mask"]])
-        deficit = self.pad_to - len(obs)
-        if deficit > 0:
-            obs_dict       = dict(obs_dict)
-            obs_dict["obs"] = np.pad(obs, (0, deficit), mode="constant")
-        return obs_dict
-
-    def reset(self, **kwargs):
-        obs_dict, info = self.env.reset(**kwargs)
-        return self._pad(obs_dict), info
-
-    def step(self, action):
-        obs_dict, reward, terminated, truncated, info = self.env.step(action)
-        return self._pad(obs_dict), reward, terminated, truncated, info
-
-    def get_metrics(self):
-        return self.env.get_metrics()
-
-    def render(self, **kwargs):
-        return self.env.render(**kwargs)
-
-
 # ── Main ──────────────────────────────────────────────────────────────────────
 
 def main():
     args = parse_args()
 
     print("\n" + "=" * 76)
-    print("EAGLE EVALUATION")
+    print("EAGLE EVALUATION - SetTransformer")
     print("=" * 76 + "\n")
 
     info      = load_split_info()
     test_path = info["test_parquet"]
     n_test    = info["n_test"]
 
-    # Compute window start indices
     if args.eval_starts:
         starts = [int(x.strip()) for x in args.eval_starts.split(",")][:args.n_windows]
     else:
@@ -336,54 +313,20 @@ def main():
     for i, s in enumerate(starts):
         print(f"  Window {i+1}: jobs [{s:,} → {s + args.episode_jobs:,}]")
 
-    # ── Init Ray ONCE ─────────────────────────────────────────────────────────
     ray.init(ignore_reinit_error=True, num_cpus=1, include_dashboard=False)
     print("\nLoading test dataset...")
     data_ref, _ = load_dataset(test_path)
 
-    # ── Load policy ONCE ──────────────────────────────────────────────────────
-    action_fn    = None
-    ckpt_obs_dim = None
+    # ── Load policy ───────────────────────────────────────────────────────────
+    action_fn = None
     if not args.baselines_only:
         try:
             cp_path    = Path(args.checkpoint) if args.checkpoint else CHECKPOINT_DIR
             checkpoint = find_best_checkpoint(cp_path)
-            print("\nLoading PPO policy (once, reused across all windows)...")
-            action_fn, ckpt_obs_dim = load_policy_once(checkpoint)
+            print("\nLoading SetTransformer policy (once, reused across all windows)...")
+            action_fn = load_set_transformer_policy(checkpoint)
         except Exception as e:
             print(f"WARNING: Could not load PPO - {e}\nRunning baselines only.\n")
-
-    # ── Verify obs_dim compatibility ──────────────────────────────────────────
-    needs_pad = False
-    if action_fn is not None:
-        print("  Verifying obs_dim compatibility...")
-        probe_config = {
-            "data_ref":         data_ref,
-            "max_jobs_episode": 10,
-            "backfill_enabled": True,
-            "eval_start_idx":   0,
-            "window_size":      32,
-        }
-        probe_env       = EagleHPCEnvWithMetrics(probe_config)
-        obs_dict, _     = probe_env.reset()
-        actual_dim      = len(obs_dict["obs"]) + len(obs_dict["action_mask"])
-        probe_env       = None
-
-        print(f"  Checkpoint obs_dim  = {ckpt_obs_dim}")
-        print(f"  Environment obs_dim = {actual_dim}")
-
-        if ckpt_obs_dim == actual_dim:
-            print("  ✓ obs_dim matched perfectly!\n")
-        else:
-            diff = ckpt_obs_dim - actual_dim
-            print(f"  ⚠ Mismatch: checkpoint expects {ckpt_obs_dim}, "
-                  f"env produces {actual_dim} (diff={diff:+d})")
-            if diff > 0:
-                print(f"    → Padding env obs with {diff} zeros for compatibility\n")
-                needs_pad = True
-            else:
-                print(f"    → WARNING: checkpoint obs_dim < env obs_dim. "
-                      f"Evaluation may be unreliable.\n")
 
     # ── Baselines registry ────────────────────────────────────────────────────
     baselines = {
@@ -412,11 +355,10 @@ def main():
         }
         window_results = {}
 
-        # PPO
+        # PPO (SetTransformer)
         if action_fn is not None:
-            print("  [1] PPO...")
-            base_env    = EagleHPCEnvWithMetrics(dict(env_config))
-            env         = ObsPadWrapper(base_env, ckpt_obs_dim) if needs_pad else base_env
+            print("  [1] PPO (SetTransformer)...")
+            env         = EagleHPCEnvWithMetrics(dict(env_config))
             render_path = RESULTS_DIR / f"render_ppo_win{w_idx+1}.txt"
             m           = run_ppo_on_window(action_fn, env, render_path=render_path)
             window_results["PPO"] = m
@@ -452,7 +394,7 @@ def main():
 
     # Per-window breakdown
     print(f"\n{'─' * 76}")
-    print("PER-WINDOW BREAKDOWN  (wait_h / slowdown / core_waste%)")
+    print("PER-WINDOW BREAKDOWN  (wait_h)")
     print(f"{'─' * 76}")
     methods_to_show = list(all_window_results[0].keys())
     header = f"{'Method':<20}" + "".join(f"  Win{i+1:>2}" for i in range(len(starts)))
@@ -466,7 +408,7 @@ def main():
 
     # ── Save results ──────────────────────────────────────────────────────────
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
-    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    timestamp   = datetime.now().strftime("%Y%m%d_%H%M%S")
     scalar_keys = [
         "jobs_completed", "jobs_started",
         "avg_wait_time_h", "avg_turnaround_h", "avg_slowdown",
@@ -480,7 +422,7 @@ def main():
     per_window_path = RESULTS_DIR / f"eval_per_window_{timestamp}.json"
     with open(per_window_path, "w") as f:
         json.dump([{
-            "window":   i + 1,
+            "window":    i + 1,
             "start_idx": s,
             "end_idx":   s + args.episode_jobs,
             "results": {

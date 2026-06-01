@@ -1,5 +1,6 @@
 """
-13_eagle_train_transformers.py =================
+10_eagle_train.py
+=================
 PPO training script for the Eagle HPC scheduler.
 
 Uses RLlib with event-driven EagleHPCEnv.
@@ -7,6 +8,11 @@ Episodes are defined by a fixed number of jobs (default: 2000),
 sampled randomly from the training set to ensure diverse coverage
 of the 2018-2022 workload patterns.
 
+Changes vs previous version:
+  - Removed user_freq, account_freq, partition_enc preprocessing.
+    These features introduced dataset-level leakage and are no longer
+    part of the observation space.
+  - n_partitions removed from data_ref payload.
 """
 
 import os
@@ -20,17 +26,15 @@ import ray
 from ray import tune
 from ray.tune.registry import register_env
 from ray.rllib.algorithms.ppo import PPOConfig
-from ray.rllib.models import ModelCatalog
 
-sys.path.insert(0, str(Path(__file__).parent.parent))
+sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
 from src.envs.eagle_env import EagleHPCEnv
-from src.models.set_transformer_eagle import SetTransformerScheduler
-ModelCatalog.register_custom_model("set_transformer", SetTransformerScheduler)
 
 # ── Paths ─────────────────────────────────────────────────────────────────────
 DATA_DIR       = Path("./data/Eagle/processed")
-SPLIT_INFO     = DATA_DIR / "split_infoEagle.json"
+SPLIT_INFO    = DATA_DIR / "split_infoEagle.json"
+#SPLIT_INFO     = DATA_DIR / "split_infoEagle_coalloc.json"
 CHECKPOINT_DIR = Path("./checkpoints").resolve()
 
 
@@ -44,8 +48,8 @@ def load_split_info() -> dict:
 
 def main():
     parser = argparse.ArgumentParser(description="Train PPO scheduler on Eagle workload")
-    parser.add_argument("--iterations",      type=int,   default=100,
-                        help="Training iterations (default: 100)")
+    parser.add_argument("--iterations",      type=int,   default=115,
+                        help="Training iterations (default: 115)")
     parser.add_argument("--workers",         type=int,   default=8,
                         help="Parallel env runners (default: 8)")
     parser.add_argument("--envs-per-worker", type=int,   default=1,
@@ -184,16 +188,16 @@ def main():
             #minibatch_size=minibatch,
             minibatch_size=max(1000, train_batch // 8),
             num_epochs=10, #8
-            entropy_coeff=0.02, #0.03
+            entropy_coeff=0.05, #0.02
             clip_param=0.3, 
-            vf_clip_param=8.0,
-            vf_loss_coeff=0.8, 
+            vf_clip_param=4.0, #6.0
+            vf_loss_coeff=0.3, #0.8
             grad_clip=0.6, #0.5 #0.6
             use_kl_loss=False,
             kl_coeff=0.0,
             kl_target=0.01,
             model={
-                "custom_model": "set_transformer",
+                "fcnet_hiddens": [256, 256],
                 "fcnet_activation": "tanh",
                 "vf_share_layers": False,
             },
@@ -224,7 +228,7 @@ def main():
                 num_to_keep=5,
             ),
             storage_path=str(CHECKPOINT_DIR),
-            name="ppo_eagle_v15_defer-transformers",
+            name="ppo_eagle_v13-temporal-defer",
             verbose=1,
         ),
     )
@@ -252,7 +256,7 @@ def main():
           else "  Best reward:    N/A")
     print(f"  Checkpoint:     {best.checkpoint}")
     print()
-    print("Next step: python scripts/14_eagle_evaluation_transformer.py or 14.1_eagle_evaluate_stratified.py")
+    print("Next step: python scripts/11_eagle_evaluation.py")
     print("=" * 70)
 
     ray.shutdown()

@@ -4,19 +4,6 @@
 Stratified evaluation of the SetTransformer PPO agent vs baselines
 on the Eagle test set.
 
-Identical mechanics to 11.1_eagle_evaluation_stratified.py so results
-are directly comparable between FCNet and SetTransformer agents:
-  - Same env_config (including warmup_utilization and warmup_seed)
-  - Same compute_stratified_starts logic
-  - Same reporting format (105-col table, distribution, per-period breakdown)
-  - Same JSON outputs (per-window, averaged, by-period)
-  - Same plot_comparison call from src.evaluation.visualizations
-
-Differences vs 11.1:
-  - Uses SetTransformerScheduler (Eagle) instead of FCNet
-  - Render on last window only (PPO only)
-  - No ObsPadWrapper (SetTransformer handles obs_space internally)
-
 Usage:
     python scripts/14.1_eagle_evaluation_stratified.py
     python scripts/14.1_eagle_evaluation_stratified.py --n-periods 3 --windows-per-period 3
@@ -41,7 +28,7 @@ import numpy as np
 import pandas as pd
 import torch
 
-sys.path.insert(0, str(Path(__file__).parent.parent))
+sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
 from gymnasium import spaces
 from src.envs.eagle_metrics import EagleHPCEnvWithMetrics
@@ -53,7 +40,7 @@ from src.evaluation.eagle_baselines import (
 )
 from src.models.set_transformer_eagle import SetTransformerScheduler as EagleScheduler
 
-PROJECT_ROOT   = Path(__file__).parent.parent
+PROJECT_ROOT   = Path(__file__).parent.parent.parent
 
 
 def _reset_seeds(seed: int = 0):
@@ -155,7 +142,7 @@ def load_dataset(parquet_path: str):
 
 def load_set_transformer_policy(checkpoint_path: Path):
     policy_pkl = checkpoint_path / "policies" / "default_policy" / "policy_state.pkl"
-    print(f"  Loading: {policy_pkl.relative_to(checkpoint_path.parent.parent.parent)}")
+    print(f"  Loading: {policy_pkl.relative_to(checkpoint_path.parent.parent.parent.parent)}")
 
     with open(policy_pkl, "rb") as f:
         state = pickle.load(f)
@@ -218,7 +205,7 @@ def load_set_transformer_policy(checkpoint_path: Path):
 
 
 # ── Stratified window generation ─────────────────────────────────────────────
-# Identical to 11.1 — do not modify if you want comparable windows
+# Identical to 11.1 - do not modify if you want comparable windows
 
 def compute_stratified_starts(n_test: int, episode_jobs: int,
                                n_periods: int, windows_per_period: int):
@@ -311,7 +298,7 @@ def aggregate_by_period(all_results: list, period_ids: list, n_periods: int) -> 
     return by_period
 
 
-# ── Reporting — identical format to 11.1 ─────────────────────────────────────
+# ── Reporting - identical format to 11.1 ─────────────────────────────────────
 
 def print_results_table(results: dict, title: str = "RESULTS"):
     print("\n" + "=" * 105)
@@ -381,7 +368,7 @@ def main():
     args = parse_args()
 
     print("\n" + "=" * 76)
-    print("EAGLE SETTRANSFORMER — STRATIFIED EVALUATION")
+    print("EAGLE SETTRANSFORMER - STRATIFIED EVALUATION")
     print("=" * 76 + "\n")
 
     info      = load_split_info()
@@ -445,7 +432,7 @@ def main():
               + ("  [RENDER]" if is_last else ""))
         print(f"{'─' * 76}")
 
-        # Identical env_config to 11.1 — warmup_utilization and warmup_seed always present
+        # Identical env_config to 11.1 - warmup_utilization and warmup_seed always present
         env_config = {
             "data_ref":           data_ref,
             "window_size":        32,
@@ -457,7 +444,7 @@ def main():
         }
         window_results = {}
 
-        # PPO — render only on last window
+        # PPO - render only on last window
         if action_fn is not None:
             _reset_seeds()
             t0          = time.time()
@@ -506,7 +493,7 @@ def main():
     averaged  = aggregate_windows(all_window_results)
     by_period = aggregate_by_period(all_window_results, period_ids, args.n_periods)
 
-    # ── Report — identical format to 11.1 ─────────────────────────────────────
+    # ── Report - identical format to 11.1 ─────────────────────────────────────
     print_results_table(averaged, title=f"AVERAGED RESULTS ({n_windows} windows × "
                                          f"{args.episode_jobs:,} jobs)")
     print_ppo_vs_fcfs(averaged)
@@ -517,7 +504,7 @@ def main():
     print_distribution(all_window_results, methods_seen,
                        metric="avg_slowdown",    label="Slowdown")
 
-    # Per-period breakdown — identical format to 11.1
+    # Per-period breakdown - identical format to 11.1
     print(f"\n{'─' * 76}")
     print("PER-PERIOD BREAKDOWN  [avg_wait_time_h]")
     print(f"{'─' * 76}")
@@ -531,7 +518,7 @@ def main():
                 print(f"    {method:<20}  wait={wt:.2f}h  p95={p95:.2f}h  "
                       f"slowdown={sl:.2f}")
 
-    # Per-window table — identical format to 11.1
+    # Per-window table - identical format to 11.1
     print(f"\n{'─' * 76}")
     print("PER-WINDOW DETAIL  [wait_h]")
     print(f"{'─' * 76}")
@@ -544,7 +531,7 @@ def main():
                 row += f"  {wr[method]['avg_wait_time_h']:>5.1f}h"
         print(row)
 
-    # ── Save — identical keys and structure to 11.1 ───────────────────────────
+    # ── Save - identical keys and structure to 11.1 ───────────────────────────
     per_window_path = RESULTS_DIR / f"eval14_per_window_{timestamp}.json"
     with open(per_window_path, "w") as f:
         json.dump([{
@@ -580,7 +567,7 @@ def main():
     print(f"  Averaged    : {avg_path}")
     print(f"  By period   : {period_path}")
 
-    # ── Plots — same call as 11.1 ─────────────────────────────────────────────
+    # ── Plots - same call as 11.1 ─────────────────────────────────────────────
     try:
         from src.evaluation.visualizations import plot_comparison
         plots_dir = RESULTS_DIR / f"plots14_{timestamp}"

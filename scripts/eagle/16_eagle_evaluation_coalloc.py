@@ -5,14 +5,6 @@ Evaluate trained PPO co-allocation agent vs baselines on the Eagle test set.
 
 Uses EagleHPCEnvCoalloc (10 actions, obs_dim variable, explicit node-state counters).
 
-Changes vs previous version:
-  - Mask is applied inside the model at training time; at eval we apply it
-      again on raw logits for safety (zero-cost, keeps baselines comparable).
-  - obs_dim probe compares env obs only (no mask concatenation) because the
-      ActionMaskingModel receives obs and mask as separate inputs.
-  - action_counts tracked per window and aggregated for action distribution plot.
-  - Plots: averaged bar chart, per-window wait, PPO action distribution, radar.
-
 Usage:
     python scripts/16_eagle_evaluation_coalloc.py
     python scripts/16_eagle_evaluation_coalloc.py --eval-starts "170256,223400,683496"
@@ -30,13 +22,13 @@ import ray
 import numpy as np
 import pandas as pd
 
-sys.path.insert(0, str(Path(__file__).parent.parent))
+sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
 from src.envs.eagle_env_coalloc import EagleHPCEnvCoalloc, ACTION_TO_POOL_SLOT, N_ACTIONS
 
 timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
 
-PROJECT_ROOT   = Path(__file__).parent.parent
+PROJECT_ROOT   = Path(__file__).parent.parent.parent
 SPLIT_INFO     = PROJECT_ROOT / "data" / "Eagle" / "processed" / "split_infoEagle_coalloc.json"
 CHECKPOINT_DIR = PROJECT_ROOT / "checkpoints"
 RESULTS_DIR    = PROJECT_ROOT / "results" / "eagle" / "evaluation_coalloc" / f"plots_{timestamp}"
@@ -192,7 +184,7 @@ def load_policy_once(checkpoint_path: Path):
     import torch.nn as nn
 
     policy_pkl = checkpoint_path / "policies" / "default_policy" / "policy_state.pkl"
-    print(f"  Loading: {policy_pkl.relative_to(checkpoint_path.parent.parent.parent)}")
+    print(f"  Loading: {policy_pkl.relative_to(checkpoint_path.parent.parent.parent.parent)}")
     with open(policy_pkl, "rb") as f:
         state = pickle.load(f)
     weights = state["weights"]
