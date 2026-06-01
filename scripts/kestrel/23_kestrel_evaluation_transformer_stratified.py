@@ -93,7 +93,7 @@ def load_dataset(parquet_path: str):
     df = pd.read_parquet(parquet_path, columns=NEEDED_COLS)
     df = df.sort_values("submit_time").reset_index(drop=True)
 
-    # qos_enc already encoded in preprocessing — no re-encoding needed
+    # qos_enc already encoded in preprocessing - no re-encoding needed
     t0 = df["submit_time"].min()
     df["submit_sec"] = (df["submit_time"] - t0).dt.total_seconds().astype("float32")
     df = df.drop(columns=["submit_time"])
@@ -122,7 +122,7 @@ def load_set_transformer_policy(checkpoint_path: Path):
     by SetTransformerScheduler.forward().
 
     The obs_space is built dynamically from the Kestrel env so the model
-    reads total_obs_dim correctly — no hardcoded 380/391 needed.
+    reads total_obs_dim correctly - no hardcoded 380/391 needed.
     """
     import pickle
     from gymnasium import spaces
@@ -141,7 +141,7 @@ def load_set_transformer_policy(checkpoint_path: Path):
     else:
         weights = state
 
-    kestrel_obs_dim = 375
+    kestrel_obs_dim = 378
 
     obs_space = spaces.Dict({
         "obs": spaces.Box(
@@ -241,7 +241,7 @@ def compute_stratified_starts(n_test: int, episode_jobs: int,
 # ── Runner (no render for speed) ─────────────────────────────────────────────
 
 def run_ppo_on_window(action_fn, env) -> dict:
-    """Run the SetTransformer policy for one window. No render — optimised for speed."""
+    """Run the SetTransformer policy for one window. No render - optimised for speed."""
     obs, _ = env.reset()
     done   = False
     steps  = 0
@@ -302,7 +302,7 @@ def evaluate_memory_fit_best(env) -> dict:
 
 
 def evaluate_worst_fit(env) -> dict:
-    """WorstFit: largest eligible pool. Lower bound — maximises waste."""
+    """WorstFit: largest eligible pool. Lower bound - maximises waste."""
     from src.envs.kestrel_env import N_ACTIONS
     obs, _ = env.reset()
     done   = False
@@ -462,7 +462,7 @@ def main():
     args = parse_args()
 
     print("\n" + "=" * 76)
-    print("KESTREL STRATIFIED EVALUATION — SetTransformer")
+    print("KESTREL STRATIFIED EVALUATION - SetTransformer")
     print("=" * 76 + "\n")
 
     info      = load_split_info()
@@ -502,7 +502,7 @@ def main():
             print("\nLoading SetTransformer policy (once, reused across all windows)...")
             action_fn = load_set_transformer_policy(checkpoint)
         except Exception as e:
-            print(f"WARNING: Could not load SetTransformer — {e}\n"
+            print(f"WARNING: Could not load SetTransformer - {e}\n"
                   f"Running baselines only.\n")
 
     # ── Baselines ─────────────────────────────────────────────────────────────
@@ -533,7 +533,7 @@ def main():
         }
         window_results = {}
 
-        # PPO SetTransformer — no render for speed
+        # PPO SetTransformer - no render for speed
         if action_fn is not None:
             t0  = time.time()
             env = KestrelHPCEnv(dict(env_config))
@@ -576,8 +576,8 @@ def main():
     averaged  = aggregate_windows(all_window_results)
     by_period = aggregate_by_period(all_window_results, period_ids, args.n_periods)
 
-    print_results_table(averaged, title=f"AVERAGED RESULTS ({n_windows} windows × "
-                                         f"{args.episode_jobs:,} jobs) — SetTransformer")
+    print_results_table(averaged, title=f"AVERAGED RESULTS ({n_windows} windows x "
+                                         f"{args.episode_jobs:,} jobs) - SetTransformer")
     print_ppo_vs_fcfs(averaged, ppo_label)
     print_distribution(all_window_results, methods_seen,
                        metric="avg_wait_time_h", label="Wait time (h)")
@@ -613,7 +613,9 @@ def main():
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
 
-    per_window_path = RESULTS_DIR / f"eval23_per_window_{timestamp}.json"
+    dir_plot = RESULTS_DIR / f"plots23_{timestamp}"
+    dir_plot.mkdir(parents=True, exist_ok=True)
+    per_window_path = dir_plot / f"eval23_per_window_{timestamp}.json"
     with open(per_window_path, "w") as f:
         json.dump([{
             "window":    i + 1,
@@ -661,7 +663,7 @@ def main():
     total_time = time.time() - t_start_total
     print(f"\n  Total time  : {total_time/60:.1f} min")
     print("\n" + "=" * 76)
-    print("STRATIFIED EVALUATION COMPLETE — SetTransformer")
+    print("STRATIFIED EVALUATION COMPLETE - SetTransformer")
     print("=" * 76)
 
 

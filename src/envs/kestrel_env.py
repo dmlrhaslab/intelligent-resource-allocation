@@ -260,15 +260,16 @@ class KestrelHPCEnv(gym.Env):
 
     def _build_spaces(self):
         self._obs_dim = (
-            self.window_size * JOB_FEATS
-            + RUN_WINDOW * RUN_FEATS
-            + QUEUE_AGG_FEATS
-            + POOL_RELEASE_FEATS
-            + IS_BACKFILL_FEATS
-            + ELIGIBLE_MASK_FEATS
-            + MEM_FIT_FEATS
-            + DEFER_FEATS
-            + CLUSTER_FEATS
+            self.window_size * JOB_FEATS # 32 * 7
+            + RUN_WINDOW * RUN_FEATS # 16 * 7
+            + QUEUE_AGG_FEATS # 8
+            + POOL_RELEASE_FEATS # 5
+            + IS_BACKFILL_FEATS # 1
+            + ELIGIBLE_MASK_FEATS # 5
+            + MEM_FIT_FEATS # 5
+            + DEFER_FEATS # 3
+            + CLUSTER_FEATS # 15
+        # = 224 + 112 + 8 + 5 + 1 + 5 + 5 + 3 + 15 = 378
         )
 
         self.observation_space = spaces.Dict({

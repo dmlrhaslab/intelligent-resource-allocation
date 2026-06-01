@@ -45,7 +45,7 @@ def load_split_info() -> dict:
 
 def main():
     parser = argparse.ArgumentParser(description="Train PPO scheduler on Kestrel workload")
-    parser.add_argument("--iterations",      type=int,   default=100,
+    parser.add_argument("--iterations",      type=int,   default=200,
                         help="Training iterations (default: 100)")
     parser.add_argument("--workers",         type=int,   default=8,
                         help="Parallel env runners (default: 8)")
