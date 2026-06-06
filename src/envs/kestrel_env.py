@@ -129,7 +129,7 @@ EPISODE_TIMEOUT_S = 14 * 86400.0
 
 # Observation space dimensions
 JOB_FEATS           = 7    # per pending job: nodes, cores, GPUs, mem, walltime, QoS, age
-RUN_FEATS           = 7    # per running job: remaining, nodes, cores, one-hot pool (5 bits truncated to 7)
+RUN_FEATS           = 8    # per running job: remaining, nodes, cores, one-hot pool (5 bits truncated to 7)
 RUN_WINDOW          = 16   # number of running jobs shown (soonest to complete)
 QUEUE_AGG_FEATS     = 8    # aggregate queue statistics
 POOL_RELEASE_FEATS  = N_POOLS   # 5: min remaining time per pool
@@ -150,7 +150,7 @@ POOL_SCARCITY_WEIGHT: Dict[str, float] = {
 
 # GPU misuse penalty - applied when a CPU job is assigned to a GPU pool
 # while standard or bigmem still has capacity.
-GPU_MISUSE_PENALTY = 0.55
+GPU_MISUSE_PENALTY = 0.75
 
 
 class KestrelHPCEnv(gym.Env):
@@ -178,12 +178,12 @@ class KestrelHPCEnv(gym.Env):
         self.backfill_enabled = config.get("backfill_enabled", True)
         self.eval_start_idx   = config.get("eval_start_idx", None)
 
-        self.alpha    = config.get("alpha",    0.35)   # wait time penalty weight
-        self.beta     = config.get("beta",     0.20)   # core waste (kept for API compat)
-        self.gamma    = config.get("gamma",    0.32)   # memory waste penalty weight
+        self.alpha    = config.get("alpha",    0.50)   # wait time penalty weight
+        self.beta     = config.get("beta",     0.15)   # core waste (kept for API compat)
+        self.gamma    = config.get("gamma",    0.25)   # memory waste penalty weight
         self.delta    = config.get("delta",    0.20)   # GPU waste penalty weight
-        self.eps      = config.get("eps",      0.40)   # throughput bonus per completed job
-        self.eps_look = config.get("eps_look", 0.35)   # lookahead bonus
+        self.eps      = config.get("eps",      0.50)   # throughput bonus per completed job
+        self.eps_look = config.get("eps_look", 0.15)   # lookahead bonus
 
         # Dataset loading: Ray object store (training) or parquet file (evaluation).
         data_ref = config.get("data_ref", None)
@@ -261,7 +261,7 @@ class KestrelHPCEnv(gym.Env):
     def _build_spaces(self):
         self._obs_dim = (
             self.window_size * JOB_FEATS # 32 * 7
-            + RUN_WINDOW * RUN_FEATS # 16 * 7
+            + RUN_WINDOW * RUN_FEATS # 16 * 8
             + QUEUE_AGG_FEATS # 8
             + POOL_RELEASE_FEATS # 5
             + IS_BACKFILL_FEATS # 1
@@ -269,7 +269,7 @@ class KestrelHPCEnv(gym.Env):
             + MEM_FIT_FEATS # 5
             + DEFER_FEATS # 3
             + CLUSTER_FEATS # 15
-        # = 224 + 112 + 8 + 5 + 1 + 5 + 5 + 3 + 15 = 378
+        # = 224 + 128 + 8 + 5 + 1 + 5 + 5 + 3 + 15 = 394
         )
 
         self.observation_space = spaces.Dict({
@@ -775,11 +775,14 @@ class KestrelHPCEnv(gym.Env):
         off = self._jw_end
         for job in self.running_jobs[:RUN_WINDOW]:
             remaining  = max(0.0, job["finish_time"] - self.current_time)
-            pool_base  = off + 3 + self._pool_idx[job["pool"]]
+            #pool_base  = off + 3 + self._pool_idx[job["pool"]]
             buf[off]   = min(remaining / MAX_WALLTIME_S, 1.0)
             buf[off+1] = job["nodes_req"] / max(TOTAL_NODES, 1)
             buf[off+2] = job["cores_req"] / max(MAX_CORES, 1)
-            buf[pool_base] = 1.0
+            
+            pool_id = self._pool_idx[job["pool"]]
+            buf[off+3+pool_id] = 1.0
+            
             off += RUN_FEATS
 
         # ── 3. Queue aggregate statistics ─────────────────────────────────────
@@ -800,7 +803,7 @@ class KestrelHPCEnv(gym.Env):
             buf[off+4] = min(n_gpu   / max(q_len, 1), 1.0)
             buf[off+5] = min(n_small / max(q_len, 1), 1.0)
             buf[off+6] = min(n_large / max(q_len, 1), 1.0)
-            buf[off+7] = min(q_len   / 500.0,         1.0)
+            buf[off+7] = min(q_len   / 5000.0,         1.0)
 
         # ── 4. Pool release times ──────────────────────────────────────────────
         off = self._agg_end
@@ -976,7 +979,11 @@ class KestrelHPCEnv(gym.Env):
                     self._pending_keys.insert(pos, j["submit_sec"])
                     self.pending_jobs.insert(pos, j)
 
-                    r_defer = -self.alpha * min(delay / MAX_WAIT_REF_S, 1.0)
+                    queue_len = len(self.pending_jobs)
+                    congestion_mult = 1.0 + min(queue_len / 1000.0, 4.0) 
+                    
+                    saturation = 1.0 - (self.pool_free_nodes[best_pool] / POOL_SPECS[best_pool]["nodes"])
+                    r_defer = -self.alpha * min(delay / MAX_WAIT_REF_S, 1.0) * (1.0 + 1.5 * saturation) * congestion_mult
                     reward  = r_defer + self._complete_jobs()
                     reward  = float(np.clip(reward / 10.0, -8.0, 8.0))
 
@@ -1020,10 +1027,13 @@ class KestrelHPCEnv(gym.Env):
                 head_age = head_job["age"] if head_job else 0.0
                 job_age  = job["age"]
 
+                queue_len = len(self.pending_jobs)
+                queue_factor = min(queue_len / 2000.0, 1.5) # Amplifica até 2.5x
+                
                 r_wait = -self.alpha * (
                     0.8 * min(head_age / MAX_WAIT_REF_S, 1.0) +
                     0.2 * min(job_age  / MAX_WAIT_REF_S, 1.0)
-                )
+                ) * (1.0 + queue_factor)
 
                 # ── GPU misuse penalty ─────────────────────────────────────────
                 r_gpu_misuse = 0.0
@@ -1053,7 +1063,16 @@ class KestrelHPCEnv(gym.Env):
                 #   GPU-specific penalty would double-count the same signal.
                 if running is not None:
                     r_core = -self.beta  * running["core_waste"]
-                    r_mem  = -self.gamma * running["mem_waste"]
+                    
+                    # SPILLOVER IMMUNITY: If the standard is saturated (>90%) and we use
+                    # a secondary pool, DO NOT penalize memory waste. It's the cost of draining the queue.
+                    standard_occ = 1.0 - (self.pool_free_nodes["standard"] / POOL_SPECS["standard"]["nodes"])
+                    is_spillover = (standard_occ > 0.90) and (target_pool != "standard")
+                    
+                    if is_spillover:
+                        r_mem = 0.0 
+                    else:
+                        r_mem = -self.gamma * running["mem_waste"]
                 else:
                     r_core = r_mem = 0.0
 
@@ -1173,6 +1192,7 @@ class KestrelHPCEnv(gym.Env):
                 print(f"\n   {'Pool':<10} {'Mem/node':>9} {'Mem req':>9} "
                       f"{'Mem waste':>10} {'Cores/node':>11} {'GPUs/node':>10} {'Free nodes':>11}")
                 print(f"   {'-'*75}")
+                optimal = None
                 for pool in POOL_NAMES:
                     spec           = POOL_SPECS[pool]
                     alloc_mem_gb   = j["nodes_req"] * spec["mem_gb"]

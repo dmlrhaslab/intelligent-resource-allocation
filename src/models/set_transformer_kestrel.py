@@ -7,7 +7,7 @@ import gymnasium as gym
 
 class SetTransformerScheduler(TorchModelV2, nn.Module):
     """
-    Set Transformer para Eagle HPC Scheduler.
+    Set Transformer para Kestrel HPC Scheduler.
     """
 
     def __init__(self, obs_space, action_space, num_outputs, model_config, name):
@@ -26,7 +26,6 @@ class SetTransformerScheduler(TorchModelV2, nn.Module):
 
         else:
             self.total_obs_dim = obs_space.shape[0]
-        #391 - kestrel  #369 - eagle                             
 
         embed_dim = 64
         n_heads   = 4
@@ -49,7 +48,7 @@ class SetTransformerScheduler(TorchModelV2, nn.Module):
         # ── Final MLP (273 dimensions) ──────────────────────
         #mlp_input_dim = embed_dim * 2 + (self.total_obs_dim - self.queue_dim)  # 64*2+145 = 273
         
-        mlp_input_dim = embed_dim * 3 + (self.total_obs_dim - self.queue_dim) # 64*3+145 = 348
+        mlp_input_dim = embed_dim * 3 + (self.total_obs_dim - self.queue_dim) # 64*3+170 = 362
 
 
         self.mlp = nn.Sequential(
@@ -73,7 +72,7 @@ class SetTransformerScheduler(TorchModelV2, nn.Module):
     def forward(self, input_dict, state, seq_lens):
 
         if isinstance(input_dict["obs"], dict):
-            obs = input_dict["obs"]["obs"].float()      # (B, 369)
+            obs = input_dict["obs"]["obs"].float()      # (B, 394)
         else:
             obs = input_dict["obs"].float()             # fallback if obs is not a dict
 
@@ -81,7 +80,7 @@ class SetTransformerScheduler(TorchModelV2, nn.Module):
 
         # ── Split queue / rest ────────────────────────────────
         queue = obs[:, :self.queue_dim].reshape(-1, self.n_jobs, self.job_feats)   # (B, 32, 7)
-        rest  = obs[:, self.queue_dim:]                                            # (B, 145)
+        rest  = obs[:, self.queue_dim:]                                            # (B, 170)
 
         # ── Separate the priority job ──────────────────────────────────
         job_current = queue[:, 0, :]      # (B, 7)

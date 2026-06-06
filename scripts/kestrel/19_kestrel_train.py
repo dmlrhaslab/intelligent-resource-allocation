@@ -24,10 +24,11 @@ from ray.rllib.algorithms.ppo import PPOConfig
 from ray.rllib.models import ModelCatalog
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
-from src.models.set_transformer import SetTransformerScheduler
+from src.models.set_transformer_kestrel2 import SetTransformerScheduler
 from src.envs.kestrel_env import KestrelHPCEnv
 
-ModelCatalog.register_custom_model("set_transformer", SetTransformerScheduler)
+ModelCatalog.register_custom_model("set_transformer_kestrel", SetTransformerScheduler)
+from src.utils.curriculum_callback import CurriculumCallback
 
 # ── Paths ─────────────────────────────────────────────────────────────────────
 DATA_DIR       = Path("./data/Kestrel/processed")
@@ -46,7 +47,7 @@ def load_split_info() -> dict:
 def main():
     parser = argparse.ArgumentParser(description="Train PPO scheduler on Kestrel workload")
     parser.add_argument("--iterations",      type=int,   default=200,
-                        help="Training iterations (default: 100)")
+                        help="Training iterations (default: 200)")
     parser.add_argument("--workers",         type=int,   default=8,
                         help="Parallel env runners (default: 8)")
     parser.add_argument("--envs-per-worker", type=int,   default=1,
@@ -61,12 +62,12 @@ def main():
                         help="Ray cluster address (e.g. ray://10.0.0.1:10001). "
                              "If omitted, starts a local Ray instance.")
     # Reward weights
-    parser.add_argument("--alpha",    type=float, default=0.35) #0.45 #0.4
-    parser.add_argument("--beta",     type=float, default=0.08) #0.1 #0.08
-    parser.add_argument("--gamma",    type=float, default=0.33) #0.25 #0.3
-    parser.add_argument("--delta",    type=float, default=0.20) #0.25 #0.2
-    parser.add_argument("--eps",      type=float, default=0.45) #0.3 #0.35
-    parser.add_argument("--eps-look", type=float, default=0.35) #0.3 #0.25
+    parser.add_argument("--alpha",    type=float, default=0.50) 
+    parser.add_argument("--beta",     type=float, default=0.15)
+    parser.add_argument("--gamma",    type=float, default=0.25) 
+    parser.add_argument("--delta",    type=float, default=0.20) 
+    parser.add_argument("--eps",      type=float, default=0.50) 
+    parser.add_argument("--eps-look", type=float, default=0.15) 
     args = parser.parse_args()
 
     n_runners       = args.workers
@@ -189,7 +190,7 @@ def main():
             kl_coeff=0.0,
             kl_target=0.01,
             model={
-                "custom_model": "set_transformer",
+                "custom_model": "set_transformer_kestrel",
                 #"fcnet_hiddens": [256, 256],
                 "fcnet_activation": "tanh",
                 "vf_share_layers": False,
@@ -199,6 +200,7 @@ def main():
             num_learners=1,
             num_gpus_per_learner=1 if torch.cuda.is_available() else 0,
         )
+        #.callbacks(CurriculumCallback)
         .debugging(log_level="WARN")
         .reporting(
             # Must be >= train_batch to avoid empty iterations.

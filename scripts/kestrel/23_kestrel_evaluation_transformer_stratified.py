@@ -25,11 +25,13 @@ import ray
 import numpy as np
 import pandas as pd
 import torch
+import pickle
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
-from src.envs.kestrel_env import KestrelHPCEnv
-from src.models.set_transformer import SetTransformerScheduler
+from src.envs.kestrel_env import KestrelHPCEnv, N_ACTIONS
+from src.models.set_transformer_kestrel2 import SetTransformerScheduler
+from gymnasium import spaces
 
 PROJECT_ROOT   = Path(__file__).parent.parent.parent
 SPLIT_INFO     = PROJECT_ROOT / "data" / "Kestrel" / "processed" / "split_infoKestrel.json"
@@ -43,8 +45,8 @@ def parse_args():
     p = argparse.ArgumentParser(
         description="Stratified evaluation of PPO SetTransformer on Kestrel test set"
     )
-    p.add_argument("--episode-jobs",       type=int, default=10_000,
-                   help="Jobs per evaluation window (default: 10000)")
+    p.add_argument("--episode-jobs",       type=int, default=20_000,
+                   help="Jobs per evaluation window (default: 20000)")
     p.add_argument("--n-periods",          type=int, default=3,
                    help="Number of temporal periods (default: 3)")
     p.add_argument("--windows-per-period", type=int, default=3,
@@ -65,11 +67,11 @@ def load_split_info() -> dict:
 
 def find_best_checkpoint(checkpoint_dir: Path) -> Path:
     ppo_dirs = sorted(
-        [p for p in checkpoint_dir.glob("*/PPO_*") if p.is_dir()],
+        [p for p in checkpoint_dir.glob("*/PPO_kestrel-scheduler_*") if p.is_dir()],
         key=lambda p: p.stat().st_mtime,
     )
     ppo_dirs += sorted(
-        [p for p in checkpoint_dir.glob("PPO_*") if p.is_dir()],
+        [p for p in checkpoint_dir.glob("PPO_kestrel-scheduler_*") if p.is_dir()],
         key=lambda p: p.stat().st_mtime,
     )
     if not ppo_dirs:
@@ -124,58 +126,59 @@ def load_set_transformer_policy(checkpoint_path: Path):
     The obs_space is built dynamically from the Kestrel env so the model
     reads total_obs_dim correctly - no hardcoded 380/391 needed.
     """
-    import pickle
-    from gymnasium import spaces
-    from src.envs.kestrel_env import N_ACTIONS
-
+    
     policy_pkl = checkpoint_path / "policies" / "default_policy" / "policy_state.pkl"
-    print(f"  Loading: {policy_pkl.relative_to(checkpoint_path.parent.parent.parent)}")
+    print(f"  Loading policy from: {policy_pkl.relative_to(checkpoint_path.parent.parent.parent)}")
 
     with open(policy_pkl, "rb") as f:
         state = pickle.load(f)
 
-    if "weights" in state:
-        weights = state["weights"]
-    elif "model" in state:
-        weights = state["model"]
-    else:
-        weights = state
+    weights = state.get("weights") or state.get("model") or state
 
-    kestrel_obs_dim = 378
+    mlp_key = next((k for k in weights if "mlp.0.weight" in k), None)
+    if mlp_key is None:
+        raise ValueError("Could not find mlp.0.weight in checkpoint")
+
+    logits_key = next((k for k in weights if "logits_layer.weight" in k), None)
+    if logits_key is None:
+        raise ValueError("Could not find logits_layer.weight in checkpoint")
+
+    mlp_input_dim = weights[mlp_key].shape[1]
+    n_actions     = weights[logits_key].shape[0]
+
+    # Inferir obs_dim: mlp_input = embed*6 + rest_dim
+    # rest_dim = obs_dim - waiting_dim - running_dim = obs_dim - 224 - 128
+    embed_dim   = 64
+    rest_dim    = mlp_input_dim - embed_dim * 6  
+    obs_dim     = 224 + 128 + rest_dim            # waiting + running + rest
+
+    print(f"  Inferred: mlp_input={mlp_input_dim}, rest_dim={rest_dim}, obs_dim={obs_dim}, n_actions={n_actions}")
+
+    #Use this obs if you want to use set_transformer_kestrel1 with RUN_FEATS=7
+    #kestrel_obs_dim = 378
+    #If RUN_FEATS=8, 394
+
 
     obs_space = spaces.Dict({
-        "obs": spaces.Box(
-            low=0.0,
-            high=1.0,
-            shape=(kestrel_obs_dim,),
-            dtype=np.float32
-        ),
-        "action_mask": spaces.Box(
-            low=0.0,
-            high=1.0,
-            shape=(N_ACTIONS,),
-            dtype=np.float32
-        ),
+        "obs":         spaces.Box(0.0, 1.0, shape=(obs_dim,), dtype=np.float32),
+        "action_mask": spaces.Box(0.0, 1.0, shape=(n_actions,), dtype=np.float32),
     })
 
     model = SetTransformerScheduler(
         obs_space    = obs_space,
-        action_space = spaces.Discrete(N_ACTIONS),
-        num_outputs  = N_ACTIONS,
+        action_space = spaces.Discrete(n_actions),
+        num_outputs  = n_actions,
         model_config = {},
         name         = "set_transformer_kestrel",
     )
 
     model_keys = set(model.state_dict().keys())
-
-    # Map checkpoint keys → model keys (strip RLlib prefixes)
     filtered_w = {}
     for k, v in weights.items():
         clean_k = k
         for prefix in ["_model.", "model.", "module.", "default_policy."]:
             if clean_k.startswith(prefix):
                 clean_k = clean_k[len(prefix):]
-        # Try suffix fallback
         if clean_k not in model_keys and "." in clean_k:
             suffix = clean_k.split(".", 1)[1]
             if suffix in model_keys:
@@ -190,13 +193,9 @@ def load_set_transformer_policy(checkpoint_path: Path):
 
     model.load_state_dict(filtered_w, strict=False)
     model.eval()
-    print(f"  ✓ SetTransformerScheduler loaded\n")
+    print(f"  ✓ SetTransformerScheduler loaded (obs_dim={obs_dim}, n_actions={n_actions})\n")
 
     def action_fn(obs_dict: dict) -> int:
-        """
-        Wraps the env obs dict into the format SetTransformerScheduler.forward() expects.
-        The action mask is applied inside forward() via log-mask — no external masking needed.
-        """
         with torch.no_grad():
             input_dict = {
                 "obs": {
@@ -208,6 +207,7 @@ def load_set_transformer_policy(checkpoint_path: Path):
             return int(logits.argmax(dim=-1).item())
 
     return action_fn
+
 
 
 # ── Stratified window generation ──────────────────────────────────────────────
@@ -240,15 +240,24 @@ def compute_stratified_starts(n_test: int, episode_jobs: int,
 
 # ── Runner (no render for speed) ─────────────────────────────────────────────
 
-def run_ppo_on_window(action_fn, env) -> dict:
-    """Run the SetTransformer policy for one window. No render - optimised for speed."""
+def run_ppo_on_window(action_fn, env, render_path=None) -> dict:
+    """Run the SetTransformer policy for one window."""
+    import contextlib
     obs, _ = env.reset()
     done   = False
     steps  = 0
-    while not done:
-        action = action_fn(obs)
-        obs, _, done, _, _ = env.step(action)
-        steps += 1
+    render_file = open(render_path, "w", encoding="utf-8") if render_path else None
+    try:
+        while not done:
+            action = action_fn(obs)
+            obs, _, done, _, _ = env.step(action)
+            steps += 1
+            if render_file and (steps % 50 == 0 or done):
+                with contextlib.redirect_stdout(render_file):
+                    env.render(last_action=action)
+    finally:
+        if render_file:
+            render_file.close()
     m = env.get_metrics()
     m["steps"] = steps
     return m
@@ -516,6 +525,9 @@ def main():
     # ── Run all windows ───────────────────────────────────────────────────────
     all_window_results = []
     methods_seen       = []
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    dir_plot = RESULTS_DIR / f"plots23_{timestamp}"
+    dir_plot.mkdir(parents=True, exist_ok=True)
 
     for w_idx, (start, label, period) in enumerate(zip(starts, win_labels, period_ids)):
         t_win = time.time()
@@ -533,11 +545,12 @@ def main():
         }
         window_results = {}
 
-        # PPO SetTransformer - no render for speed
+        # PPO SetTransformer 
         if action_fn is not None:
             t0  = time.time()
             env = KestrelHPCEnv(dict(env_config))
-            m   = run_ppo_on_window(action_fn, env)
+            render_path = dir_plot / f"render_ppo_{label}.txt"
+            m   = run_ppo_on_window(action_fn, env, render_path)
             m   = enrich_metrics(m, env)
             window_results[ppo_label] = m
             if ppo_label not in methods_seen:
@@ -611,7 +624,7 @@ def main():
 
     # ── Save results ──────────────────────────────────────────────────────────
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
-    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+   
 
     dir_plot = RESULTS_DIR / f"plots23_{timestamp}"
     dir_plot.mkdir(parents=True, exist_ok=True)
@@ -629,14 +642,14 @@ def main():
             }
         } for i, (s, wr) in enumerate(zip(starts, all_window_results))], f, indent=2)
 
-    avg_path = RESULTS_DIR / f"eval23_averaged_{timestamp}.json"
+    avg_path = dir_plot / f"eval23_averaged_{timestamp}.json"
     with open(avg_path, "w") as f:
         json.dump({
             method: {k: v for k, v in m.items() if k in SCALAR_KEYS}
             for method, m in averaged.items()
         }, f, indent=2)
 
-    period_path = RESULTS_DIR / f"eval23_by_period_{timestamp}.json"
+    period_path = dir_plot / f"eval23_by_period_{timestamp}.json"
     with open(period_path, "w") as f:
         json.dump({
             str(p): {
