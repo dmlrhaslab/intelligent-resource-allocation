@@ -115,7 +115,7 @@ EPISODE_TIMEOUT_S = 14 * 86400.0
 
 # Observation space dimensions
 JOB_FEATS           = 7    # per pending job: nodes, cores, GPUs, mem, walltime, QoS, age
-RUN_FEATS           = 7    # per running job: remaining, nodes, cores, one-hot pool (4 bits)
+RUN_FEATS           = 8    # per running job: remaining, nodes, cores, one-hot pool (4 bits)
 RUN_WINDOW          = 16   # number of running jobs shown (soonest to complete)
 QUEUE_AGG_FEATS     = 8    # aggregate queue statistics
 POOL_RELEASE_FEATS  = 4    # min remaining time per pool
@@ -274,7 +274,7 @@ class EagleHPCEnv(gym.Env):
             + DEFER_FEATS
             + CLUSTER_FEATS
         )
-        # window_size=32: 224 + 112 + 8 + 4 + 1 + 4 + 4 + 3 + 12 = 372
+        # window_size=32: 224 + 128 + 8 + 4 + 1 + 4 + 4 + 3 + 12 = 388
 
         self.observation_space = spaces.Dict({
             "obs":         spaces.Box(0.0, 1.0, (self._obs_dim,), dtype=np.float32),
@@ -856,7 +856,9 @@ class EagleHPCEnv(gym.Env):
             buf[off]       = min(job["remaining"] / MAX_WALLTIME_S, 1.0)
             buf[off+1]     = job["nodes_req"] / max(TOTAL_NODES, 1)
             buf[off+2]     = job["cores_req"] / max(MAX_CORES, 1)
-            buf[pool_base] = 1.0
+            
+            pool_id = self._pool_idx[job["pool"]]
+            buf[off+3+pool_id] = 1.0
             off += RUN_FEATS
 
         # -- 3. Queue aggregate statistics ------------------------------------
@@ -877,7 +879,7 @@ class EagleHPCEnv(gym.Env):
             buf[off+4] = min(n_gpu   / max(q_len, 1), 1.0)
             buf[off+5] = min(n_small / max(q_len, 1), 1.0)
             buf[off+6] = min(n_large / max(q_len, 1), 1.0)
-            buf[off+7] = min(q_len   / 500.0,         1.0)
+            buf[off+7] = min(q_len   / 5000.0,         1.0)
 
         # ── 4. Pool release times ──────────────────────────────────────────────
         # Single O(n) pass over running_jobs - avoids O(n * n_pools) nested loops
@@ -948,8 +950,11 @@ class EagleHPCEnv(gym.Env):
             pool_mask = self._eligible_pools_mask(self._job_to_schedule).astype(np.float32)
             j = self._job_to_schedule
             best_pool, _ = self._best_eligible_pool(j)
-            best_pool_full = (best_pool is not None and
-                              self.pool_free_nodes[best_pool] < j["nodes_req"])
+            best_pool_full = (
+                best_pool is not None
+                and self.pool_free_nodes[best_pool] < j["nodes_req"]
+            )
+            
             can_defer = float(
                 j["n_defers"] < MAX_DEFERS
                 and j["age"] < j["wallclock_req"] * 0.5
@@ -1065,10 +1070,13 @@ class EagleHPCEnv(gym.Env):
                 head_age = head_job["age"] if head_job else 0.0
                 job_age  = self._job_to_schedule["age"]
 
+                queue_len = len(self.pending_jobs)
+                congestion_mult = 1.0 + min(queue_len / 2000.0, 1.5)
+
                 r_wait = -self.alpha * (
                     0.8 * min(head_age / MAX_WAIT_REF_S, 1.0) +
                     0.2 * min(job_age  / MAX_WAIT_REF_S, 1.0)
-                )
+                ) * congestion_mult
 
                 self._assign_job(self._job_to_schedule, target_pool)
 
@@ -1088,7 +1096,13 @@ class EagleHPCEnv(gym.Env):
                             r_waste -= self.delta * running["gpu_waste"]
                         else:
                             # CPU job on GPU pool: flat scarcity penalty
-                            r_waste -= 1.0  
+                            cpu_pool_available = any(
+                                mask[self._pool_idx[p]] for p in ["standard", "large", "huge"]
+                            )
+                            if cpu_pool_available:
+                                r_waste -= 1.0
+                            else:
+                                r_waste -= 0.3
                 else:
                     r_waste = 0.0
 

@@ -7,7 +7,7 @@ import gymnasium as gym
 
 class SetTransformerScheduler(TorchModelV2, nn.Module):
     """
-    Set Transformer para Eagle HPC Scheduler.
+    Set Transformer for Eagle HPC Scheduler.
     """
 
     def __init__(self, obs_space, action_space, num_outputs, model_config, name):
@@ -15,35 +15,36 @@ class SetTransformerScheduler(TorchModelV2, nn.Module):
         nn.Module.__init__(self)
 
         # ── Static dimensions ──
-        self.job_feats = 7
-        self.n_jobs    = 32
-        self.queue_dim = self.n_jobs * self.job_feats          # 7 * 32 = 224
+        self.waiting_job_feats = 7
+        self.running_job_feats = 8
+        self.waiting_jobs = 32
+        self.running_jobs = 16
 
-        print(f"[SetTransformer_Eavluation] Inicializando com obs_space={obs_space} | action_space={action_space}")
-        
-        # if isinstance(obs_space, gym.spaces.Dict):
-        #     self.total_obs_dim = obs_space["obs"].shape[0]
-        # else:
-        #     self.total_obs_dim = obs_space.original_space["obs"].shape[0]
-        
+        self.waiting_dim = self.waiting_jobs * self.waiting_job_feats        # 7 * 32 = 224
+        self.running_dim = self.running_jobs * self.running_job_feats        # 8 * 16 = 128
+
         # Eagle - no co-alocation - 4 actions
         #self.total_obs_dim = 369          
 
         # Eagle - no co-alocation - 5 actions 
-        #self.total_obs_dim = 372  
+        self.total_obs_dim = 388
 
         # Eagle - co-alocation - 7 actions
         #self.total_obs_dim = 383
 
         # Eagle - co-alocation - 10 actions
-        self.total_obs_dim = 392
+        #self.total_obs_dim = 392
 
         embed_dim = 64
         n_heads   = 4
 
         # ── Jobs Embedding ─────────────────────────────────────
-        self.job_embed = nn.Sequential(
-            nn.Linear(self.job_feats, embed_dim),
+        self.waiting_embed = nn.Sequential(
+            nn.Linear(self.waiting_job_feats, embed_dim),
+            nn.ReLU(),
+        )
+        self.running_embed = nn.Sequential(
+            nn.Linear(self.running_job_feats, embed_dim),
             nn.ReLU(),
         )
 
@@ -56,8 +57,21 @@ class SetTransformerScheduler(TorchModelV2, nn.Module):
         )
         self.attn_norm = nn.LayerNorm(embed_dim)
 
-        # ── Final MLP (273 dimensions) ──────────────────────
-        mlp_input_dim = embed_dim * 2 + (self.total_obs_dim - self.queue_dim)  # 64*2+145 = 273
+        #Final MLP  
+        rest_dim = self.total_obs_dim - self.waiting_dim - self.running_dim
+
+        assert rest_dim > 0, (
+            f"rest_dim={rest_dim}. "
+            f"obs_dim={self.total_obs_dim}, "
+            f"waiting_dim={self.waiting_dim}, "
+            f"running_dim={self.running_dim}"
+        )
+
+        mlp_input_dim = embed_dim * 6 + rest_dim 
+
+        print(f"[SetTransformer] obs_dim={self.total_obs_dim} | "
+            f"waiting_dim={self.waiting_dim} | running_dim={self.running_dim} | rest_dim={rest_dim} | "
+            f"mlp_input={mlp_input_dim} | outputs={num_outputs}")
 
         self.mlp = nn.Sequential(
             nn.Linear(mlp_input_dim, 256),
@@ -71,41 +85,67 @@ class SetTransformerScheduler(TorchModelV2, nn.Module):
 
         self._features = None
 
-        print(f"[SetTransformer] Inicializado com queue_dim=224 | total_obs={self.total_obs_dim} | mlp_input=273")
+        assert self.total_obs_dim >= (
+            self.waiting_dim + self.running_dim
+        ), (
+            f"obs_dim={self.total_obs_dim} "
+            f"too small for waiting={self.waiting_dim} "
+            f"and running={self.running_dim}"
+        )
 
     @override(TorchModelV2)
     def forward(self, input_dict, state, seq_lens):
 
         if isinstance(input_dict["obs"], dict):
-            obs = input_dict["obs"]["obs"].float()      # (B, 372)
+            obs = input_dict["obs"]["obs"].float()      # (B, 388)
         else:
             obs = input_dict["obs"].float()             # fallback if obs is not a dict
 
         mask = input_dict["obs"]["action_mask"].float() if isinstance(input_dict["obs"], dict) else input_dict.get("action_mask", None)
 
         # ── Split queue / rest ────────────────────────────────
-        queue = obs[:, :self.queue_dim].reshape(-1, self.n_jobs, self.job_feats)   # (B, 32, 7)
-        rest  = obs[:, self.queue_dim:]                                            # (B, 145)
+        waiting = obs[:, :self.waiting_dim].reshape(-1, self.waiting_jobs, self.waiting_job_feats)   # (B, 32, 7)
+        running = obs[:, self.waiting_dim:self.waiting_dim + self.running_dim].reshape(-1, self.running_jobs, self.running_job_feats)  # (B, 16, 8)
+        rest  = obs[:, self.waiting_dim + self.running_dim:]                                            # (B, 36)
 
         # ── Separate the priority job ──────────────────────────────────
-        job_current = queue[:, 0, :]      # (B, 7)
-        queue_rest  = queue[:, 1:, :]     # (B, 31, 7)
+        job_current = waiting[:, 0, :]      # (B, 7)
+        waiting_rest  = waiting[:, 1:, :]     # (B, 31, 7)
 
         # ── Embeddings ─────────────────────────────────────────
-        job_emb   = self.job_embed(job_current)          # (B, 64)
-        queue_emb = self.job_embed(queue_rest)           # (B, 31, 64)
+        job_emb   = self.waiting_embed(job_current)          # (B, 64)
+        waiting_emb = self.waiting_embed(waiting_rest)       # (B, 31, 64)
+        running_emb = self.running_embed(running)            # (B, 16, 64)
 
         # ── Self-Attention ─────────────────────────────────────
-        self_out, _ = self.attn(queue_emb, queue_emb, queue_emb)
-        queue_ctx = self.attn_norm(queue_emb + self_out)     # (B, 31, 64)
+        # waiting 
+        waiting_out, _ = self.attn(waiting_emb, waiting_emb, waiting_emb)
+        waiting_ctx = self.attn_norm(waiting_emb + waiting_out)     # (B, 31, 64)
+
+        # running
+        running_out, _ = self.attn(running_emb, running_emb, running_emb)
+        running_ctx = self.attn_norm(running_emb + running_out)     # (B, 16, 64)
 
         # Cross-attention: job queries the queue context
+        # waiting
         job_q = job_emb.unsqueeze(1)                         # (B, 1, 64)
-        cross_out, _ = self.attn(job_q, queue_ctx, queue_ctx)
-        job_ctx = cross_out.squeeze(1)                       # (B, 64)
+        waiting_cross, _ = self.attn(job_q, waiting_ctx, waiting_ctx)
+        waiting_job_ctx = waiting_cross.squeeze(1)                       # (B, 64)
 
-        combined = torch.cat([job_ctx, queue_ctx.mean(dim=1), rest], dim=1)
-    
+        # running
+        running_cross, _ = self.attn(job_q, running_ctx, running_ctx)
+        running_job_ctx = running_cross.squeeze(1)                # (B, 64)
+
+        # waiting mean and max
+        waiting_mean = waiting_ctx.mean(dim=1)
+        waiting_max  = waiting_ctx.max(dim=1).values
+
+        # running mean and max
+        running_mean = running_ctx.mean(dim=1)
+        running_max  = running_ctx.max(dim=1).values
+
+        combined   = torch.cat([waiting_job_ctx, running_job_ctx, waiting_mean, waiting_max, running_mean, running_max, rest], dim=1)
+
         self._features = self.mlp(combined)
 
         logits = self.logits_layer(self._features)

@@ -14,6 +14,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 from pathlib import Path
 from typing import Dict
+from matplotlib.patches import Patch
 
 
 # ── Colour palette ────────────────────────────────────────────────────────────
@@ -25,6 +26,15 @@ METHOD_COLORS = {
     "WorstFit":      "#e74c3c",
     "BackfillOnly":  "#e74c3c",
     "Random":        "#95a5a6",
+}
+
+LEGEND_NAMES = {
+    "PPO": "PPO Agent",
+    "FCFS+FirstFit": "FCFS + First-Fit",
+    "MemoryFitBest": "Memory Best-Fit",
+    "WorstFit": "Worst-Fit",
+    "BackfillOnly": "Backfill Only",
+    "Random": "Random"
 }
 
 def _color(method: str) -> str:
@@ -92,18 +102,17 @@ def _plot_bar(metrics_dict: Dict[str, Dict], output_dir: Path):
                  fontsize=14, fontweight="bold", y=1.01)
 
     for ax, (key, label, higher_is_better) in zip(axes.flat, panels):
-        values = [
-            metrics_dict[m].get(key, 0) * 100 if key == "avg_gpu_waste_pct"
-            else metrics_dict[m].get(key, 0)
-            for m in methods
-        ]
+        values = [ metrics_dict[m].get(key, 0) for m in methods ]
         bars   = ax.bar(methods, values, color=colors, alpha=0.85,
                         edgecolor="white", linewidth=0.5)
 
         # Highlight best
-        best_idx = int(np.argmax(values) if higher_is_better else np.argmin(values))
-        bars[best_idx].set_edgecolor("black")
-        bars[best_idx].set_linewidth(2)
+        best_value = max(values) if higher_is_better else min(values)
+
+        for bar, value in zip(bars, values):
+            if abs(value - best_value) < 1e-2:  
+                bar.set_edgecolor("black")
+                bar.set_linewidth(2)
 
         # Value labels
         for bar, v in zip(bars, values):
@@ -123,14 +132,15 @@ def _plot_bar(metrics_dict: Dict[str, Dict], output_dir: Path):
                 ha="right", va="top", fontsize=8, color="#666")
 
     # Legend
-    from matplotlib.patches import Patch
-    seen = {}
-    for m, c in zip(methods, colors):
-        label = "PPO agent" if "PPO" in m else "Baseline"
-        seen[label] = c
-    handles = [Patch(color=c, label=l) for l, c in seen.items()]
-    fig.legend(handles=handles, loc="lower center", ncol=len(handles),
-               fontsize=9, frameon=False, bbox_to_anchor=(0.5, -0.02))
+    handles = [
+        Patch( color=_color(m), label=LEGEND_NAMES.get(m, m))
+        for m in methods
+    ]
+
+    fig.legend(
+        handles=handles, loc="lower center", ncol=len(handles),
+        fontsize=9, frameon=False, bbox_to_anchor=(0.5, -0.02)
+    )
 
     plt.tight_layout()
     path = output_dir / "comparison_bar.png"

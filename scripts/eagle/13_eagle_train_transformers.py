@@ -44,14 +44,14 @@ def load_split_info() -> dict:
 
 def main():
     parser = argparse.ArgumentParser(description="Train PPO scheduler on Eagle workload")
-    parser.add_argument("--iterations",      type=int,   default=100,
-                        help="Training iterations (default: 100)")
-    parser.add_argument("--workers",         type=int,   default=8,
-                        help="Parallel env runners (default: 8)")
+    parser.add_argument("--iterations",      type=int,   default=150,
+                        help="Training iterations (default: 150)")
+    parser.add_argument("--workers",         type=int,   default=6,
+                        help="Parallel env runners (default: 6)")
     parser.add_argument("--envs-per-worker", type=int,   default=1,
                         help="Envs per runner (default: 1, CPU-only)")
-    parser.add_argument("--episode-jobs",    type=int,   default=2000,
-                        help="Jobs per episode (default: 2000)")
+    parser.add_argument("--episode-jobs",    type=int,   default=5000,
+                        help="Jobs per episode (default: 5000)")
     parser.add_argument("--window-size",     type=int,   default=32,
                         help="Queue observation window (default: 32)")
     parser.add_argument("--sample-timeout",  type=float, default=600.0,
@@ -72,8 +72,8 @@ def main():
     envs_per_runner = args.envs_per_worker
     episode_steps   = args.episode_jobs
 
-    train_batch      = n_runners * episode_steps * 2   # ~16000 steps
-    minibatch        = max(500, train_batch // 8)      # ~2000 steps
+    train_batch      = n_runners * episode_steps       # 6 * 5000 = 30000 steps
+    minibatch        = max(500, train_batch // 8)      # 3750 steps
     rollout_fragment = episode_steps                   # 1 episode per rollout
 
     print("\n" + "=" * 70)
@@ -180,7 +180,7 @@ def main():
         .training(
             lr=2e-4, #1e-4 #3e-4
             gamma=0.98, #0.97
-            train_batch_size_per_learner=train_batch * 2, # Remove * 2
+            train_batch_size_per_learner=train_batch,
             #minibatch_size=minibatch,
             minibatch_size=max(1000, train_batch // 8),
             num_epochs=10, #8
@@ -224,7 +224,7 @@ def main():
                 num_to_keep=5,
             ),
             storage_path=str(CHECKPOINT_DIR),
-            name="ppo_eagle_v15_defer-transformers",
+            name="ppo_eagle_v16_df_mask",
             verbose=1,
         ),
     )

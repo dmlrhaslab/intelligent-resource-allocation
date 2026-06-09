@@ -45,8 +45,8 @@ def parse_args():
     p = argparse.ArgumentParser(
         description="Stratified evaluation of PPO SetTransformer on Kestrel test set"
     )
-    p.add_argument("--episode-jobs",       type=int, default=20_000,
-                   help="Jobs per evaluation window (default: 20000)")
+    p.add_argument("--episode-jobs",       type=int, default=10_000,
+                   help="Jobs per evaluation window (default: 10000)")
     p.add_argument("--n-periods",          type=int, default=3,
                    help="Number of temporal periods (default: 3)")
     p.add_argument("--windows-per-period", type=int, default=3,

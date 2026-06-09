@@ -888,9 +888,20 @@ class KestrelHPCEnv(gym.Env):
                 and j["age"] < j["wallclock_req"] * 0.5
                 and best_pool_full
             )
-            mask = np.append(pool_mask, can_defer)   # shape (6,)
+            
+            # Note: Defined a hybrid action mask that forces the agent to choose the standard pool when it is under 80% occupied and eligible. 
+            standard_occ = 1.0 - (self.pool_free_nodes["standard"] / POOL_SPECS["standard"]["nodes"])
+            standard_eligible = pool_mask[self._pool_idx["standard"]] > 0
+            
+            # If the standard has space (<80%) and the job fits, the PPO is REQUIRED to use it.
+            if standard_occ < 0.80 and standard_eligible:
+                mask = np.zeros(N_ACTIONS, dtype=np.float32)
+                mask[ACTION_STANDARD] = 1.0
+            else:
+                mask = np.append(pool_mask, can_defer)
+                
             if mask.sum() == 0:
-                mask = np.ones(N_ACTIONS, dtype=np.float32)
+                mask = np.ones(N_ACTIONS, dtype=np.float32)      
         else:
             mask = np.ones(N_ACTIONS, dtype=np.float32)
 
@@ -946,44 +957,31 @@ class KestrelHPCEnv(gym.Env):
                     and self.pool_free_nodes[best_pool] < j["nodes_req"]
                 )
 
-                # Invalid defer: starvation guard triggered or best pool is
-                # already available. Force allocation instead.
                 if starvation or not best_pool_full:
                     elig = self._eligible_pools_mask(j)
                     if best_pool is not None and elig[self._pool_idx[best_pool]]:
                         action = POOL_TO_ACTION[best_pool]
                     else:
                         action = int(np.argmax(elig))
-                    # Falls through to the pool allocation block below.
+                    # Falls through to pool allocation
 
                 else:
-                    # Valid defer: introduce a delay equal to the earliest
-                    # release time in the best-fit pool.
                     delay = self._next_release_time(best_pool)
-
                     j["n_defers"]      = j.get("n_defers", 0) + 1
                     j["eligible_after"] = self.current_time + delay
                     self.total_defers  += 1
 
-                    # Remove from current queue position.
                     for i, pj in enumerate(self.pending_jobs):
                         if pj["job_id"] == j["job_id"]:
                             self.pending_jobs.pop(i)
                             self._pending_keys.pop(i)
                             break
 
-                    # Re-insert at original submit_sec position so FCFS order
-                    # is preserved relative to other jobs (eligible_after
-                    # guards presentation, not queue position).
                     pos = bisect.bisect_right(self._pending_keys, j["submit_sec"])
                     self._pending_keys.insert(pos, j["submit_sec"])
                     self.pending_jobs.insert(pos, j)
 
-                    queue_len = len(self.pending_jobs)
-                    congestion_mult = 1.0 + min(queue_len / 1000.0, 4.0) 
-                    
-                    saturation = 1.0 - (self.pool_free_nodes[best_pool] / POOL_SPECS[best_pool]["nodes"])
-                    r_defer = -self.alpha * min(delay / MAX_WAIT_REF_S, 1.0) * (1.0 + 1.5 * saturation) * congestion_mult
+                    r_defer = -self.alpha * min(delay / MAX_WAIT_REF_S, 1.0)
                     reward  = r_defer + self._complete_jobs()
                     reward  = float(np.clip(reward / 10.0, -8.0, 8.0))
 
@@ -1012,7 +1010,6 @@ class KestrelHPCEnv(gym.Env):
             # POOL ALLOCATION (actions 0–4)
             # ================================================================
             if action not in ACTION_TO_POOL:
-                # Fallback: invalid action index - allocate to best available pool.
                 pool_mask = self._eligible_pools_mask(self._job_to_schedule)
                 action    = int(np.argmax(pool_mask))
 
@@ -1027,13 +1024,10 @@ class KestrelHPCEnv(gym.Env):
                 head_age = head_job["age"] if head_job else 0.0
                 job_age  = job["age"]
 
-                queue_len = len(self.pending_jobs)
-                queue_factor = min(queue_len / 2000.0, 1.5) # Amplifica até 2.5x
-                
                 r_wait = -self.alpha * (
                     0.8 * min(head_age / MAX_WAIT_REF_S, 1.0) +
                     0.2 * min(job_age  / MAX_WAIT_REF_S, 1.0)
-                ) * (1.0 + queue_factor)
+                )
 
                 # ── GPU misuse penalty ─────────────────────────────────────────
                 r_gpu_misuse = 0.0
@@ -1053,26 +1047,9 @@ class KestrelHPCEnv(gym.Env):
                 )
 
                 # ── Waste penalties ────────────────────────────────────────────
-                # r_core: unlike Eagle (36 cores/node everywhere), Kestrel has
-                #   104 cores on CPU pools vs 128 on GPU pools. Core waste is
-                #   therefore a meaningful signal for pool selection here.
-                # r_mem: primary pool selection signal across memory tiers
-                #   (256 → 1536 GB). Dominant differentiator between pools.
-                # gpu_waste is already captured by r_mem (GPU pools have larger
-                #   memory allocations) and by r_gpu_misuse - adding a third
-                #   GPU-specific penalty would double-count the same signal.
                 if running is not None:
                     r_core = -self.beta  * running["core_waste"]
-                    
-                    # SPILLOVER IMMUNITY: If the standard is saturated (>90%) and we use
-                    # a secondary pool, DO NOT penalize memory waste. It's the cost of draining the queue.
-                    standard_occ = 1.0 - (self.pool_free_nodes["standard"] / POOL_SPECS["standard"]["nodes"])
-                    is_spillover = (standard_occ > 0.90) and (target_pool != "standard")
-                    
-                    if is_spillover:
-                        r_mem = 0.0 
-                    else:
-                        r_mem = -self.gamma * running["mem_waste"]
+                    r_mem  = -self.gamma * running["mem_waste"]
                 else:
                     r_core = r_mem = 0.0
 

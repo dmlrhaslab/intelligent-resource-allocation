@@ -61,8 +61,8 @@ def parse_args():
     p = argparse.ArgumentParser(
         description="Stratified evaluation of SetTransformer PPO scheduler on Eagle test set"
     )
-    p.add_argument("--episode-jobs",       type=int,   default=10_000,
-                   help="Jobs per evaluation window (default: 10000)")
+    p.add_argument("--episode-jobs",       type=int,   default=20_000,
+                   help="Jobs per evaluation window (default: 20000)")
     p.add_argument("--n-periods",          type=int,   default=3,
                    help="Number of temporal periods to stratify over (default: 3)")
     p.add_argument("--windows-per-period", type=int,   default=3,
@@ -86,11 +86,11 @@ def load_split_info() -> dict:
 
 def find_best_checkpoint(checkpoint_dir: Path) -> Path:
     ppo_dirs = sorted(
-        [p for p in checkpoint_dir.glob("*/PPO_eagle-scheduler_8ebf4*") if p.is_dir()],
+        [p for p in checkpoint_dir.glob("*/PPO_eagle-scheduler_*") if p.is_dir()],
         key=lambda p: p.stat().st_mtime,
     )
     ppo_dirs += sorted(
-        [p for p in checkpoint_dir.glob("PPO_eagle-scheduler_8ebf4*") if p.is_dir()],
+        [p for p in checkpoint_dir.glob("PPO_eagle-scheduler_*") if p.is_dir()],
         key=lambda p: p.stat().st_mtime,
     )
     # Fallback: any Eagle PPO experiment
@@ -205,8 +205,6 @@ def load_set_transformer_policy(checkpoint_path: Path):
 
 
 # ── Stratified window generation ─────────────────────────────────────────────
-# Identical to 11.1 - do not modify if you want comparable windows
-
 def compute_stratified_starts(n_test: int, episode_jobs: int,
                                n_periods: int, windows_per_period: int):
     period_size = n_test // n_periods
@@ -298,7 +296,7 @@ def aggregate_by_period(all_results: list, period_ids: list, n_periods: int) -> 
     return by_period
 
 
-# ── Reporting - identical format to 11.1 ─────────────────────────────────────
+# ── Reporting ─────────────────────────────────────
 
 def print_results_table(results: dict, title: str = "RESULTS"):
     print("\n" + "=" * 105)
@@ -417,10 +415,13 @@ def main():
         "Random":        evaluate_random,
     }
 
+    # ── Run all windows ───────────────────────────────────────────────────────
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
-    timestamp          = datetime.now().strftime("%Y%m%d_%H%M%S")
     all_window_results = []
     methods_seen       = []
+    timestamp          = datetime.now().strftime("%Y%m%d_%H%M%S")
+    dir_plot = RESULTS_DIR / f"plots14_{timestamp}"
+    dir_plot.mkdir(parents=True, exist_ok=True)
 
     for w_idx, (start, label, period) in enumerate(zip(starts, win_labels, period_ids)):
         t_win   = time.time()
@@ -432,7 +433,6 @@ def main():
               + ("  [RENDER]" if is_last else ""))
         print(f"{'─' * 76}")
 
-        # Identical env_config to 11.1 - warmup_utilization and warmup_seed always present
         env_config = {
             "data_ref":           data_ref,
             "window_size":        32,
@@ -449,7 +449,7 @@ def main():
             _reset_seeds()
             t0          = time.time()
             env         = EagleHPCEnvWithMetrics(dict(env_config))
-            render_path = (RESULTS_DIR / f"render_last_window_{timestamp}.txt") if is_last else None
+            render_path = (dir_plot / f"render_last_window_{timestamp}.txt") if is_last else None
             m           = run_ppo_on_window(action_fn, env, render_path=render_path)
             window_results["PPO"] = m
             if "PPO" not in methods_seen:
@@ -493,7 +493,7 @@ def main():
     averaged  = aggregate_windows(all_window_results)
     by_period = aggregate_by_period(all_window_results, period_ids, args.n_periods)
 
-    # ── Report - identical format to 11.1 ─────────────────────────────────────
+    # ── Report ─────────────────────────────────────
     print_results_table(averaged, title=f"AVERAGED RESULTS ({n_windows} windows × "
                                          f"{args.episode_jobs:,} jobs)")
     print_ppo_vs_fcfs(averaged)
@@ -504,7 +504,7 @@ def main():
     print_distribution(all_window_results, methods_seen,
                        metric="avg_slowdown",    label="Slowdown")
 
-    # Per-period breakdown - identical format to 11.1
+    # Per-period breakdown
     print(f"\n{'─' * 76}")
     print("PER-PERIOD BREAKDOWN  [avg_wait_time_h]")
     print(f"{'─' * 76}")
@@ -518,7 +518,7 @@ def main():
                 print(f"    {method:<20}  wait={wt:.2f}h  p95={p95:.2f}h  "
                       f"slowdown={sl:.2f}")
 
-    # Per-window table - identical format to 11.1
+    # Per-window table 
     print(f"\n{'─' * 76}")
     print("PER-WINDOW DETAIL  [wait_h]")
     print(f"{'─' * 76}")
@@ -531,8 +531,8 @@ def main():
                 row += f"  {wr[method]['avg_wait_time_h']:>5.1f}h"
         print(row)
 
-    # ── Save - identical keys and structure to 11.1 ───────────────────────────
-    per_window_path = RESULTS_DIR / f"eval14_per_window_{timestamp}.json"
+    # ── Save  ───────────────────────────
+    per_window_path = dir_plot / f"eval14_per_window_{timestamp}.json"
     with open(per_window_path, "w") as f:
         json.dump([{
             "window":    i + 1,
@@ -546,14 +546,14 @@ def main():
             }
         } for i, (s, wr) in enumerate(zip(starts, all_window_results))], f, indent=2)
 
-    avg_path = RESULTS_DIR / f"eval14_averaged_{timestamp}.json"
+    avg_path = dir_plot / f"eval14_averaged_{timestamp}.json"
     with open(avg_path, "w") as f:
         json.dump({
             method: {k: v for k, v in m.items() if k in SCALAR_KEYS}
             for method, m in averaged.items()
         }, f, indent=2)
 
-    period_path = RESULTS_DIR / f"eval14_by_period_{timestamp}.json"
+    period_path = dir_plot / f"eval14_by_period_{timestamp}.json"
     with open(period_path, "w") as f:
         json.dump({
             str(p): {
@@ -567,13 +567,11 @@ def main():
     print(f"  Averaged    : {avg_path}")
     print(f"  By period   : {period_path}")
 
-    # ── Plots - same call as 11.1 ─────────────────────────────────────────────
+    # ── Plots ─────────────────────────────────────────────
     try:
         from src.evaluation.visualizations import plot_comparison
-        plots_dir = RESULTS_DIR / f"plots14_{timestamp}"
-        plots_dir.mkdir(parents=True, exist_ok=True)
-        plot_comparison(averaged, plots_dir)
-        print(f"  Plots       : {plots_dir}")
+        plot_comparison(averaged, dir_plot)
+        print(f"  Plots       : {dir_plot}")
     except Exception as e:
         print(f"  Plots skipped: {e}")
 
