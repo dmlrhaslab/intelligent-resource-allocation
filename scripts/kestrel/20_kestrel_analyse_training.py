@@ -41,11 +41,11 @@ def find_latest_experiment(checkpoint_dir: Path) -> Path:
     Searches checkpoints/*/PPO_* and checkpoints/PPO_* for backwards compat.
     """
     ppo_dirs = sorted(
-        [p for p in checkpoint_dir.glob("*/PPO_kestrel-scheduler_*") if p.is_dir()],
+        [p for p in checkpoint_dir.glob("*/PPO_kestrel-*") if p.is_dir()],
         key=lambda p: p.stat().st_mtime,
     )
     ppo_dirs += sorted(
-        [p for p in checkpoint_dir.glob("PPO_kestrel-scheduler_*") if p.is_dir()],
+        [p for p in checkpoint_dir.glob("PPO_kestrel-*") if p.is_dir()],
         key=lambda p: p.stat().st_mtime,
     )
     if not ppo_dirs:
