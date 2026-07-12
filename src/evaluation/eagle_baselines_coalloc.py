@@ -17,6 +17,7 @@ Baselines:
   GreedyCoalloc  - prefers half slot when mixed nodes exist, else first-fit
 """
 
+import time
 import numpy as np
 from typing import Dict, Optional
 
@@ -31,6 +32,24 @@ WORSTFIT_ORDER         = ["gpu", "huge", "large", "standard"]
 
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
+def _compute_latency_metrics(decision_times: list) -> Dict:
+    if not decision_times:
+        return {
+            "total_inference_time_s": 0.0,
+            "avg_inference_time_ms": 0.0,
+            "p50_inference_time_ms": 0.0,
+            "p95_inference_time_ms": 0.0,
+            "p99_inference_time_ms": 0.0,
+        }
+    
+    arr = np.array(decision_times) * 1000.0
+    return {
+        "total_inference_time_s": float(np.sum(arr) / 1000.0),
+        "avg_inference_time_ms": float(np.mean(arr)),
+        "p50_inference_time_ms": float(np.percentile(arr, 50)),
+        "p95_inference_time_ms": float(np.percentile(arr, 95)),
+        "p99_inference_time_ms": float(np.percentile(arr, 99)),
+    }
 
 def _empty_coalloc_metrics(steps: int) -> Dict:
     return {
@@ -60,9 +79,12 @@ def _run_episode_full(env: EagleHPCEnvCoalloc, pool_order: list,
     done   = False
     steps  = 0
     action_counts = {i: 0 for i in range(N_ACTIONS)}
+    decision_times = []
 
     while not done:
         mask = obs["action_mask"]
+
+        t0 = time.perf_counter()
 
         if random_fit:
             full_eligible = [POOL_TO_FULL_ACTION[p] for p in POOL_PRIORITY_FIRSTFIT
@@ -72,6 +94,8 @@ def _run_episode_full(env: EagleHPCEnvCoalloc, pool_order: list,
             action = _pick_full_action(mask, WORSTFIT_ORDER)
         else:
             action = _pick_full_action(mask, pool_order)
+        t1 = time.perf_counter()
+        decision_times.append(t1 - t0)
 
         action_counts[action] += 1
         obs, _, done, _, _ = env.step(action)
@@ -79,6 +103,7 @@ def _run_episode_full(env: EagleHPCEnvCoalloc, pool_order: list,
 
     m = env.get_metrics()
     m.update(_empty_coalloc_metrics(steps))
+    m.update(_compute_latency_metrics(decision_times))
     m["action_counts"] = action_counts
     return m
 
@@ -96,11 +121,13 @@ def evaluate_memory_fit_best(env: EagleHPCEnvCoalloc) -> Dict:
     done   = False
     steps  = 0
     action_counts = {i: 0 for i in range(N_ACTIONS)}
+    decision_times = []
 
     while not done:
         mask = obs["action_mask"]
         job  = env._job_to_schedule
 
+        t0 = time.perf_counter()
         action = None
         if job is not None:
             mem_req_gb = job.get("mem_req_mb", 0) / 1024.0
@@ -118,6 +145,8 @@ def evaluate_memory_fit_best(env: EagleHPCEnvCoalloc) -> Dict:
 
         if action is None:
             action = _pick_full_action(mask, POOL_PRIORITY_FIRSTFIT)
+        t1 = time.perf_counter()
+        decision_times.append(t1 - t0)
 
         action_counts[action] += 1
         obs, _, done, _, _ = env.step(action)
@@ -125,6 +154,7 @@ def evaluate_memory_fit_best(env: EagleHPCEnvCoalloc) -> Dict:
 
     m = env.get_metrics()
     m.update(_empty_coalloc_metrics(steps))
+    m.update(_compute_latency_metrics(decision_times))
     m["action_counts"] = action_counts
     return m
 
@@ -154,12 +184,14 @@ def evaluate_greedy_coalloc(env: EagleHPCEnvCoalloc) -> Dict:
     half_count    = 0
     coloc_count   = 0
     action_counts = {i: 0 for i in range(N_ACTIONS)}
+    decision_times = []
 
     while not done:
         mask   = obs["action_mask"]
         action = None
 
-        # 1. Half no primeiro pool elegível
+        t0 = time.perf_counter()
+        # 1. Half in the first eligible pool
         for pool in POOL_PRIORITY_FIRSTFIT:
             half_action = POOL_TO_FULL_ACTION[pool] + 1
             if half_action < N_ACTIONS and mask[half_action] > 0:
@@ -170,10 +202,13 @@ def evaluate_greedy_coalloc(env: EagleHPCEnvCoalloc) -> Dict:
         if action is None:
             action = _pick_full_action(mask, POOL_PRIORITY_FIRSTFIT)
 
-        # 3. Último recurso: qualquer ação válida
+        # 3. Last resort: pick any valid action 
         if action is None or mask[action] == 0:
             valid  = np.where(mask > 0)[0]
             action = int(valid[0]) if len(valid) > 0 else 0
+
+        t1 = time.perf_counter()
+        decision_times.append(t1 - t0)
 
         pool_name, slot = ACTION_TO_POOL_SLOT[action]
         action_counts[action] += 1
@@ -187,6 +222,7 @@ def evaluate_greedy_coalloc(env: EagleHPCEnvCoalloc) -> Dict:
 
     m = env.get_metrics()
     m.update(_empty_coalloc_metrics(steps))
+    m.update(_compute_latency_metrics(decision_times))
     m["half_slot_rate"]  = half_count / max(steps, 1)
     m["colocation_rate"] = coloc_count / max(half_count, 1)
     m["action_counts"]   = action_counts

@@ -3,15 +3,6 @@ Eagle HPC Environment with detailed metrics tracking
 =====================================================================
 Compatible with EagleHPCEnv (bisect-sorted lists, _pfn/_pfc arrays).
 
-Changes vs previous version:
-  - _complete_jobs overrides the bisect-based correctly
-    (pops from front of sorted list, updates _pfn/_pfc arrays)
-  - step() override preserves internal state
-  - ACTION_DEFER references (action space is now 5)
-  - warmup_utilization: optionally pre-fills the cluster with synthetic
-    running jobs so evaluation starts under realistic load conditions.
-  - Added metrics: invalid_actions, throughput_jobs_per_hour,
-    jain_fairness_index, wait_time_std, p95_wait_time_h.
 """
 
 import bisect

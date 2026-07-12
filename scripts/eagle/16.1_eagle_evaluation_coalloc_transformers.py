@@ -15,6 +15,7 @@ import argparse
 import contextlib
 from pathlib import Path
 from datetime import datetime
+import time
 
 import ray
 import numpy as np
@@ -112,8 +113,8 @@ def _run_baseline(env: EagleHPCEnvCoalloc,
 
 def parse_args():
     p = argparse.ArgumentParser()
-    p.add_argument("--episode-jobs",   type=int,  default=10_000)
-    p.add_argument("--n-windows",      type=int,  default=3)
+    p.add_argument("--episode-jobs",   type=int,  default=20_000)
+    p.add_argument("--n-windows",      type=int,  default=9)
     p.add_argument("--eval-starts",    type=str,  default=None,
                    help="Comma-separated start indices, e.g. '170256,223400,683496'")
     p.add_argument("--checkpoint",     type=str,  default=None)
@@ -154,12 +155,12 @@ def load_dataset(parquet_path: str):
 
 def find_best_checkpoint(checkpoint_dir: Path) -> Path:
     ppo_dirs = sorted(
-        [p for p in checkpoint_dir.glob("*PPO_eagle-coalloc_de45e*") if p.is_dir()],
+        [p for p in checkpoint_dir.glob("*PPO_eagle-coalloc_*") if p.is_dir()],
         key=lambda p: p.stat().st_mtime,
     )
     if not ppo_dirs:
         ppo_dirs = sorted(
-            [p for p in checkpoint_dir.glob("*/PPO_eagle-coalloc_de45e*") if p.is_dir()],
+            [p for p in checkpoint_dir.glob("*/PPO_eagle-coalloc_*") if p.is_dir()],
             key=lambda p: p.stat().st_mtime,
         )
     if not ppo_dirs:
@@ -182,22 +183,21 @@ def load_policy_once(checkpoint_path: Path):
     """
     import pickle
     import torch
-    from src.models.set_transformer_eagle import SetTransformerScheduler
+    from src.models.set_transformer_eaglev2 import SetTransformerScheduler
     import gymnasium as gym
 
     policy_pkl = checkpoint_path / "policies" / "default_policy" / "policy_state.pkl"
     print(f"  Loading: {policy_pkl.relative_to(checkpoint_path.parent.parent.parent.parent)}")
     with open(policy_pkl, "rb") as f:
         state = pickle.load(f)
-
     weights = state["weights"]
 
     # Infer obs_dim and n_actions from the saved weight shapes instead of
     # hardcoding them. mlp.0.weight shape = (256, embed*2 + rest_dim).
     # rest_dim = total_obs_dim - queue_dim  where queue_dim = 32*7 = 224.
     mlp0_in   = weights["mlp.0.weight"].shape[1]   # e.g. 294
-    rest_dim  = mlp0_in - 64 * 2                   # subtract embed_dim * 2
-    obs_dim   = rest_dim + 224                      # add back queue_dim
+    rest_dim  = mlp0_in - 64 * 6                   # subtract embed_dim * 2
+    obs_dim   = 224 + 128 + rest_dim                      # add back queue_dim
     n_actions = weights["logits_layer.weight"].shape[0]
 
     print(f"  Inferred obs_dim={obs_dim}, n_actions={n_actions} from checkpoint weights")
@@ -250,11 +250,20 @@ def run_ppo_on_window(action_fn, env: EagleHPCEnvCoalloc,
     defer_count   = 0
     action_counts = {i: 0 for i in range(N_ACTIONS)}
 
+    total_inference_time = 0.0
+    inference_times = [] 
+
     render_file = open(render_path, "w", encoding="utf-8") if render_path else None
 
     try:
         while not done:
+            t0 = time.perf_counter()
             action = action_fn(obs)
+            t1 = time.perf_counter()
+            
+            step_time = t1 - t0
+            total_inference_time += step_time
+            inference_times.append(step_time)
             mask   = obs["action_mask"]
 
             # Safety net: if the model chose a masked action, override it.
@@ -295,6 +304,19 @@ def run_ppo_on_window(action_fn, env: EagleHPCEnvCoalloc,
     m["colocation_rate"]      = coloc_count / max(half_count, 1)
     m["defer_rate"]           = defer_count / max(steps, 1)
     m["action_counts"]        = action_counts
+    
+    m["total_inference_time_s"] = total_inference_time
+    m["avg_inference_time_ms"]  = (total_inference_time / max(steps, 1)) * 1000.0
+    
+    if inference_times:
+        m["p50_inference_time_ms"] = float(np.percentile(inference_times, 50) * 1000.0)
+        m["p95_inference_time_ms"] = float(np.percentile(inference_times, 95) * 1000.0)
+        m["p99_inference_time_ms"] = float(np.percentile(inference_times, 99) * 1000.0)
+    else:
+        m["p50_inference_time_ms"] = 0.0
+        m["p95_inference_time_ms"] = 0.0
+        m["p99_inference_time_ms"] = 0.0
+
     return m
 
 
@@ -305,7 +327,9 @@ SCALAR_KEYS = [
     "avg_wait_time_h", "avg_turnaround_h", "avg_slowdown",
     "avg_core_waste_pct", "avg_mem_waste_pct", "avg_gpu_waste_pct",
     "half_slot_rate", "colocation_rate", "defer_rate",
-    "invalid_action_count", "invalid_action_rate",
+    "invalid_action_count", "invalid_action_rate", "total_inference_time_s",
+    "avg_inference_time_ms", "p50_inference_time_ms", "p95_inference_time_ms",
+    "p99_inference_time_ms",
 ]
 
 
@@ -380,6 +404,17 @@ def print_results(averaged: dict):
               f"(of half-slot steps)")
         print(f"  PPO defer rate     : {ppo.get('defer_rate', 0)*100:.1f}%  "
               f"(of all steps)")
+
+    if "PPO" in averaged:
+        ppo = averaged["PPO"]
+        print(f"\n{'=' * 65}")
+        print("PPO Inference Latency")
+        print(f"{'=' * 65}")
+        print(f"  Total inference time : {ppo.get('total_inference_time_s', 0.0):.2f} s")
+        print(f"  Avg per step         : {ppo.get('avg_inference_time_ms', 0.0):.3f} ms")
+        print(f"  P50 (median)         : {ppo.get('p50_inference_time_ms', 0.0):.3f} ms")
+        print(f"  P95                  : {ppo.get('p95_inference_time_ms', 0.0):.3f} ms")
+        print(f"  P99                  : {ppo.get('p99_inference_time_ms', 0.0):.3f} ms")
 
 
 # ── obs_dim compatibility probe ───────────────────────────────────────────────

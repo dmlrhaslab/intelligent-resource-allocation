@@ -1,5 +1,5 @@
 """
-eagle_env_coalloc_v2.py
+eagle_env_coalloc.py
 =======================
 Eagle HPC Scheduling Environment - with Co-allocation Support (v2).
 
@@ -118,7 +118,7 @@ MAX_GPUS          = 128
 EPISODE_TIMEOUT_S = 14 * 86400.0 # 14 days
 
 JOB_FEATS           = 7
-RUN_FEATS           = 7
+RUN_FEATS           = 8
 RUN_WINDOW          = 16
 QUEUE_AGG_FEATS     = 8
 POOL_RELEASE_FEATS  = 4
@@ -152,15 +152,15 @@ class EagleHPCEnvCoalloc(gym.Env):
         self.backfill_enabled = config.get("backfill_enabled", True)
         self.eval_start_idx   = config.get("eval_start_idx", None)
 
-        self.alpha    = config.get("alpha",    0.40)
-        self.beta     = config.get("beta",     0.15)
-        self.gamma    = config.get("gamma",    0.40)
-        self.delta    = config.get("delta",    0.25)
-        self.eps      = config.get("eps",      0.40)
-        self.eps_look = config.get("eps_look", 0.10)
+        self.alpha    = config.get("alpha",    0.50)
+        self.beta     = config.get("beta",     0.05)
+        self.gamma    = config.get("gamma",    0.50)
+        self.delta    = config.get("delta",    0.20)
+        self.eps      = config.get("eps",      0.00)
+        self.eps_look = config.get("eps_look", 0.15)
 
-        self.r_opportunity_penalty = config.get("r_opportunity_penalty", 0.20)
-        self.r_colocation_bonus    = config.get("r_colocation_bonus",    0.25)
+        self.r_opportunity_penalty = config.get("r_opportunity_penalty", 0.50)
+        self.r_colocation_bonus    = config.get("r_colocation_bonus",    0.40)
 
         data_ref = config.get("data_ref", None)
         if data_ref is not None:
@@ -224,7 +224,7 @@ class EagleHPCEnvCoalloc(gym.Env):
 
     def _build_spaces(self):
         self._obs_dim = (self.window_size * JOB_FEATS # 32 * 7 = 224
-                         + RUN_WINDOW * RUN_FEATS # 16 * 7 = 112
+                         + RUN_WINDOW * RUN_FEATS # 16 * 8 = 128
                          + QUEUE_AGG_FEATS # 8
                          + POOL_RELEASE_FEATS # 4
                          + IS_BACKFILL_FEATS # 1
@@ -528,21 +528,30 @@ class EagleHPCEnvCoalloc(gym.Env):
             "eligible_after": 0.0,
         }
 
-    def _determine_schedulable_job(self) -> bool:
+    def _determine_schedulable_job(self) -> Tuple[bool, float]:
+        """
+        Advance arrivals / completions / time until a schedulable job is found.
+
+        Returns (has_next, throughput_reward), where throughput_reward is the SUM
+        of all completion bonuses (eps per completed job) accrued while advancing
+        the clock to the next decision point. Previously these completions
+        happened here and their reward was silently discarded by the caller.
+        """
         _last_completed = self.jobs_completed
         _last_arrived   = self.job_idx
         _backfill_cache: Optional[Dict] = None
         _cache_valid    = False
+        throughput      = 0.0
 
         while True:
             self._advance_arrivals()
-            self._complete_jobs()
+            throughput += self._complete_jobs()
 
             if (self.job_idx >= len(self._episode_indices)
                     and not self.pending_jobs
                     and not self.running_jobs):
                 self._job_to_schedule = None
-                return False
+                return False, throughput
 
             if self.jobs_completed != _last_completed or self.job_idx != _last_arrived:
                 _cache_valid    = False
@@ -555,7 +564,7 @@ class EagleHPCEnvCoalloc(gym.Env):
                         and self._eligible_actions_mask(head).any()):
                     self._job_to_schedule = head
                     self._is_backfill = False
-                    return True
+                    return True, throughput
 
                 if self.backfill_enabled and len(self.pending_jobs) > 1:
                     if not _cache_valid:
@@ -574,15 +583,15 @@ class EagleHPCEnvCoalloc(gym.Env):
                     if _backfill_cache is not None:
                         self._job_to_schedule = _backfill_cache
                         self._is_backfill = True
-                        return True
+                        return True, throughput
 
             advanced = self._advance_time()
             if advanced == 0.0 and not self.running_jobs and not self.pending_jobs:
                 self._job_to_schedule = None
-                return False
+                return False, throughput
             if self.current_time >= EPISODE_TIMEOUT_S:
                 self._job_to_schedule = None
-                return False
+                return False, throughput
             _cache_valid = False
 
     def _advance_time(self) -> float:
@@ -1013,11 +1022,12 @@ class EagleHPCEnvCoalloc(gym.Env):
         # 2. Running jobs window
         off = self._jw_end
         for job in self.running_jobs[:RUN_WINDOW]:
-            pool_base      = off + 3 + self._pool_idx[job["pool"]]
             buf[off]       = min(job["remaining"] / MAX_WALLTIME_S, 1.0)
             buf[off+1]     = job["nodes_req"] / max(TOTAL_NODES, 1)
             buf[off+2]     = job["cores_req"] / max(MAX_CORES, 1)
-            buf[pool_base] = 1.0
+            pool_id = self._pool_idx[job["pool"]]
+            buf[off+3+pool_id] = 1.0
+            buf[off+7]     = 1.0 if job["slot_config"] == "full" else 0.0  
             off += RUN_FEATS
 
         # 3. Queue aggregates
@@ -1057,6 +1067,7 @@ class EagleHPCEnvCoalloc(gym.Env):
         # 6. Eligible action mask
         if self._job_to_schedule is not None:
             elig = self._eligible_actions_mask(self._job_to_schedule).astype(np.float32)
+            elig[DEFER_ACTION] = float(self._can_defer(self._job_to_schedule)) 
         else:
             elig = np.ones(N_ACTIONS, dtype=np.float32)
         buf[self._bf_end:self._elig_end] = elig[:ELIGIBLE_MASK_FEATS]
@@ -1107,13 +1118,16 @@ class EagleHPCEnvCoalloc(gym.Env):
         buf[off2+1] = used_cores / self._total_cores
         buf[off2+2] = min(len(self.pending_jobs) / 200.0, 1.0)
         buf[off2+3] = min(self.current_time / (86400.0 * 30), 1.0)
-        buf[off2 + 4] = buf[off2+2]  
+
+        used_gpu_nodes = POOL_SPECS["gpu"]["nodes"] - self._free_nodes("gpu")
+        buf[off2 + 4] = used_gpu_nodes / max(POOL_SPECS["gpu"]["nodes"], 1)
+
         buf[off2 + 5] = (
             sum(1 for j in self.pending_jobs if j["nodes_req"] >= 4)
             / max(len(self.pending_jobs), 1)
         ) if self.pending_jobs else 0.0
 
-        # 9. Action mask for RLlib
+        # 10. Action mask for RLlib
         if self._job_to_schedule is not None:
             mask = self._eligible_actions_mask(self._job_to_schedule).astype(np.float32)
             mask[DEFER_ACTION] = float(self._can_defer(self._job_to_schedule))
@@ -1176,27 +1190,37 @@ class EagleHPCEnvCoalloc(gym.Env):
                     j["n_defers"] = j.get("n_defers", 0) + 1
                     j["eligible_after"] = self.current_time + delay
 
-                    # Remove from pending queue
+                    original_idx = -1
                     for i, pj in enumerate(self.pending_jobs):
                         if pj["job_id"] == j["job_id"]:
+                            original_idx = i
                             self.pending_jobs.pop(i)
                             self._pending_keys.pop(i)
                             break
 
-                    # Reinsert ordered by new submit time
+                    head_walltime = j["wallclock_req"]
+                    
+                    blocked_small_jobs = sum(
+                        1 for pj in self.pending_jobs[original_idx : original_idx + 10]
+                        if pj["wallclock_req"] < head_walltime * 0.5
+                    )
+
+                    if blocked_small_jobs >= 2:
+                        r_defer = 0.2
+                    else:
+                        r_defer = -self.alpha * 0.5 * min(delay / MAX_WAIT_REF_S, 1.0)
+                    
+                    reward += r_defer
+
                     pos = bisect.bisect_right(self._pending_keys, j["submit_sec"])
                     self._pending_keys.insert(pos, j["submit_sec"])
                     self.pending_jobs.insert(pos, j)
 
-                    # defer penalty only
-                    r_defer = -self.alpha * min(delay / MAX_WAIT_REF_S, 1.0)
+                    has_next, throughput = self._determine_schedulable_job()
+                    reward += throughput
 
-                    reward += r_defer
-                    reward += self._complete_jobs()
-
-                    reward = float(np.clip(reward / 10.0, -8.0, 8.0))
-
-                    has_next = self._determine_schedulable_job()
+                    episode_scale = max(self.max_jobs_episode / 2000.0, 1.0)
+                    reward = float(np.clip(reward / (10.0 * episode_scale), -8.0, 8.0))
 
                     terminated = (
                         not has_next or
@@ -1250,7 +1274,10 @@ class EagleHPCEnvCoalloc(gym.Env):
                 # ------------------------------------------------------------
                 # WAIT PENALTY
                 # ------------------------------------------------------------
-                r_wait = -self.alpha * (
+                
+                current_job = self._job_to_schedule
+                wait_penalty_weight = 1.0 + (1.0 / max(current_job["wallclock_req"] / 3600, 1.0))
+                r_wait = -self.alpha * wait_penalty_weight * (
                     0.8 * min(head_age / MAX_WAIT_REF_S, 1.0) +
                     0.2 * min(job_age  / MAX_WAIT_REF_S, 1.0)
                 )
@@ -1260,14 +1287,17 @@ class EagleHPCEnvCoalloc(gym.Env):
                 # ------------------------------------------------------------
                 r_opportunity = 0.0
                 r_colocation  = 0.0
+                coloc_bonus   = 0.0
+
+                r_opportunity = self._opportunity_penalty(self._job_to_schedule, pool)
 
                 if slot_config == "half":
-                    r_opportunity = self._opportunity_penalty(self._job_to_schedule, pool)
+                    coloc_bonus = self._colocation_bonus(pool)
 
                 filled_existing = self._assign_job(self._job_to_schedule, pool, slot_config)
 
                 if slot_config == "half" and filled_existing:
-                    r_colocation = self.r_colocation_bonus
+                    r_colocation = coloc_bonus
 
                 jid = self._job_to_schedule["job_id"]
 
@@ -1303,14 +1333,13 @@ class EagleHPCEnvCoalloc(gym.Env):
                 )
 
         # ====================================================================
-        # COMPLETE JOBS / TIME ADVANCE
+        # ADVANCE TO NEXT DECISION POINT (credit completions along the way)
         # ====================================================================
-        reward += self._complete_jobs()
+        has_next, throughput = self._determine_schedulable_job()
+        reward += throughput
 
         episode_scale = max(self.max_jobs_episode / 2000.0, 1.0)
         reward = float(np.clip(reward / (10.0 * episode_scale), -8.0, 8.0))
-
-        has_next = self._determine_schedulable_job()
 
         terminated = (
             not has_next or
@@ -1445,7 +1474,7 @@ class EagleHPCEnvCoalloc(gym.Env):
         elif is_optimal:
             tag = "  ✓ optimal"
         else:
-            tag = f"  ⚠ sub-optimal  (best: {best_label})"
+            tag = f" sub-optimal  (best: {best_label})"
 
         coloc_note = "  [fills mixed node]" if is_coloc else ""
         print(f"   CHOSEN -> {chosen_label.upper()}{tag}{coloc_note}")

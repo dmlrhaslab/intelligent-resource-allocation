@@ -238,7 +238,7 @@ def compute_stratified_starts(n_test: int, episode_jobs: int,
     return starts, labels, period_ids
 
 
-# ── Runner (no render for speed) ─────────────────────────────────────────────
+# ── Runner ─────────────────────────────────────────────
 
 def run_ppo_on_window(action_fn, env, render_path=None) -> dict:
     """Run the SetTransformer policy for one window."""

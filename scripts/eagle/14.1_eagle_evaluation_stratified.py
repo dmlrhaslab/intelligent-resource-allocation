@@ -38,7 +38,7 @@ from src.evaluation.eagle_baselines import (
     evaluate_backfill_only,
     evaluate_random,
 )
-from src.models.set_transformer_eagle import SetTransformerScheduler as EagleScheduler
+from src.models.set_transformer_eaglev2 import SetTransformerScheduler as EagleScheduler
 
 PROJECT_ROOT   = Path(__file__).parent.parent.parent
 
@@ -149,21 +149,21 @@ def load_set_transformer_policy(checkpoint_path: Path):
 
     weights = state.get("weights", state)
 
-    # Fail fast if wrong cluster checkpoint
-    mlp_input_from_ckpt = weights["mlp.0.weight"].shape[1]
-    print(f"  [DEBUG] Checkpoint mlp.0.weight input dim: {mlp_input_from_ckpt}")
+    mlp0_in  = weights["mlp.0.weight"].shape[1]
+    rest_dim = mlp0_in - 64 * 6          
+    obs_dim  = 224 + 128 + rest_dim      
+    n_actions = weights["logits_layer.weight"].shape[0]
+
+    print(f"  Inferred obs_dim={obs_dim}, n_actions={n_actions}")
 
     obs_space = spaces.Dict({
-        "obs":         spaces.Box(low=0.0, high=1.0, shape=(372,), dtype=np.float32),
-        "action_mask": spaces.Box(low=0.0, high=1.0, shape=(5,),   dtype=np.float32),
+        "obs":         spaces.Box(low=0.0, high=1.0, shape=(obs_dim,), dtype=np.float32),
+        "action_mask": spaces.Box(low=0.0, high=1.0, shape=(n_actions,), dtype=np.float32),
     })
 
     model = EagleScheduler(
-        obs_space    = obs_space,
-        action_space = spaces.Discrete(5),
-        num_outputs  = 5,
-        model_config = {},
-        name         = "set_transformer_eagle",
+        obs_space=obs_space, action_space=spaces.Discrete(n_actions),
+        num_outputs=n_actions, model_config={}, name="set_transformer_eagle",
     )
 
     model_keys = set(model.state_dict().keys())
@@ -184,11 +184,11 @@ def load_set_transformer_policy(checkpoint_path: Path):
     missing = model_keys - set(filtered_w.keys())
     print(f"  Matched keys: {len(filtered_w)}/{len(model_keys)}")
     if missing:
-        print(f"  ⚠ Missing keys (random init): {missing}")
+        print(f"  Missing keys (random init): {missing}")
 
     model.load_state_dict(filtered_w, strict=True)
     model.eval()
-    print(f"  Weights loaded - obs_dim=372")
+    print(f"  Weights loaded - obs_dim={obs_dim}")
 
     def action_fn(obs_dict: dict) -> int:
         with torch.no_grad():

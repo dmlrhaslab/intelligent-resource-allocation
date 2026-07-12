@@ -190,14 +190,14 @@ class KestrelHPCEnvCoalloc(gym.Env):
         self.eval_start_idx   = config.get("eval_start_idx", None)
 
         self.alpha    = config.get("alpha",    0.50)   # wait time penalty weight
-        self.beta     = config.get("beta",     0.15)   # core waste penalty weight
-        self.gamma    = config.get("gamma",    0.25)   # memory waste penalty weight
+        self.beta     = config.get("beta",     0.05)   # core waste penalty weight
+        self.gamma    = config.get("gamma",    0.45)   # memory waste penalty weight
         self.delta    = config.get("delta",    0.20)   # GPU waste penalty weight (unused in reward, kept for API compat)
-        self.eps      = config.get("eps",      0.50)   # throughput bonus per completed job
-        self.eps_look = config.get("eps_look", 0.15)   # lookahead bonus
+        self.eps      = config.get("eps",      0.00)   # throughput bonus per completed job
+        self.eps_look = config.get("eps_look", 0.20)   # lookahead bonus
 
-        self.r_opportunity_penalty = config.get("r_opportunity_penalty", 0.20)
-        self.r_colocation_bonus    = config.get("r_colocation_bonus",    0.25)
+        self.r_opportunity_penalty = config.get("r_opportunity_penalty", 0.15)
+        self.r_colocation_bonus    = config.get("r_colocation_bonus",    0.35)
 
         # Dataset loading: Ray object store (training) or parquet file (evaluation).
         data_ref = config.get("data_ref", None)
@@ -334,6 +334,11 @@ class KestrelHPCEnvCoalloc(gym.Env):
         self.total_mem_waste  = 0.0
         self.total_gpu_waste  = 0.0
         self.total_defers     = 0
+
+        # ── Co-allocation behaviour counters (additive metrics only) ───────
+        self._half_slot_actions  = 0   # number of half-slot allocations made
+        self._colocation_fills   = 0   # half-slot allocations that filled an
+                                        # already-mixed node (completed the pair)
 
         # ── Co-allocation node state ────────
         # Invariant: full_free + mixed + occupied = pool_capacity (always)
@@ -871,6 +876,11 @@ class KestrelHPCEnvCoalloc(gym.Env):
 
             self.pool_free_cores[pool] -= cores_allocated
             running_node_id = node_id
+
+            # ── Additive metrics ─────────
+            self._half_slot_actions += 1
+            if filled_existing_mixed:
+                self._colocation_fills += 1
 
         # Sync numpy mirrors
         self._pfn[pi] = self.pool_nodes_full_free[pool]
@@ -1476,6 +1486,7 @@ class KestrelHPCEnvCoalloc(gym.Env):
         completed jobs. Used for evaluation and baseline comparison.
         """
         n = max(self.jobs_completed, 1)
+        n_started = max(self.jobs_started, 1)
         return {
             "jobs_completed":     self.jobs_completed,
             "jobs_started":       self.jobs_started,
@@ -1487,6 +1498,9 @@ class KestrelHPCEnvCoalloc(gym.Env):
             "avg_gpu_waste_pct":  self.total_gpu_waste  / n * 100.0,
             "avg_defers_per_job": self.total_defers / n,
             "total_defers":       self.total_defers,
+            "half_slot_rate":     self._half_slot_actions / n_started,
+            "colocation_rate":    (self._colocation_fills / self._half_slot_actions
+                                    if self._half_slot_actions > 0 else 0.0),
         }
 
     # ── Render ────────────────────────────────────────────────────────────────
@@ -1587,7 +1601,7 @@ class KestrelHPCEnvCoalloc(gym.Env):
         elif is_optimal:
             tag = "  ✓ optimal"
         else:
-            tag = f"  ⚠ sub-optimal  (best: {best_label})"
+            tag = f"  sub-optimal  (best: {best_label})"
 
         coloc_note = "  [fills mixed node]" if is_coloc else ""
         print(f"   CHOSEN -> {chosen_label.upper()}{tag}{coloc_note}")

@@ -27,7 +27,7 @@ Architecture:
 
 Observation space (372 features total with window_size=32):
   [32 x 7]   pending queue window  - top jobs in FCFS order
-  [16 x 7]   running jobs window   - jobs closest to completion
+  [16 x 8]   running jobs window   - jobs closest to completion
   [     8]   queue aggregate stats - mean/max walltime, nodes, gpu/small/large fractions
   [     4]   pool release times    - min remaining time per pool
   [     1]   backfill flag         - 1 if current job is a backfill candidate
@@ -169,12 +169,12 @@ class EagleHPCEnv(gym.Env):
         self.eval_start_idx   = config.get("eval_start_idx",   None)
 
         # Reward weights
-        self.alpha    = config.get("alpha",    0.35)  # wait time penalty
-        self.beta     = config.get("beta",     0.08)  # core waste (kept for API compat, not used in reward)
-        self.gamma    = config.get("gamma",    0.32)  # memory waste penalty
+        self.alpha    = config.get("alpha",    0.50)  # wait time penalty
+        self.beta     = config.get("beta",     0.05)  # core waste (kept for API compat, not used in reward)
+        self.gamma    = config.get("gamma",    0.50)  # memory waste penalty
         self.delta    = config.get("delta",    0.20)  # GPU waste penalty
-        self.eps      = config.get("eps",      0.40)  # throughput bonus per completed job
-        self.eps_look = config.get("eps_look", 0.35)  # lookahead bonus when head becomes schedulable
+        self.eps      = config.get("eps",      0.00)  # throughput bonus per completed job
+        self.eps_look = config.get("eps_look", 0.20)  # lookahead bonus when head becomes schedulable
 
         # Dataset loading: from Ray object store (training) or parquet file (evaluation).
         data_ref = config.get("data_ref", None)
@@ -573,7 +573,7 @@ class EagleHPCEnv(gym.Env):
             "n_defers":      0,
         }
 
-    def _determine_schedulable_job(self) -> bool:
+    def _determine_schedulable_job(self) -> Tuple[bool, float]:
         """
         Find the next job to present to the agent using FCFS + conservative backfill.
 
@@ -584,24 +584,25 @@ class EagleHPCEnv(gym.Env):
            The result is cached and only invalidated on state changes.
         3. If nothing is schedulable, advance simulation time and repeat.
 
-        Returns True if a schedulable job was found, False when the episode ends
-        (all jobs processed or 14-day timeout reached).
+        has_next is True if a schedulable job was found, False when the episode
+        ends (all jobs processed or 14-day timeout reached).
         """
         _last_completed = self.jobs_completed
         _last_arrived   = self.job_idx
         _backfill_cache: Optional[Dict] = None
         _cache_valid    = False
+        throughput      = 0.0
 
         while True:
             self._advance_arrivals()
-            self._complete_jobs()
+            throughput += self._complete_jobs()
 
             # Episode complete: all jobs have arrived, been queued, and finished
             if (self.job_idx >= len(self._episode_indices)
                     and not self.pending_jobs
                     and not self.running_jobs):
                 self._job_to_schedule = None
-                return False
+                return False, throughput
 
             # Invalidate backfill cache whenever cluster state changes
             if self.jobs_completed != _last_completed or self.job_idx != _last_arrived:
@@ -615,7 +616,7 @@ class EagleHPCEnv(gym.Env):
                 if self._eligible_pools_mask(head).any():
                     self._job_to_schedule = head
                     self._is_backfill = False
-                    return True
+                    return True, throughput
 
                 # 2. Conservative backfill - only re-scan when state changed
                 if self.backfill_enabled and len(self.pending_jobs) > 1:
@@ -638,18 +639,18 @@ class EagleHPCEnv(gym.Env):
                     if _backfill_cache is not None:
                         self._job_to_schedule = _backfill_cache
                         self._is_backfill = True
-                        return True
+                        return True, throughput
 
             # 3. Nothing schedulable - advance to next event (arrival or completion)
             advanced = self._advance_time()
             if advanced == 0.0 and not self.running_jobs and not self.pending_jobs:
                 self._job_to_schedule = None
-                return False
+                return False, throughput
 
             # Hard timeout - terminates pathological episodes without blocking workers
             if self.current_time >= EPISODE_TIMEOUT_S:
                 self._job_to_schedule = None
-                return False
+                return False, throughput
 
             _cache_valid = False
 
@@ -852,13 +853,13 @@ class EagleHPCEnv(gym.Env):
         # -- 2. Running jobs window -------------------------------------------
         off = self._jw_end
         for job in self.running_jobs[:RUN_WINDOW]:
-            pool_base      = off + 3 + self._pool_idx[job["pool"]]
             buf[off]       = min(job["remaining"] / MAX_WALLTIME_S, 1.0)
             buf[off+1]     = job["nodes_req"] / max(TOTAL_NODES, 1)
             buf[off+2]     = job["cores_req"] / max(MAX_CORES, 1)
             
             pool_id = self._pool_idx[job["pool"]]
             buf[off+3+pool_id] = 1.0
+            buf[off+7]     = 1.0 # any pool is full
             off += RUN_FEATS
 
         # -- 3. Queue aggregate statistics ------------------------------------
@@ -1034,10 +1035,13 @@ class EagleHPCEnv(gym.Env):
                     self.pending_jobs.insert(pos, j)
 
                     r_defer = -self.alpha * min(delay / MAX_WAIT_REF_S, 1.0)
-                    reward  = (r_defer + self._complete_jobs()) / 10.0
-                    reward  = float(np.clip(reward, -8.0, 8.0))
+                    reward += r_defer
 
-                    has_next   = self._determine_schedulable_job()
+                    has_next, throughput = self._determine_schedulable_job()
+                    reward += throughput
+
+                    reward = reward / 10.0
+                    reward = float(np.clip(reward, -8.0, 8.0))
                     terminated = (not has_next or
                                 self.jobs_started >= self.max_jobs_episode or
                                 self.current_time >= EPISODE_TIMEOUT_S)
@@ -1112,11 +1116,11 @@ class EagleHPCEnv(gym.Env):
             else:
                 reward -= 3.0  # invalid action penalty
 
-        reward += self._complete_jobs()
+        has_next, throughput = self._determine_schedulable_job()
+        reward += throughput
         reward  = reward / 10.0
         reward  = float(np.clip(reward, -8.0, 8.0))
 
-        has_next   = self._determine_schedulable_job()
         terminated = (not has_next or
                     self.jobs_started >= self.max_jobs_episode or
                     self.current_time >= EPISODE_TIMEOUT_S)

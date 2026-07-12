@@ -3,9 +3,8 @@
 =========================
 PPO training script for the Eagle HPC scheduler with co-allocation support.
 
-Uses EagleHPCEnvCoalloc with a standard MLP policy (identical architecture
-to 10_eagle_train.py). The co-allocation environment adds half-slot actions
-for intra-node job sharing.
+Uses EagleHPCEnvCoalloc with a standard MLP policy. 
+The co-allocation environment adds half-slot actions for intra-node job sharing.
 
 """
 
@@ -29,7 +28,7 @@ from ray.rllib.utils.annotations import override
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
 from src.envs.eagle_env_coalloc import EagleHPCEnvCoalloc
-from src.models.set_transformer_eagle import SetTransformerScheduler as EagleScheduler
+from src.models.set_transformer_eaglev2 import SetTransformerScheduler as EagleScheduler
 from src.utils.curriculum_callback import CurriculumCallback
 
 # ── Action-Masking Model ───────────────────────────────────────────────────────
@@ -106,24 +105,24 @@ def main():
     parser = argparse.ArgumentParser(
         description="Train PPO co-allocation scheduler on Eagle workload"
     )
-    parser.add_argument("--iterations",      type=int,   default=200)
+    parser.add_argument("--iterations",      type=int,   default=150)
     parser.add_argument("--workers",         type=int,   default=6)
     parser.add_argument("--envs-per-worker", type=int,   default=1)
-    parser.add_argument("--episode-jobs",    type=int,   default=2000)
+    parser.add_argument("--episode-jobs",    type=int,   default=5000)
     parser.add_argument("--window-size",     type=int,   default=32)
     parser.add_argument("--sample-timeout",  type=float, default=600.0)
     parser.add_argument("--ray-address",     type=str,   default=None)
     # Standard reward weights
-    parser.add_argument("--alpha",    type=float, default=0.25) #0.40
-    parser.add_argument("--beta",     type=float, default=0.15)
-    parser.add_argument("--gamma",    type=float, default=0.40)
-    parser.add_argument("--delta",    type=float, default=0.25)
-    parser.add_argument("--eps",      type=float, default=0.60) #0.40
-    parser.add_argument("--eps-look", type=float, default=0.10)
+    parser.add_argument("--alpha",    type=float, default=0.50) #0.40
+    parser.add_argument("--beta",     type=float, default=0.05)
+    parser.add_argument("--gamma",    type=float, default=0.50)
+    parser.add_argument("--delta",    type=float, default=0.20)
+    parser.add_argument("--eps",      type=float, default=0.00) #0.40
+    parser.add_argument("--eps-look", type=float, default=0.15)
     # Co-allocation reward shaping
-    parser.add_argument("--r-opportunity", type=float, default=0.20,
+    parser.add_argument("--r-opportunity", type=float, default=0.50,
                         help="Opportunity cost penalty for half-slot in scarce pool")
-    parser.add_argument("--r-colocation",  type=float, default=0.25,
+    parser.add_argument("--r-colocation",  type=float, default=0.40,
                         help="Co-location bonus for filling a mixed node")
     args = parser.parse_args()
 
@@ -131,7 +130,8 @@ def main():
     envs_per_runner = args.envs_per_worker
     episode_steps   = args.episode_jobs
 
-    train_batch      = n_runners * episode_steps * 2
+    train_batch      = n_runners * episode_steps
+    minibatch        = max(500, train_batch // 8)
     rollout_fragment = episode_steps
 
     print("\n" + "=" * 70)
@@ -139,7 +139,7 @@ def main():
     print("=" * 70)
 
     info         = load_split_info()
-    episode_jobs = args.episode_jobs or info.get("episode_jobs", 2000)
+    episode_jobs = args.episode_jobs or info.get("episode_jobs", 5000)
     train_path   = info["train_parquet"]
 
     print(f"\n  Train dataset:    {train_path}")
@@ -151,6 +151,7 @@ def main():
     print(f"  Workers:          {n_runners} x {envs_per_runner} = "
           f"{n_runners * envs_per_runner} total envs")
     print(f"  Train batch:      {train_batch:,} steps")
+    print(f"  Minibatch:        {minibatch:,} steps")
     print(f"  Rollout fragment: {rollout_fragment:,} steps")
     print(f"  Sample timeout:   {args.sample_timeout:.0f}s")
     print(f"  Device:           {'GPU' if torch.cuda.is_available() else 'CPU'}")
@@ -235,13 +236,13 @@ def main():
         .training(
             lr=2e-4,
             gamma=0.98,
-            train_batch_size_per_learner=train_batch * 2,
-            minibatch_size=max(1000, train_batch // 8),
+            train_batch_size_per_learner=train_batch,
+            minibatch_size=minibatch,
             num_epochs=10,
-            entropy_coeff=0.03,
+            entropy_coeff=0.02,
             clip_param=0.3,
-            vf_clip_param=10.0,
-            vf_loss_coeff=2.0,
+            vf_clip_param=8.0,
+            vf_loss_coeff=0.8,
             grad_clip=0.6,
             use_kl_loss=False,
             kl_coeff=0.0,
@@ -258,7 +259,7 @@ def main():
             num_learners=1,
             num_gpus_per_learner=1 if torch.cuda.is_available() else 0,
         )
-        .callbacks(CurriculumCallback)
+        #.callbacks(CurriculumCallback)
         .debugging(log_level="WARN")
         .reporting(
             min_sample_timesteps_per_iteration=train_batch * 2,
@@ -278,7 +279,7 @@ def main():
                 num_to_keep=5,
             ),
             storage_path=str(CHECKPOINT_DIR),
-            name="ppo_eagle_coalloc_v3",
+            name="ppo_eagle_coalloc_v4_throughput",
             verbose=1,
         ),
     )

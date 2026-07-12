@@ -3,7 +3,7 @@
 PPO training script for the Eagle HPC scheduler.
 
 Uses RLlib with event-driven EagleHPCEnv.
-Episodes are defined by a fixed number of jobs (default: 2000),
+Episodes are defined by a fixed number of jobs (default: 5000),
 sampled randomly from the training set to ensure diverse coverage
 of the 2018-2022 workload patterns.
 
@@ -25,7 +25,7 @@ from ray.rllib.models import ModelCatalog
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
 from src.envs.eagle_env import EagleHPCEnv
-from src.models.set_transformer_eagle import SetTransformerScheduler
+from src.models.set_transformer_eaglev2 import SetTransformerScheduler
 ModelCatalog.register_custom_model("set_transformer", SetTransformerScheduler)
 
 # ── Paths ─────────────────────────────────────────────────────────────────────
@@ -60,12 +60,12 @@ def main():
                         help="Ray cluster address (e.g. ray://10.0.0.1:10001). "
                              "If omitted, starts a local Ray instance.")
     # Reward weights
-    parser.add_argument("--alpha",    type=float, default=0.35) #0.45 #0.4
-    parser.add_argument("--beta",     type=float, default=0.08) #0.1 #0.08
-    parser.add_argument("--gamma",    type=float, default=0.33) #0.25 #0.3
+    parser.add_argument("--alpha",    type=float, default=0.50) #0.45 #0.4
+    parser.add_argument("--beta",     type=float, default=0.05) #0.1 #0.08
+    parser.add_argument("--gamma",    type=float, default=0.50) #0.25 #0.3
     parser.add_argument("--delta",    type=float, default=0.20) #0.25 #0.2
-    parser.add_argument("--eps",      type=float, default=0.45) #0.3 #0.35
-    parser.add_argument("--eps-look", type=float, default=0.35) #0.3 #0.25
+    parser.add_argument("--eps",      type=float, default=0.00) #0.3 #0.35
+    parser.add_argument("--eps-look", type=float, default=0.20) #0.3 #0.25
     args = parser.parse_args()
 
     n_runners       = args.workers
@@ -224,7 +224,7 @@ def main():
                 num_to_keep=5,
             ),
             storage_path=str(CHECKPOINT_DIR),
-            name="ppo_eagle_v16_df_mask",
+            name="ppo_eagle_v17_throughput",
             verbose=1,
         ),
     )

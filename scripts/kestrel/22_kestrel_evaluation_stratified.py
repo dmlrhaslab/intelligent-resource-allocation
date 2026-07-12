@@ -5,14 +5,7 @@ Stratified evaluation of the PPO agent vs baselines on the Kestrel test set.
 
 Divides the test set into N temporal periods and samples K windows per period,
 ensuring uniform coverage of low, medium, and high load conditions.
-No render output — faster execution for large-scale evaluation.
-
-Key differences vs 21_kestrel_evaluation.py:
-  - Stratified windows by temporal period (no manual selection bias)
-  - No render files (saves ~30% time per window)
-  - Reporting with mean ± std, min, max per method
-  - Per-period breakdown for temporal analysis
-  - Window labels include period and position (e.g. P1W2)
+No render output - faster execution for large-scale evaluation.
 
 Usage:
     python scripts/kestrel/22_kestrel_evaluation_stratified.py
@@ -104,7 +97,7 @@ def load_dataset(parquet_path: str):
     df = pd.read_parquet(parquet_path, columns=NEEDED_COLS)
     df = df.sort_values("submit_time").reset_index(drop=True)
 
-    # qos_enc already encoded in preprocessing — no re-encoding needed here
+    # qos_enc already encoded in preprocessing - no re-encoding needed here
     t0 = df["submit_time"].min()
     df["submit_sec"] = (df["submit_time"] - t0).dt.total_seconds().astype("float32")
     df = df.drop(columns=["submit_time"])
@@ -123,7 +116,7 @@ def load_dataset(parquet_path: str):
 
 
 def load_policy_once(checkpoint_path: Path):
-    """Load policy weights ONCE — reused across all evaluation windows."""
+    """Load policy weights ONCE - reused across all evaluation windows."""
     import pickle
     import torch
     import torch.nn as nn
@@ -167,7 +160,7 @@ def load_policy_once(checkpoint_path: Path):
     new_sd["logits.bias"]   = torch.FloatTensor(weights["_logits._model.0.bias"])
     net.load_state_dict(new_sd)
     net.eval()
-    print(f"  Weights loaded — obs_dim={obs_dim}")
+    print(f"  Weights loaded - obs_dim={obs_dim}")
 
     def action_fn(obs_dict):
         import torch as _t
@@ -193,9 +186,9 @@ def compute_stratified_starts(n_test: int, episode_jobs: int,
     windows_per_period windows uniformly from each period.
 
     Returns:
-        starts : list of int — start indices for each evaluation window
-        labels : list of str — human-readable label (e.g. "P1W2")
-        periods : list of int — period index (1-based) for each window
+        starts : list of int - start indices for each evaluation window
+        labels : list of str - human-readable label (e.g. "P1W2")
+        periods : list of int - period index (1-based) for each window
     """
     period_size = n_test // n_periods
     starts, labels, period_ids = [], [], []
@@ -218,12 +211,12 @@ def compute_stratified_starts(n_test: int, episode_jobs: int,
     return starts, labels, period_ids
 
 
-# ── PPO runner (no render) ────────────────────────────────────────────────────
+# ── PPO runner ────────────────────────────────────────────────────
 
 def run_ppo_on_window(action_fn, env) -> dict:
     """
     Run the PPO policy for one evaluation window.
-    No render output — optimised for speed in large-scale evaluation.
+    No render output - optimised for speed in large-scale evaluation.
     """
     obs, _ = env.reset()
     done   = False
@@ -245,7 +238,7 @@ def evaluate_fcfs_firstfit(env) -> dict:
     """
     FCFS + FirstFit: always pick the first eligible pool in order
     (standard → bigmem → gpu_384 → gpu_768 → gpu_1536).
-    Mirrors SLURM default behaviour — primary baseline.
+    Mirrors SLURM default behaviour - primary baseline.
     """
     from src.envs.kestrel_env import N_ACTIONS
     obs, _ = env.reset()
@@ -263,7 +256,7 @@ def evaluate_fcfs_firstfit(env) -> dict:
 def evaluate_memory_fit_best(env) -> dict:
     """
     MemoryFitBest: pick the smallest eligible pool that fits memory requirements.
-    Minimises memory waste — informed upper bound heuristic.
+    Minimises memory waste - informed upper bound heuristic.
     """
     from src.envs.kestrel_env import POOL_NAMES, POOL_SPECS, N_ACTIONS
     obs, _ = env.reset()
@@ -296,7 +289,7 @@ def evaluate_memory_fit_best(env) -> dict:
 def evaluate_worst_fit(env) -> dict:
     """
     WorstFit: always pick the largest eligible pool.
-    Lower bound — maximises resource waste.
+    Lower bound - maximises resource waste.
     """
     from src.envs.kestrel_env import N_ACTIONS
     obs, _ = env.reset()
@@ -537,7 +530,7 @@ def main():
             print("\nLoading PPO policy (once, reused across all windows)...")
             action_fn, ckpt_obs_dim = load_policy_once(checkpoint)
         except Exception as e:
-            print(f"WARNING: Could not load PPO — {e}\nRunning baselines only.\n")
+            print(f"WARNING: Could not load PPO - {e}\nRunning baselines only.\n")
 
     # ── Verify obs_dim compatibility ──────────────────────────────────────────
     needs_pad = False
@@ -597,7 +590,7 @@ def main():
         }
         window_results = {}
 
-        # PPO — no render for speed
+        # PPO - no render for speed
         if action_fn is not None:
             t0  = time.time()
             env = KestrelHPCEnv(dict(env_config))

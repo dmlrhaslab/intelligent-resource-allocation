@@ -1163,7 +1163,7 @@ class KestrelHPCEnv(gym.Env):
                     optimal  = next((p for p in bestfit_order if p in eligible), None)
                     tag = ("  ✗ INVALID (penalty -3.0)" if not is_valid
                            else ("  ✓ optimal (best-fit)" if chosen == optimal
-                                 else f"  ⚠ suboptimal (best-fit: '{optimal}')"))
+                                 else f"  suboptimal (best-fit: '{optimal}')"))
                     print(f"   CHOSEN → {chosen.upper()}{tag}")
 
                 print(f"\n   {'Pool':<10} {'Mem/node':>9} {'Mem req':>9} "
