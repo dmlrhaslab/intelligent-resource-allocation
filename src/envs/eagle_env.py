@@ -2,7 +2,7 @@
 Eagle HPC Scheduling Environment
 ======================================
 Clean separation of concerns:
-  - Job scheduling : FCFS + conservative backfilling (environment)
+  - Job scheduling : FCFS + easy backfilling
   - Resource allocation : DRL PPO (agent)
 
 Architecture:
@@ -50,7 +50,7 @@ Changes vs previous version:
   - Eligible pool mask now correctly uses N_POOLS (4) shape, not N_ACTIONS.
   - JOB_FEATS reduced from 10 to 7 (removed user_freq, account_freq, partition_enc).
   - _compute_shadow_time checks nodes, cores, memory AND GPU constraints.
-  - Conservative backfill enforces wallclock_req <= shadow_time.
+  - Easy backfill enforces wallclock_req <= shadow_time.
   - run_time <= 0 and wallclock_req <= 0 jobs are discarded at arrival.
   - Eligible pool mask (4 bits) added to observation so critic can reason
     about feasibility without relying on the action mask.
@@ -138,7 +138,7 @@ class EagleHPCEnv(gym.Env):
     Eagle HPC scheduling environment.
 
     Implements a discrete-event simulation of the Eagle HPC cluster.
-    The environment handles job arrivals, FCFS ordering, conservative
+    The environment handles job arrivals, FCFS ordering, easy
     backfilling, and resource tracking. The agent decides which pool to
     assign each schedulable job to, or whether to defer it.
 
@@ -151,7 +151,7 @@ class EagleHPCEnv(gym.Env):
       completion event with no fixed step size.
     - The pending queue and running list are kept sorted via bisect inserts,
       avoiding O(n log n) re-sorts on every step.
-    - Conservative backfill enforces the shadow-time constraint: a candidate
+    - Easy backfill enforces the shadow-time constraint: a candidate
       must complete before the FCFS head job could start.
     - Defer action: the agent may delay a job until the best-fit pool releases
       a node, with an anti-starvation guard (MAX_DEFERS, 50% walltime limit).
@@ -473,7 +473,7 @@ class EagleHPCEnv(gym.Env):
         Estimate the earliest time at which the FCFS head job could start,
         assuming no new arrivals and running jobs complete in remaining-time order.
 
-        Implements the standard EASY/Conservative shadow-time algorithm:
+        Implements the standard EASY shadow-time algorithm:
         simulate future completions one by one, accumulating freed resources,
         and return the remaining time of the event that first makes the head
         job eligible. All four constraints (nodes, cores, memory, GPUs) are
@@ -575,7 +575,7 @@ class EagleHPCEnv(gym.Env):
 
     def _determine_schedulable_job(self) -> Tuple[bool, float]:
         """
-        Find the next job to present to the agent using FCFS + conservative backfill.
+        Find the next job to present to the agent using FCFS + easy backfill.
 
         Algorithm:
         1. Try the FCFS head job: if it has an eligible pool, present it.
@@ -618,7 +618,7 @@ class EagleHPCEnv(gym.Env):
                     self._is_backfill = False
                     return True, throughput
 
-                # 2. Conservative backfill - only re-scan when state changed
+                # 2. Easy backfill - only re-scan when state changed
                 if self.backfill_enabled and len(self.pending_jobs) > 1:
                     if not _cache_valid:
                         # Compute shadow time: earliest moment head job could start.

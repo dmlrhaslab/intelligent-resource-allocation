@@ -20,6 +20,7 @@ import pickle
 import time
 from pathlib import Path
 from datetime import datetime
+import time
 
 import random
 import torch
@@ -61,8 +62,8 @@ def parse_args():
     p = argparse.ArgumentParser(
         description="Stratified evaluation of SetTransformer PPO scheduler on Eagle test set"
     )
-    p.add_argument("--episode-jobs",       type=int,   default=10_000,
-                   help="Jobs per evaluation window (default: 10000)")
+    p.add_argument("--episode-jobs",       type=int,   default=20_000,
+                   help="Jobs per evaluation window (default: 20000)")
     p.add_argument("--n-periods",          type=int,   default=3,
                    help="Number of temporal periods to stratify over (default: 3)")
     p.add_argument("--windows-per-period", type=int,   default=3,
@@ -233,10 +234,20 @@ def run_ppo_on_window(action_fn, env, render_path=None) -> dict:
     done   = False
     steps  = 0
 
+    total_inference_time = 0.0
+    inference_times = []
+
     render_file = open(render_path, "w", encoding="utf-8") if render_path else None
     try:
         while not done:
+            t0 = time.perf_counter()
             action = action_fn(obs)
+            t1 = time.perf_counter()
+
+            step_time = t1 - t0
+            total_inference_time += step_time
+            inference_times.append(step_time)
+
             obs, _, done, _, _ = env.step(action)
             steps += 1
             if render_file and (steps % 50 == 0 or done):
@@ -248,6 +259,22 @@ def run_ppo_on_window(action_fn, env, render_path=None) -> dict:
 
     m          = env.get_metrics()
     m["steps"] = steps
+
+    m          = env.get_metrics()
+    m["steps"] = steps
+
+    m["total_inference_time_s"] = total_inference_time
+    m["avg_inference_time_ms"]  = (total_inference_time / max(steps, 1)) * 1000.0
+
+    if inference_times:
+        m["p50_inference_time_ms"] = float(np.percentile(inference_times, 50) * 1000.0)
+        m["p95_inference_time_ms"] = float(np.percentile(inference_times, 95) * 1000.0)
+        m["p99_inference_time_ms"] = float(np.percentile(inference_times, 99) * 1000.0)
+    else:
+        m["p50_inference_time_ms"] = 0.0
+        m["p95_inference_time_ms"] = 0.0
+        m["p99_inference_time_ms"] = 0.0
+
     return m
 
 
@@ -261,6 +288,8 @@ SCALAR_KEYS = [
     "invalid_action_count", "invalid_action_rate",
     "throughput_jobs_per_hour", "wait_time_std_h",
     "p95_wait_time_h", "jain_fairness_index",
+    "total_inference_time_s", "avg_inference_time_ms",
+    "p50_inference_time_ms", "p95_inference_time_ms", "p99_inference_time_ms"
 ]
 
 

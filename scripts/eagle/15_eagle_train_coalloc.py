@@ -116,14 +116,16 @@ def main():
     parser.add_argument("--alpha",    type=float, default=0.50) #0.40
     parser.add_argument("--beta",     type=float, default=0.05)
     parser.add_argument("--gamma",    type=float, default=0.50)
-    parser.add_argument("--delta",    type=float, default=0.20)
+    parser.add_argument("--delta",    type=float, default=0.60)
     parser.add_argument("--eps",      type=float, default=0.00) #0.40
     parser.add_argument("--eps-look", type=float, default=0.15)
     # Co-allocation reward shaping
     parser.add_argument("--r-opportunity", type=float, default=0.50,
                         help="Opportunity cost penalty for half-slot in scarce pool")
-    parser.add_argument("--r-colocation",  type=float, default=0.40,
+    parser.add_argument("--r-colocation",  type=float, default=0.15,
                         help="Co-location bonus for filling a mixed node")
+    parser.add_argument("--r_half_choice",  type=float, default=0.40)
+    parser.add_argument("--wait_cost_norm",  type=float, default=50.0)                
     args = parser.parse_args()
 
     n_runners       = args.workers
@@ -157,7 +159,7 @@ def main():
     print(f"  Device:           {'GPU' if torch.cuda.is_available() else 'CPU'}")
     print(f"\n  Reward weights:   α={args.alpha} β={args.beta} "
           f"γ={args.gamma} δ={args.delta} ε={args.eps} ε_look={args.eps_look}")
-    print(f"  Co-alloc shaping: r_opportunity={args.r_opportunity} r_colocation={args.r_colocation}")
+    print(f"  Co-alloc shaping: r_opportunity={args.r_opportunity} r_colocation={args.r_colocation} r_half_choice={args.r_half_choice} wait_cost_norm={args.wait_cost_norm}")
     print("=" * 70 + "\n")
 
     # ── Ray init ──────────────────────────────────────────────────────────────
@@ -211,6 +213,8 @@ def main():
         "eps_look":              args.eps_look,
         "r_opportunity_penalty": args.r_opportunity,
         "r_colocation_bonus":    args.r_colocation,
+        "r_half_choice":         args.r_half_choice,
+        "wait_cost_norm":        args.wait_cost_norm,
     }
 
     register_env("eagle-coalloc", lambda cfg: EagleHPCEnvCoalloc(cfg))
@@ -235,13 +239,14 @@ def main():
         .framework("torch")
         .training(
             lr=2e-4,
-            gamma=0.98,
+            gamma=0.998,
             train_batch_size_per_learner=train_batch,
             minibatch_size=minibatch,
             num_epochs=10,
             entropy_coeff=0.02,
             clip_param=0.3,
-            vf_clip_param=8.0,
+            vf_clip_param=10000,
+            lambda_=0.95,
             vf_loss_coeff=0.8,
             grad_clip=0.6,
             use_kl_loss=False,
@@ -279,7 +284,7 @@ def main():
                 num_to_keep=5,
             ),
             storage_path=str(CHECKPOINT_DIR),
-            name="ppo_eagle_coalloc_v4_throughput",
+            name="ppo_eagle_coalloc_v5",
             verbose=1,
         ),
     )

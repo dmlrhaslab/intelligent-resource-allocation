@@ -157,7 +157,7 @@ class KestrelHPCEnv(gym.Env):
     """
     Kestrel HPC scheduling environment with defer action.
 
-    FCFS + conservative backfilling, event-driven time advance.
+    FCFS + easy backfilling, event-driven time advance.
     Agent chooses a pool (actions 0-4) or defers (action 5) for each
     schedulable job.
 
@@ -526,7 +526,7 @@ class KestrelHPCEnv(gym.Env):
 
     def _determine_schedulable_job(self) -> bool:
         """
-        Find the next job to present to the agent using FCFS + conservative backfill.
+        Find the next job to present to the agent using FCFS + easy backfill.
 
         Algorithm:
         1. Try the FCFS head job: if it is past its eligible_after time and has
@@ -575,7 +575,7 @@ class KestrelHPCEnv(gym.Env):
                     self._is_backfill     = False
                     return True
 
-                # Conservative backfill: scan queue[1:] for a short job that
+                # Easy backfill: scan queue[1:] for a short job that
                 # will finish before the head job could start.
                 if self.backfill_enabled and len(self.pending_jobs) > 1:
                     if not _cache_valid:

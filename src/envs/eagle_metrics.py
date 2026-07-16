@@ -1,8 +1,6 @@
 """
 Eagle HPC Environment with detailed metrics tracking
 =====================================================================
-Compatible with EagleHPCEnv (bisect-sorted lists, _pfn/_pfc arrays).
-
 """
 
 import bisect

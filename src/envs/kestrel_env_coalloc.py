@@ -699,7 +699,7 @@ class KestrelHPCEnvCoalloc(gym.Env):
 
     def _determine_schedulable_job(self) -> bool:
         """
-        Find the next job to present to the agent using FCFS + conservative
+        Find the next job to present to the agent using FCFS + easy
         backfill. See kestrel_env.py for the original algorithm description;
         eligibility here uses _eligible_actions_mask (action-based, covering
         both full and half slots).
@@ -741,7 +741,7 @@ class KestrelHPCEnvCoalloc(gym.Env):
                     self._is_backfill     = False
                     return True
 
-                # Conservative backfill: scan queue[1:] for a short job that
+                # Easy backfill: scan queue[1:] for a short job that
                 # will finish before the head job could start.
                 if self.backfill_enabled and len(self.pending_jobs) > 1:
                     if not _cache_valid:

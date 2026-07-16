@@ -5,10 +5,9 @@ Compatible with EagleHPCEnv (4-action space, no defer).
 
 Key design:
   - The env presents exactly one job per step (already determined by
-    FCFS + conservative backfill). Baselines decide WHICH pool only.
-  - _eligible_pools() returns pool names in standard→large→huge→gpu order.
+    FCFS + easy backfill). Baselines decide WHICH pool only.
 
-Action space: Discrete(4)
+Action space: Discrete(4) - for baselines
   0 = standard · 1 = large · 2 = huge · 3 = gpu
 
 Baselines:
@@ -20,6 +19,7 @@ Baselines:
   Random         - random valid action (absolute lower bound)
 """
 
+import time
 import numpy as np
 from typing import Dict, Optional
 
@@ -35,46 +35,64 @@ WORSTFIT_ORDER = ["gpu", "huge", "large", "standard"]
 
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
+def _compute_latency_metrics(decision_times: list) -> Dict:
+    if not decision_times:
+        return {
+            "total_inference_time_s": 0.0,
+            "avg_inference_time_ms": 0.0,
+            "p50_inference_time_ms": 0.0,
+            "p95_inference_time_ms": 0.0,
+            "p99_inference_time_ms": 0.0,
+        }
+    
+    arr = np.array(decision_times) * 1000.0
+    return {
+        "total_inference_time_s": float(np.sum(arr) / 1000.0),
+        "avg_inference_time_ms": float(np.mean(arr)),
+        "p50_inference_time_ms": float(np.percentile(arr, 50)),
+        "p95_inference_time_ms": float(np.percentile(arr, 95)),
+        "p99_inference_time_ms": float(np.percentile(arr, 99)),
+    }
 
-def _firstfit_action(env: EagleHPCEnvWithMetrics, job: Dict) -> Optional[int]:
-    """
-    First eligible pool in standard→large→huge→gpu order.
-    Mimics SLURM default - picks the first node that fits, no optimisation.
-    """
-    eligible = env._eligible_pools(job)
-    if eligible:
-        return POOL_TO_ACTION[eligible[0]]
+def _firstfit_action(mask: np.ndarray,
+                      pool_order=("standard", "large", "huge", "gpu")) -> Optional[int]:
+    """First eligible pool in standard→large→huge→gpu order.
+    Mimics SLURM default - picks the first node that fits, no optimisation."""
+    for pool in pool_order:
+        action = POOL_TO_ACTION[pool]
+        if mask[action] > 0:
+            return action
     return None
 
 
-def _memoryfit_action(env: EagleHPCEnvWithMetrics, job: Dict) -> Optional[int]:
+def _memoryfit_action(mask: np.ndarray, job: Dict) -> Optional[int]:
     """
     Pool where memory waste is minimised.
     Selects the eligible pool whose (mem_gb * nodes_req) is closest to
     mem_req_mb/1024 from above - tightest memory fit without under-allocation.
     """
-    eligible   = env._eligible_pools(job)
     mem_req_gb = job["mem_req_mb"] / 1024.0
     nodes      = max(job["nodes_req"], 1)
 
-    best_pool  = None
-    best_waste = float("inf")
-    for pool in eligible:
+    best_action, best_waste = None, float("inf")
+    for pool in POOL_NAMES:
+        action = POOL_TO_ACTION[pool]
+        if mask[action] == 0:
+            continue
         pool_mem_total = POOL_SPECS[pool]["mem_gb"] * nodes
         waste = (pool_mem_total - mem_req_gb) / max(pool_mem_total, 1.0)
         if waste < best_waste:
-            best_waste = waste
-            best_pool  = pool
+            best_waste  = waste
+            best_action = action
+    return best_action
 
-    return POOL_TO_ACTION.get(best_pool)
 
-
-def _worstfit_action(env: EagleHPCEnvWithMetrics, job: Dict) -> Optional[int]:
+def _worstfit_action(mask: np.ndarray) -> Optional[int]:
     """Most-capable eligible pool (worst-fit - wastes most resources)."""
-    eligible = env._eligible_pools(job)
     for pool in WORSTFIT_ORDER:
-        if pool in eligible:
-            return POOL_TO_ACTION[pool]
+        action = POOL_TO_ACTION[pool]
+        if mask[action] > 0:
+            return action
     return None
 
 
@@ -100,10 +118,19 @@ def _run_episode(env: EagleHPCEnvWithMetrics, policy_fn) -> Dict:
     """
     obs, _ = env.reset()
     done   = False
+    decision_times = []
+
     while not done:
+        t0 = time.perf_counter()
         action             = policy_fn(env, obs)
+        t1 = time.perf_counter()
+        decision_times.append(t1 - t0)
+
         obs, _, done, _, _ = env.step(action)
-    return env.get_metrics()
+    metrics = env.get_metrics()
+    metrics["steps"] = len(decision_times)
+    metrics.update(_compute_latency_metrics(decision_times))
+    return metrics
 
 
 # ── FCFS + First-fit ──────────────────────────────────────────────────────────
@@ -117,11 +144,9 @@ def evaluate_fcfs_firstfit(env: EagleHPCEnvWithMetrics) -> Dict:
     This is the primary baseline that DRL must beat.
     """
     def policy(env, obs):
-        job = env._job_to_schedule
-        if job is None:
+        if env._job_to_schedule is None:
             return 0
-        return _safe_action(_firstfit_action(env, job), obs)
-
+        return _safe_action(_firstfit_action(obs["action_mask"]), obs)
     return _run_episode(env, policy)
 
 
@@ -140,8 +165,7 @@ def evaluate_memory_fit_best(env: EagleHPCEnvWithMetrics) -> Dict:
         job = env._job_to_schedule
         if job is None:
             return 0
-        return _safe_action(_memoryfit_action(env, job), obs)
-
+        return _safe_action(_memoryfit_action(obs["action_mask"], job), obs)
     return _run_episode(env, policy)
 
 
@@ -154,11 +178,9 @@ def evaluate_backfill_only(env: EagleHPCEnvWithMetrics) -> Dict:
     Lower bound for pool selection quality.
     """
     def policy(env, obs):
-        job = env._job_to_schedule
-        if job is None:
+        if env._job_to_schedule is None:
             return 0
-        return _safe_action(_worstfit_action(env, job), obs)
-
+        return _safe_action(_worstfit_action(obs["action_mask"]), obs)
     return _run_episode(env, policy)
 
 
