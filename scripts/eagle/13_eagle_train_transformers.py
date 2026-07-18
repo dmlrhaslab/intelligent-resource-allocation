@@ -62,10 +62,11 @@ def main():
     # Reward weights
     parser.add_argument("--alpha",    type=float, default=0.50) #0.45 #0.4
     parser.add_argument("--beta",     type=float, default=0.05) #0.1 #0.08
-    parser.add_argument("--gamma",    type=float, default=0.50) #0.25 #0.3
+    parser.add_argument("--gamma",    type=float, default=0.25) #0.25 #0.3
     parser.add_argument("--delta",    type=float, default=0.20) #0.25 #0.2
     parser.add_argument("--eps",      type=float, default=0.00) #0.3 #0.35
     parser.add_argument("--eps-look", type=float, default=0.20) #0.3 #0.25
+    parser.add_argument("--wait_cost_norm", type=float, default=100.0)
     args = parser.parse_args()
 
     n_runners       = args.workers
@@ -98,7 +99,8 @@ def main():
     print(f"  Sample timeout:   {args.sample_timeout:.0f}s")
     print(f"  Device:           {'GPU' if torch.cuda.is_available() else 'CPU'}")
     print(f"\n  Reward weights:   α={args.alpha} β={args.beta} "
-          f"γ={args.gamma} δ={args.delta} ε={args.eps} ε_look={args.eps_look}")
+          f"γ={args.gamma} δ={args.delta} ε={args.eps} ε_look={args.eps_look} "
+          f"wait_cost_norm={args.wait_cost_norm}")
     print("=" * 70 + "\n")
 
     # ── Ray init ──────────────────────────────────────────────────────────────
@@ -155,6 +157,7 @@ def main():
         "delta":            args.delta,
         "eps":              args.eps,
         "eps_look":         args.eps_look,
+        "wait_cost_norm":   args.wait_cost_norm,
     }
 
     register_env("eagle-scheduler", lambda cfg: EagleHPCEnv(cfg))

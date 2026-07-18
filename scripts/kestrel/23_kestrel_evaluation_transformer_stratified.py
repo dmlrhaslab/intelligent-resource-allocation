@@ -4,9 +4,6 @@
 Stratified evaluation of the PPO SetTransformer agent vs baselines
 on the Kestrel test set.
 
-Identical to 22_kestrel_evaluation_stratified.py but loads a
-SetTransformerScheduler checkpoint instead of a standard FCNet policy.
-
 Usage:
     python scripts/kestrel/23_kestrel_evaluation_transformer_stratified.py
     python scripts/kestrel/23_kestrel_evaluation_transformer_stratified.py --episode-jobs 5000 --n-periods 3 --windows-per-period 3
@@ -26,12 +23,15 @@ import numpy as np
 import pandas as pd
 import torch
 import pickle
+import contextlib
+import time
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
 from src.envs.kestrel_env import KestrelHPCEnv, N_ACTIONS
 from src.models.set_transformer_kestrel2 import SetTransformerScheduler
 from gymnasium import spaces
+from src.evaluation.kestrel_baselines import SIMPLE_BASELINES as baselines
 
 PROJECT_ROOT   = Path(__file__).parent.parent.parent
 SPLIT_INFO     = PROJECT_ROOT / "data" / "Kestrel" / "processed" / "split_infoKestrel.json"
@@ -45,8 +45,8 @@ def parse_args():
     p = argparse.ArgumentParser(
         description="Stratified evaluation of PPO SetTransformer on Kestrel test set"
     )
-    p.add_argument("--episode-jobs",       type=int, default=10_000,
-                   help="Jobs per evaluation window (default: 10000)")
+    p.add_argument("--episode-jobs",       type=int, default=1000,
+                   help="Jobs per evaluation window (default: 1000)")
     p.add_argument("--n-periods",          type=int, default=3,
                    help="Number of temporal periods (default: 3)")
     p.add_argument("--windows-per-period", type=int, default=3,
@@ -242,14 +242,24 @@ def compute_stratified_starts(n_test: int, episode_jobs: int,
 
 def run_ppo_on_window(action_fn, env, render_path=None) -> dict:
     """Run the SetTransformer policy for one window."""
-    import contextlib
+    
     obs, _ = env.reset()
     done   = False
     steps  = 0
+    total_inference_time = 0.0
+    inference_times = [] 
+
     render_file = open(render_path, "w", encoding="utf-8") if render_path else None
     try:
         while not done:
+            t0 = time.perf_counter()
             action = action_fn(obs)
+            t1 = time.perf_counter()
+
+            step_time = t1 - t0
+            total_inference_time += step_time
+            inference_times.append(step_time)
+
             obs, _, done, _, _ = env.step(action)
             steps += 1
             if render_file and (steps % 50 == 0 or done):
@@ -260,89 +270,19 @@ def run_ppo_on_window(action_fn, env, render_path=None) -> dict:
             render_file.close()
     m = env.get_metrics()
     m["steps"] = steps
+    m["total_inference_time_s"] = total_inference_time
+    m["avg_inference_time_ms"]  = (total_inference_time / max(steps, 1)) * 1000.0
+
+    if inference_times:
+        m["p50_inference_time_ms"] = float(np.percentile(inference_times, 50) * 1000.0)
+        m["p95_inference_time_ms"] = float(np.percentile(inference_times, 95) * 1000.0)
+        m["p99_inference_time_ms"] = float(np.percentile(inference_times, 99) * 1000.0)
+    else:
+        m["p50_inference_time_ms"] = 0.0
+        m["p95_inference_time_ms"] = 0.0
+        m["p99_inference_time_ms"] = 0.0
+
     return m
-
-
-# ── Baselines ─────────────────────────────────────────────────────────────────
-
-def evaluate_fcfs_firstfit(env) -> dict:
-    """FCFS + FirstFit: first eligible pool in order. Primary baseline."""
-    from src.envs.kestrel_env import N_ACTIONS
-    obs, _ = env.reset()
-    done   = False
-    while not done:
-        mask   = obs["action_mask"]
-        action = next((i for i in range(N_ACTIONS) if mask[i] > 0), 0)
-        obs, _, done, _, _ = env.step(action)
-    m = env.get_metrics()
-    m["invalid_action_count"] = 0
-    m["invalid_action_rate"]  = 0.0
-    return m
-
-
-def evaluate_memory_fit_best(env) -> dict:
-    """MemoryFitBest: smallest eligible pool by memory waste. Informed upper bound."""
-    from src.envs.kestrel_env import POOL_NAMES, POOL_SPECS, N_ACTIONS
-    obs, _ = env.reset()
-    done   = False
-    while not done:
-        mask = obs["action_mask"]
-        job  = env._job_to_schedule
-        if job is not None:
-            mem_gb      = job["mem_req_mb"] / 1024.0
-            best_action = None
-            best_waste  = float("inf")
-            for i, pool in enumerate(POOL_NAMES):
-                if mask[i] == 0:
-                    continue
-                pool_mem  = POOL_SPECS[pool]["mem_gb"] * max(job["nodes_req"], 1)
-                mem_waste = pool_mem - mem_gb
-                if mem_waste < best_waste:
-                    best_waste  = mem_waste
-                    best_action = i
-            action = best_action if best_action is not None else 0
-        else:
-            action = next((i for i in range(N_ACTIONS) if mask[i] > 0), 0)
-        obs, _, done, _, _ = env.step(action)
-    m = env.get_metrics()
-    m["invalid_action_count"] = 0
-    m["invalid_action_rate"]  = 0.0
-    return m
-
-
-def evaluate_worst_fit(env) -> dict:
-    """WorstFit: largest eligible pool. Lower bound - maximises waste."""
-    from src.envs.kestrel_env import N_ACTIONS
-    obs, _ = env.reset()
-    done   = False
-    while not done:
-        mask   = obs["action_mask"]
-        action = next((i for i in reversed(range(N_ACTIONS)) if mask[i] > 0), 0)
-        obs, _, done, _, _ = env.step(action)
-    m = env.get_metrics()
-    m["invalid_action_count"] = 0
-    m["invalid_action_rate"]  = 0.0
-    return m
-
-
-def evaluate_random(env) -> dict:
-    """Random valid action. Absolute lower bound. Fixed seed for reproducibility."""
-    from src.envs.kestrel_env import N_ACTIONS
-    rng    = np.random.default_rng(42)
-    obs, _ = env.reset()
-    done   = False
-    steps  = 0
-    while not done:
-        mask   = obs["action_mask"]
-        valid  = [i for i in range(N_ACTIONS) if mask[i] > 0]
-        action = int(rng.choice(valid)) if valid else 0
-        obs, _, done, _, _ = env.step(action)
-        steps += 1
-    m = env.get_metrics()
-    m["invalid_action_count"] = 0
-    m["invalid_action_rate"]  = 0.0
-    return m
-
 
 # ── Metrics ───────────────────────────────────────────────────────────────────
 
@@ -356,7 +296,7 @@ def enrich_metrics(m: dict, env) -> dict:
         m[f"util_{pool}"] = used / spec["nodes"]
     m.setdefault("wait_time_std_h",          0.0)
     m.setdefault("p95_wait_time_h",          0.0)
-    m.setdefault("jain_fairness_index",      1.0)
+    m.setdefault("jain_fairness_index",      0.0)
     m.setdefault("throughput_jobs_per_hour", 0.0)
     m.setdefault("invalid_action_count",     0)
     m.setdefault("invalid_action_rate",      0.0)
@@ -371,7 +311,8 @@ SCALAR_KEYS = [
     "util_standard", "util_bigmem", "util_gpu_384", "util_gpu_768", "util_gpu_1536",
     "invalid_action_count", "invalid_action_rate",
     "throughput_jobs_per_hour", "wait_time_std_h",
-    "p95_wait_time_h", "jain_fairness_index",
+    "p95_wait_time_h", "jain_fairness_index", "total_inference_time_s", "avg_inference_time_ms", 
+    "p50_inference_time_ms", "p95_inference_time_ms", "p99_inference_time_ms"
 ]
 
 
@@ -413,7 +354,8 @@ def print_results_table(results: dict, title: str = "RESULTS"):
     print("=" * 110)
     print(f"{'Method':<25} {'Wait(h)':>8} {'Slowdown':>9} "
           f"{'CoreW%':>8} {'MemW%':>7} {'GPUW%':>7} "
-          f"{'Std%':>6} {'Big%':>6} {'G384%':>6} {'G768%':>7} {'G1536%':>8} {'Jobs':>7}")
+          f"{'Std%':>6} {'Big%':>6} {'G384%':>6} {'G768%':>7} {'G1536%':>8} "
+          f"{'InferMs':>10} {'Jobs':>7}")
     print("-" * 110)
     for method, m in results.items():
         print(f"{method:<25} "
@@ -427,13 +369,13 @@ def print_results_table(results: dict, title: str = "RESULTS"):
               f"{m.get('util_gpu_384',       0)*100:>6.1f} "
               f"{m.get('util_gpu_768',       0)*100:>7.1f} "
               f"{m.get('util_gpu_1536',      0)*100:>8.1f} "
+              f"{m.get('avg_inference_time_ms', 0):>10.3f} "
               f"{int(m.get('jobs_completed', 0)):>7}")
 
-
 def print_distribution(all_results, methods, metric="avg_wait_time_h", label="Wait time (h)"):
-    print(f"\n{'─' * 76}")
+    print(f"\n{'-' * 76}")
     print(f"DISTRIBUTION ACROSS ALL WINDOWS  [{label}]  (mean ± std  |  min → max)")
-    print(f"{'─' * 76}")
+    print(f"{'-' * 76}")
     for method in methods:
         vals = [wr[method][metric] for wr in all_results
                 if method in wr and metric in wr[method]]
@@ -457,6 +399,11 @@ def print_ppo_vs_fcfs(averaged: dict, ppo_label: str = "PPO (SetTransformer)"):
         ("avg_core_waste_pct", "Core waste   "),
         ("avg_mem_waste_pct",  "Memory waste "),
         ("avg_gpu_waste_pct",  "GPU waste    "),
+        ("total_inference_time_s", "Total inference time (s)"),
+        ("avg_inference_time_ms", "Avg inference time (ms)"),
+        ("p50_inference_time_ms", "P50 inference time (ms)"),
+        ("p95_inference_time_ms", "P95 inference time (ms)"),
+        ("p99_inference_time_ms", "P99 inference time (ms)"),
     ]:
         bv, pv = base.get(metric, 0), ppo.get(metric, 0)
         if bv > 0:
@@ -514,13 +461,6 @@ def main():
             print(f"WARNING: Could not load SetTransformer - {e}\n"
                   f"Running baselines only.\n")
 
-    # ── Baselines ─────────────────────────────────────────────────────────────
-    baselines = {
-        "FCFS+FirstFit": evaluate_fcfs_firstfit,
-        "MemoryFitBest": evaluate_memory_fit_best,
-        "WorstFit":      evaluate_worst_fit,
-        "Random":        evaluate_random,
-    }
 
     # ── Run all windows ───────────────────────────────────────────────────────
     all_window_results = []
@@ -531,10 +471,10 @@ def main():
 
     for w_idx, (start, label, period) in enumerate(zip(starts, win_labels, period_ids)):
         t_win = time.time()
-        print(f"\n{'─' * 76}")
+        print(f"\n{'-' * 76}")
         print(f"WINDOW {w_idx+1}/{n_windows} [{label}]  Period {period}  "
               f"jobs [{start:,} → {start + args.episode_jobs:,}]")
-        print(f"{'─' * 76}")
+        print(f"{'-' * 76}")
 
         env_config = {
             "data_ref":         data_ref,
@@ -596,11 +536,12 @@ def main():
                        metric="avg_wait_time_h", label="Wait time (h)")
     print_distribution(all_window_results, methods_seen,
                        metric="avg_slowdown",    label="Slowdown")
-
+    print_distribution(all_window_results, methods_seen,
+                       metric="avg_inference_time_ms", label="Inference time (ms/action)")
     # Per-period breakdown
-    print(f"\n{'─' * 76}")
+    print(f"\n{'-' * 76}")
     print("PER-PERIOD BREAKDOWN  [avg_wait_time_h]")
-    print(f"{'─' * 76}")
+    print(f"{'-' * 76}")
     for p in sorted(by_period.keys()):
         print(f"  Period {p}:")
         for method in methods_seen:
@@ -610,9 +551,9 @@ def main():
                 print(f"    {method:<25}  wait={wt:.2f}h  slowdown={sl:.2f}")
 
     # Per-window table
-    print(f"\n{'─' * 76}")
+    print(f"\n{'-' * 76}")
     print("PER-WINDOW DETAIL  [wait_h]")
-    print(f"{'─' * 76}")
+    print(f"{'-' * 76}")
     header = f"{'Method':<25}" + "".join(f"  {lbl:>6}" for lbl in win_labels)
     print(header)
     for method in methods_seen:

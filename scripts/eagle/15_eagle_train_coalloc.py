@@ -90,6 +90,7 @@ ModelCatalog.register_custom_model("eagle_scheduler", EagleScheduler)
 DATA_DIR       = Path("./data/Eagle/processed")
 # Dataset with reduced memory for better co-allocation
 SPLIT_INFO     = DATA_DIR / "split_infoEagle_coalloc.json"
+#SPLIT_INFO     = DATA_DIR / "split_infoEagle.json"
 CHECKPOINT_DIR = Path("./checkpoints").resolve()
 
 

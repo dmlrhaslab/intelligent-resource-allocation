@@ -1182,7 +1182,7 @@ class EagleHPCEnvCoalloc(gym.Env):
             buf[off+4] = min(n_gpu   / max(q_len, 1), 1.0)
             buf[off+5] = min(n_small / max(q_len, 1), 1.0)
             buf[off+6] = min(n_large / max(q_len, 1), 1.0)
-            buf[off+7] = min(q_len   / 500.0,         1.0)
+            buf[off+7] = min(q_len   / 5000.0,         1.0)
 
         # 4. Pool release times
         off = self._agg_end
@@ -1250,7 +1250,7 @@ class EagleHPCEnvCoalloc(gym.Env):
         buf[off2]   = self.free_gpu_slots / max(self._max_gpu_slots, 1)
         used_cores  = self._total_cores - sum(self.pool_free_cores.values())
         buf[off2+1] = used_cores / self._total_cores
-        buf[off2+2] = min(len(self.pending_jobs) / 200.0, 1.0)
+        buf[off2+2] = min(len(self.pending_jobs) / 2000.0, 1.0)
         buf[off2+3] = min(self.current_time / (86400.0 * 30), 1.0)
 
         used_gpu_nodes = POOL_SPECS["gpu"]["nodes"] - self._free_nodes("gpu")

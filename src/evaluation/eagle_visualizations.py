@@ -26,6 +26,8 @@ METHOD_COLORS = {
     "WorstFit":      "#e74c3c",
     "BackfillOnly":  "#e74c3c",
     "Random":        "#95a5a6",
+    "Tetris":        "#8e44ad",
+    "GreedyCoalloc": "#9b59b6",
 }
 
 LEGEND_NAMES = {
@@ -34,7 +36,9 @@ LEGEND_NAMES = {
     "MemoryFitBest": "Memory Best-Fit",
     "WorstFit": "Worst-Fit",
     "BackfillOnly": "Backfill Only",
-    "Random": "Random"
+    "Random": "Random",
+    "Tetris": "Tetris",
+    "GreedyCoalloc": "Greedy Co-Allocation",
 }
 
 def _color(method: str) -> str:

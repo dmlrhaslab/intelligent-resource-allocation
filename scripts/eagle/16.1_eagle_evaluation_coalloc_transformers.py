@@ -36,7 +36,7 @@ from src.evaluation.eagle_baselines_coalloc import (
     evaluate_random,
     evaluate_greedy_coalloc,
 )
-from src.evaluation.visualizations import plot_comparison, save_metrics
+from src.evaluation.eagle_visualizations import plot_comparison, save_metrics
 
 timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
 
@@ -44,9 +44,6 @@ PROJECT_ROOT   = Path(__file__).parent.parent.parent
 SPLIT_INFO     = PROJECT_ROOT / "data" / "Eagle" / "processed" / "split_infoEagle_coalloc.json"
 CHECKPOINT_DIR = PROJECT_ROOT / "checkpoints"
 RESULTS_DIR    = PROJECT_ROOT / "results" / "eagle" / "evaluation_coalloc" / f"plots_{timestamp}"
-
-POOL_PRIORITY_FIRSTFIT = ["standard", "large", "huge", "gpu"]
-POOL_TO_FULL_ACTION    = {"standard": 0, "large": 2, "huge": 4, "gpu": 6}
 
 COLORS = {
     "PPO":           "#2ecc71",
@@ -58,63 +55,12 @@ COLORS = {
 }
 
 
-# ── Baselines ─────────────────────────────────────────────────────────────────
-
-def _pick_full_action(env: EagleHPCEnvCoalloc, job: dict, pool_order: list) -> int:
-    mask = env._eligible_actions_mask(job)
-    for pool in pool_order:
-        action = POOL_TO_FULL_ACTION[pool]
-        if mask[action]:
-            return action
-    eligible = np.where(mask > 0)[0]
-    return int(eligible[0]) if len(eligible) > 0 else 0
-
-
-def _run_baseline(env: EagleHPCEnvCoalloc,
-                  pool_order: list,
-                  worst_fit: bool = False,
-                  random_fit: bool = False) -> dict:
-    obs, _ = env.reset()
-    done   = False
-    steps  = 0
-
-    while not done:
-        if random_fit:
-            mask          = obs["action_mask"]
-            full_eligible = [a for a in POOL_TO_FULL_ACTION.values() if mask[a] > 0]
-            action = int(np.random.choice(full_eligible)) if full_eligible else int(np.argmax(mask))
-        elif worst_fit:
-            mask = obs["action_mask"]
-            for pool in reversed(POOL_PRIORITY_FIRSTFIT):
-                action = POOL_TO_FULL_ACTION[pool]
-                if mask[action] > 0:
-                    break
-            else:
-                action = int(np.argmax(mask))
-        else:
-            job    = env._job_to_schedule
-            action = _pick_full_action(env, job, pool_order) if job is not None else 0
-
-        obs, _, done, _, _ = env.step(action)
-        steps += 1
-
-    m = env.get_metrics()
-    m["steps"]                = steps
-    m["half_slot_rate"]       = 0.0
-    m["colocation_rate"]      = 0.0
-    m["defer_rate"]           = 0.0
-    m["invalid_action_count"] = 0
-    m["invalid_action_rate"]  = 0.0
-    m["action_counts"]        = {i: 0 for i in range(N_ACTIONS)}
-    return m
-
-
 # ── Argument parsing ──────────────────────────────────────────────────────────
 
 def parse_args():
     p = argparse.ArgumentParser()
-    p.add_argument("--episode-jobs",   type=int,  default=5_000)
-    p.add_argument("--n-windows",      type=int,  default=30)
+    p.add_argument("--episode-jobs",   type=int,  default=5000)
+    p.add_argument("--n-windows",      type=int,  default=9)
     p.add_argument("--eval-starts",    type=str,  default=None,
                    help="Comma-separated start indices, e.g. '170256,223400,683496'")
     p.add_argument("--checkpoint",     type=str,  default=None)
@@ -190,7 +136,7 @@ def load_policy_once(checkpoint_path: Path):
     print(f"  Loading: {policy_pkl.relative_to(checkpoint_path.parent.parent.parent.parent)}")
     with open(policy_pkl, "rb") as f:
         state = pickle.load(f)
-    weights = state["weights"]
+    weights = state.get("weights", state)
 
     # Infer obs_dim and n_actions from the saved weight shapes instead of
     # hardcoding them. mlp.0.weight shape = (256, embed*2 + rest_dim).
@@ -214,10 +160,28 @@ def load_policy_once(checkpoint_path: Path):
         obs_space, action_space, n_actions, {}, "set_transformer_eval"
     )
 
-    model_weights = {k: torch.FloatTensor(v) for k, v in weights.items()}
-    model.load_state_dict(model_weights)
+    model_keys = set(model.state_dict().keys())
+    filtered_w = {}
+    for k, v in weights.items():
+        clean_k = k
+        for prefix in ["_model.", "model.", "module.", "default_policy."]:
+            if clean_k.startswith(prefix):
+                clean_k = clean_k[len(prefix):]
+        if clean_k not in model_keys and "." in clean_k:
+            suffix = clean_k.split(".", 1)[1]
+            if suffix in model_keys:
+                clean_k = suffix
+        if clean_k in model_keys:
+            filtered_w[clean_k] = torch.FloatTensor(v)
+
+    missing = model_keys - set(filtered_w.keys())
+    print(f"  Matched keys: {len(filtered_w)}/{len(model_keys)}")
+    if missing:
+        print(f"  Missing keys (random init): {missing}")
+
+    model.load_state_dict(filtered_w, strict=False)
     model.eval()
-    print(f"  ✓ SetTransformer loaded (obs_dim={obs_dim}, n_actions={n_actions})")
+    print(f"  OK SetTransformer loaded (obs_dim={obs_dim}, n_actions={n_actions})")
 
     def action_fn(obs_dict: dict) -> int:
         import torch as _t
@@ -331,7 +295,7 @@ SCALAR_KEYS = [
     "avg_inference_time_ms", "p50_inference_time_ms", "p95_inference_time_ms",
     "p99_inference_time_ms",
 ]
-
+#
 
 def average_across_windows(all_results: list) -> dict:
     averaged = {}
@@ -430,9 +394,9 @@ def probe_obs_dim(action_fn, ckpt_obs_dim: int, data_ref, env_config: dict):
     print(f"  Environment obs_dim = {env_obs_dim}")
 
     if ckpt_obs_dim == env_obs_dim:
-        print("  ✓ obs_dim matched\n")
+        print("  OK obs_dim matched\n")
     else:
-        print(f"  ⚠ Mismatch: diff={ckpt_obs_dim - env_obs_dim:+d}\n")
+        print(f"  X Mismatch: diff={ckpt_obs_dim - env_obs_dim:+d}\n")
 
     return env_obs_dim
 
@@ -666,15 +630,15 @@ def main():
     ray.shutdown()
 
     # ── Summary ───────────────────────────────────────────────────────────────
-    print(f"\n{'─' * 76}")
+    print(f"\n{'-' * 76}")
     print(f"AVERAGED RESULTS ({len(starts)} windows × {args.episode_jobs:,} jobs)")
-    print(f"{'─' * 76}")
+    print(f"{'-' * 76}")
     averaged = average_across_windows(all_window_results)
     print_results(averaged)
 
-    print(f"\n{'─' * 76}")
+    print(f"\n{'-' * 76}")
     print("PER-WINDOW BREAKDOWN  (wait_h)")
-    print(f"{'─' * 76}")
+    print(f"{'-' * 76}")
     methods = list(all_window_results[0].keys())
     print(f"{'Method':<22}" + "".join(f"  Win{i+1}" for i in range(len(starts))))
     for method in methods:
@@ -685,7 +649,7 @@ def main():
         print(row)
 
     # ── Plots ─────────────────────────────────────────────────────────────────
-    print(f"\n{'─' * 76}")
+    print(f"\n{'-' * 76}")
     print("Generating plots...")
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
 

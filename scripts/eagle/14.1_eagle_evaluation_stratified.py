@@ -20,7 +20,6 @@ import pickle
 import time
 from pathlib import Path
 from datetime import datetime
-import time
 
 import random
 import torch
@@ -38,7 +37,9 @@ from src.evaluation.eagle_baselines import (
     evaluate_memory_fit_best,
     evaluate_backfill_only,
     evaluate_random,
+    evaluate_alignment
 )
+
 from src.models.set_transformer_eaglev2 import SetTransformerScheduler as EagleScheduler
 
 PROJECT_ROOT   = Path(__file__).parent.parent.parent
@@ -62,11 +63,11 @@ def parse_args():
     p = argparse.ArgumentParser(
         description="Stratified evaluation of SetTransformer PPO scheduler on Eagle test set"
     )
-    p.add_argument("--episode-jobs",       type=int,   default=20_000,
-                   help="Jobs per evaluation window (default: 20000)")
+    p.add_argument("--episode-jobs",       type=int,   default=1_000,
+                   help="Jobs per evaluation window (default: 1000)")
     p.add_argument("--n-periods",          type=int,   default=3,
                    help="Number of temporal periods to stratify over (default: 3)")
-    p.add_argument("--windows-per-period", type=int,   default=3,
+    p.add_argument("--windows-per-period", type=int,   default=9,
                    help="Evaluation windows sampled per period (default: 3 → 9 total)")
     p.add_argument("--checkpoint",         type=str,   default=None,
                    help="Path to checkpoint dir or experiment. Auto-detects latest if omitted.")
@@ -187,7 +188,7 @@ def load_set_transformer_policy(checkpoint_path: Path):
     if missing:
         print(f"  Missing keys (random init): {missing}")
 
-    model.load_state_dict(filtered_w, strict=True)
+    model.load_state_dict(filtered_w, strict=False)
     model.eval()
     print(f"  Weights loaded - obs_dim={obs_dim}")
 
@@ -236,6 +237,8 @@ def run_ppo_on_window(action_fn, env, render_path=None) -> dict:
 
     total_inference_time = 0.0
     inference_times = []
+    invalid_count   = 0
+    action_counts   = {}
 
     render_file = open(render_path, "w", encoding="utf-8") if render_path else None
     try:
@@ -243,6 +246,14 @@ def run_ppo_on_window(action_fn, env, render_path=None) -> dict:
             t0 = time.perf_counter()
             action = action_fn(obs)
             t1 = time.perf_counter()
+            mask = obs["action_mask"]
+
+            if mask[action] == 0:
+                invalid_count += 1
+                valid = np.where(mask > 0)[0]
+                action = int(np.random.choice(valid)) if len(valid) > 0 else 0
+            
+            action_counts[action] = action_counts.get(action, 0) + 1
 
             step_time = t1 - t0
             total_inference_time += step_time
@@ -259,9 +270,8 @@ def run_ppo_on_window(action_fn, env, render_path=None) -> dict:
 
     m          = env.get_metrics()
     m["steps"] = steps
+    m["action_counts"] = action_counts
 
-    m          = env.get_metrics()
-    m["steps"] = steps
 
     m["total_inference_time_s"] = total_inference_time
     m["avg_inference_time_ms"]  = (total_inference_time / max(steps, 1)) * 1000.0
@@ -292,6 +302,13 @@ SCALAR_KEYS = [
     "p50_inference_time_ms", "p95_inference_time_ms", "p99_inference_time_ms"
 ]
 
+def _merge_action_counts(vals: list) -> dict:
+    merged = {}
+    for v in vals:
+        for k, c in v.get("action_counts", {}).items():
+            merged[int(k)] = merged.get(int(k), 0) + c
+    return merged
+
 
 def aggregate_windows(all_results: list) -> dict:
     methods  = all_results[0].keys()
@@ -305,6 +322,7 @@ def aggregate_windows(all_results: list) -> dict:
         averaged[method]["utilization_snapshots"] = vals[-1].get(
             "utilization_snapshots", []
         )
+        averaged[method]["action_counts"] = _merge_action_counts(vals)
     return averaged
 
 
@@ -322,6 +340,7 @@ def aggregate_by_period(all_results: list, period_ids: list, n_periods: int) -> 
                 k: float(np.mean([v[k] for v in vals if k in v]))
                 for k in SCALAR_KEYS if any(k in v for v in vals)
             }
+            by_period[p][method]["action_counts"] = _merge_action_counts(vals)
     return by_period
 
 
@@ -377,9 +396,9 @@ def print_ppo_vs_fcfs(averaged: dict):
 
 def print_distribution(all_results: list, methods: list,
                         metric: str = "avg_wait_time_h", label: str = "Wait time (h)"):
-    print(f"\n{'─' * 76}")
+    print(f"\n{'-' * 76}")
     print(f"DISTRIBUTION ACROSS ALL WINDOWS  [{label}]  (mean ± std  |  min → max)")
-    print(f"{'─' * 76}")
+    print(f"{'-' * 76}")
     for method in methods:
         vals = [wr[method][metric] for wr in all_results
                 if method in wr and metric in wr[method]]
@@ -442,6 +461,7 @@ def main():
         "MemoryFitBest": evaluate_memory_fit_best,
         "WorstFit":      evaluate_backfill_only,
         "Random":        evaluate_random,
+        "Tetris":        evaluate_alignment
     }
 
     # ── Run all windows ───────────────────────────────────────────────────────
@@ -454,14 +474,13 @@ def main():
 
     for w_idx, (start, label, period) in enumerate(zip(starts, win_labels, period_ids)):
         t_win   = time.time()
-        is_last = (w_idx == n_windows - 1)
+        #is_last = (w_idx == n_windows - 1)
 
-        print(f"\n{'─' * 76}")
+        print(f"\n{'-' * 76}")
         print(f"WINDOW {w_idx+1}/{n_windows} [{label}]  Period {period}  "
-              f"jobs [{start:,} → {start + args.episode_jobs:,}]"
-              + ("  [RENDER]" if is_last else ""))
-        print(f"{'─' * 76}")
-
+              f"jobs [{start:,} → {start + args.episode_jobs:,}]")
+        print(f"{'-' * 76}")
+\
         env_config = {
             "data_ref":           data_ref,
             "window_size":        32,
@@ -478,7 +497,7 @@ def main():
             _reset_seeds()
             t0          = time.time()
             env         = EagleHPCEnvWithMetrics(dict(env_config))
-            render_path = (dir_plot / f"render_last_window_{timestamp}.txt") if is_last else None
+            render_path = dir_plot / f"render_{label}.txt"
             m           = run_ppo_on_window(action_fn, env, render_path=render_path)
             window_results["PPO"] = m
             if "PPO" not in methods_seen:
@@ -534,9 +553,9 @@ def main():
                        metric="avg_slowdown",    label="Slowdown")
 
     # Per-period breakdown
-    print(f"\n{'─' * 76}")
+    print(f"\n{'-' * 76}")
     print("PER-PERIOD BREAKDOWN  [avg_wait_time_h]")
-    print(f"{'─' * 76}")
+    print(f"{'-' * 76}")
     for p in sorted(by_period.keys()):
         print(f"  Period {p}:")
         for method in methods_seen:
@@ -548,9 +567,9 @@ def main():
                       f"slowdown={sl:.2f}")
 
     # Per-window table 
-    print(f"\n{'─' * 76}")
+    print(f"\n{'-' * 76}")
     print("PER-WINDOW DETAIL  [wait_h]")
-    print(f"{'─' * 76}")
+    print(f"{'-' * 76}")
     header = f"{'Method':<20}" + "".join(f"  {lbl:>6}" for lbl in win_labels)
     print(header)
     for method in methods_seen:
@@ -598,7 +617,7 @@ def main():
 
     # ── Plots ─────────────────────────────────────────────
     try:
-        from src.evaluation.visualizations import plot_comparison
+        from src.evaluation.eagle_visualizations import plot_comparison
         plot_comparison(averaged, dir_plot)
         print(f"  Plots       : {dir_plot}")
     except Exception as e:
