@@ -87,7 +87,7 @@ ACTION_STANDARD = 0
 ACTION_LARGE    = 1
 ACTION_HUGE     = 2
 ACTION_GPU      = 3
-ACTION_DEFER    = 4   # defer job until best eligible pool releases a node
+ACTION_DEFER    = 4
 N_ACTIONS       = 5
 
 ACTION_TO_POOL = {

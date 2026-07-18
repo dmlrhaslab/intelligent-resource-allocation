@@ -228,6 +228,87 @@ def evaluate_greedy_coalloc(env: EagleHPCEnvCoalloc) -> Dict:
     m["action_counts"]   = action_counts
     return m
 
+# ── Tetris based Heuristic ──────────────────────────────────────────────────────
+
+def _best_alignment_pool(env: EagleHPCEnvCoalloc, mask: np.ndarray, job: Dict) -> Optional[str]:
+    """
+    Tetris-style multi-resource alignment (Grandl et al., SIGCOMM'14),
+    scored over full-slot free capacity only - mesma simplificação da
+    versão coalloc do Kestrel: pontua a escolha de pool, pede sempre slot
+    full. Não pontua a dimensão half-slot/colocation - o GreedyCoalloc
+    cobre isso à parte.
+    """
+    nodes_req  = max(job.get("nodes_req", 1), 1)
+    mem_req_gb = job.get("mem_req_mb", 0) / 1024.0
+    gpus_req   = job.get("gpus_req", 0)
+
+    best_pool, best_score = None, -1.0
+    for pool in POOL_PRIORITY_FIRSTFIT:
+        full_action = POOL_TO_FULL_ACTION[pool]
+        if mask[full_action] == 0:
+            continue
+
+        spec = POOL_SPECS[pool]
+        cap_nodes = spec["nodes"]
+        cap_mem   = spec["mem_gb"] * spec["nodes"]
+        cap_gpus  = spec["gpus"]  * spec["nodes"]
+
+        # só nós totalmente livres contam para uma alocação full
+        free_nodes = env.pool_nodes_full_free[pool]
+        free_mem   = spec["mem_gb"] * free_nodes
+        free_gpus  = env.free_gpu_slots if pool == "gpu" else 0
+
+        score = 0.0
+        if cap_nodes > 0:
+            score += (nodes_req / cap_nodes) * (free_nodes / cap_nodes)
+        if cap_mem > 0:
+            score += (mem_req_gb / cap_mem) * (free_mem / cap_mem)
+        if cap_gpus > 0:
+            score += (gpus_req / cap_gpus) * (free_gpus / cap_gpus)
+
+        if score > best_score:
+            best_score, best_pool = score, pool
+    return best_pool
+
+def evaluate_alignment_coalloc(env: EagleHPCEnvCoalloc) -> Dict:
+    """
+    FCFS + Tetris-style multi-resource alignment para escolha de pool,
+    sempre full slot (mesmo estilo do MemoryFitBest/WorstFit).
+
+    Referência: R. Grandl et al., "Multi-Resource Packing for Cluster
+    Schedulers", ACM SIGCOMM 2014.
+    """
+    obs, _ = env.reset()
+    done   = False
+    steps  = 0
+    action_counts  = {i: 0 for i in range(N_ACTIONS)}
+    decision_times = []
+
+    while not done:
+        mask = obs["action_mask"]
+        job  = env._job_to_schedule
+
+        t0 = time.perf_counter()
+        action = None
+        if job is not None:
+            pool = _best_alignment_pool(env, mask, job)
+            if pool is not None:
+                action = POOL_TO_FULL_ACTION[pool]
+        if action is None or mask[action] == 0:
+            action = _pick_full_action(mask, POOL_PRIORITY_FIRSTFIT)
+        t1 = time.perf_counter()
+        decision_times.append(t1 - t0)
+
+        action_counts[action] += 1
+        obs, _, done, _, _ = env.step(action)
+        steps += 1
+
+    m = env.get_metrics()
+    m.update(_empty_coalloc_metrics(steps))
+    m.update(_compute_latency_metrics(decision_times))
+    m["action_counts"] = action_counts
+    return m
+
 
 # ── Run all ───────────────────────────────────────────────────────────────────
 
@@ -251,3 +332,12 @@ def run_all_baselines(env_config: Dict) -> Dict[str, Dict]:
               f"half={m['half_slot_rate']*100:.1f}% | "
               f"coloc={m['colocation_rate']*100:.1f}%")
     return results
+
+COALLOC_BASELINES = {
+    "FCFS+FirstFit": evaluate_fcfs_firstfit,
+    "MemoryFitBest": evaluate_memory_fit_best,
+    "WorstFit":      evaluate_worstfit,
+    "Random":        evaluate_random,
+    "GreedyCoalloc": evaluate_greedy_coalloc,
+    "Tetris":        evaluate_alignment_coalloc,
+}

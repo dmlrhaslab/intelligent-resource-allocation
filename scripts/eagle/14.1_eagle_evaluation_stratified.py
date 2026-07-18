@@ -32,13 +32,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
 from gymnasium import spaces
 from src.envs.eagle_metrics import EagleHPCEnvWithMetrics
-from src.evaluation.eagle_baselines import (
-    evaluate_fcfs_firstfit,
-    evaluate_memory_fit_best,
-    evaluate_backfill_only,
-    evaluate_random,
-    evaluate_alignment
-)
+from src.evaluation.eagle_baselines import SIMPLE_EAGLE_BASELINES as baselines
 
 from src.models.set_transformer_eaglev2 import SetTransformerScheduler as EagleScheduler
 
@@ -63,11 +57,11 @@ def parse_args():
     p = argparse.ArgumentParser(
         description="Stratified evaluation of SetTransformer PPO scheduler on Eagle test set"
     )
-    p.add_argument("--episode-jobs",       type=int,   default=1_000,
-                   help="Jobs per evaluation window (default: 1000)")
+    p.add_argument("--episode-jobs",       type=int,   default=10_000,
+                   help="Jobs per evaluation window (default: 10,000)")
     p.add_argument("--n-periods",          type=int,   default=3,
                    help="Number of temporal periods to stratify over (default: 3)")
-    p.add_argument("--windows-per-period", type=int,   default=9,
+    p.add_argument("--windows-per-period", type=int,   default=3,
                    help="Evaluation windows sampled per period (default: 3 → 9 total)")
     p.add_argument("--checkpoint",         type=str,   default=None,
                    help="Path to checkpoint dir or experiment. Auto-detects latest if omitted.")
@@ -352,7 +346,7 @@ def print_results_table(results: dict, title: str = "RESULTS"):
     print("=" * 105)
     print(f"{'Method':<20} {'Wait(h)':>8} {'P95Wait':>8} {'Slowdown':>9} "
           f"{'CoreW%':>8} {'MemW%':>7} {'Fairness':>9} "
-          f"{'Std%':>6} {'Lrg%':>6} {'Hug%':>6} {'GPU%':>6} {'Jobs':>7}")
+          f"{'Std%':>6} {'Lrg%':>6} {'Hug%':>6} {'GPU%':>6}  {'avgInf':>6} {'Jobs':>7}")
     print("-" * 105)
     for method, m in results.items():
         print(f"{method:<20} "
@@ -366,6 +360,7 @@ def print_results_table(results: dict, title: str = "RESULTS"):
               f"{m.get('util_large',         0)*100:>6.1f} "
               f"{m.get('util_huge',          0)*100:>6.1f} "
               f"{m.get('util_gpu',           0)*100:>6.1f} "
+              f"{m.get('avg_inference_time_ms', 0):>6.1f} "
               f"{int(m.get('jobs_completed', 0)):>7}")
 
 
@@ -456,14 +451,6 @@ def main():
         except Exception as e:
             print(f"WARNING: Could not load PPO - {e}\nRunning baselines only.\n")
 
-    baselines = {
-        "FCFS+FirstFit": evaluate_fcfs_firstfit,
-        "MemoryFitBest": evaluate_memory_fit_best,
-        "WorstFit":      evaluate_backfill_only,
-        "Random":        evaluate_random,
-        "Tetris":        evaluate_alignment
-    }
-
     # ── Run all windows ───────────────────────────────────────────────────────
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     all_window_results = []
@@ -480,7 +467,7 @@ def main():
         print(f"WINDOW {w_idx+1}/{n_windows} [{label}]  Period {period}  "
               f"jobs [{start:,} → {start + args.episode_jobs:,}]")
         print(f"{'-' * 76}")
-\
+
         env_config = {
             "data_ref":           data_ref,
             "window_size":        32,
@@ -616,9 +603,12 @@ def main():
     print(f"  By period   : {period_path}")
 
     # ── Plots ─────────────────────────────────────────────
+    print(f"\n{'-' * 76}")
+    print("Generating plots...")
     try:
-        from src.evaluation.eagle_visualizations import plot_comparison
+        from src.evaluation.eagle_visualizations import plot_comparison, _plot_per_window_wait
         plot_comparison(averaged, dir_plot)
+        _plot_per_window_wait(averaged, all_window_results, starts, dir_plot)
         print(f"  Plots       : {dir_plot}")
     except Exception as e:
         print(f"  Plots skipped: {e}")

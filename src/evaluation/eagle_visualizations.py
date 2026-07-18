@@ -26,7 +26,7 @@ METHOD_COLORS = {
     "WorstFit":      "#e74c3c",
     "BackfillOnly":  "#e74c3c",
     "Random":        "#95a5a6",
-    "Tetris":        "#8e44ad",
+    "Tetris":        "#fbff00",
     "GreedyCoalloc": "#9b59b6",
 }
 
@@ -68,7 +68,7 @@ def save_metrics(metrics_dict: Dict[str, Dict], output_path: str | Path):
 def plot_comparison(metrics_dict: Dict[str, Dict], output_dir: str | Path):
     """
     Produces figures:
-      1. comparison_bar.png    - 6-panel bar chart (main dissertation figure)
+      1. comparison_bar.png    - 6-panel bar chart
       2. comparison_radar.png  - radar chart for quick visual summary
       3. utilization.png       - pool utilization breakdown
       4. action_dist.png       - action distribution per method (PPO only)
@@ -349,6 +349,50 @@ def _plot_fairness(metrics_dict: Dict[str, Dict], output_dir: Path):
     plt.close()
     print(f"  Fairness:    {path.name}")
 
+# ── 6. Per-window average wait time ──
+
+def _plot_per_window_wait(averaged: Dict[str, Dict], all_window_results: list,
+                         starts: list, output_dir: str | Path,
+                         win_labels: list = None):
+    """
+    Grouped bar chart of avg wait time per evaluation window.
+    """
+    output_dir = Path(output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    methods   = list(averaged.keys())
+    n_methods = len(methods)
+    n_windows = len(starts)
+
+    fig, ax = plt.subplots(figsize=(10, 5))
+    fig.suptitle("Per-Window Avg Wait Time (h)", fontsize=13, fontweight="bold")
+
+    w = 0.8 / n_methods
+    for j, method in enumerate(methods):
+        waits = [wr[method]["avg_wait_time_h"] for wr in all_window_results
+                 if method in wr]
+        xs    = np.arange(len(waits)) + j * w - (n_methods - 1) * w / 2
+        ax.bar(xs, waits, width=w * 0.9,
+               color=_color(method), label=LEGEND_NAMES.get(method, method),
+               edgecolor="white")
+
+    ax.set_xticks(np.arange(n_windows))
+    if win_labels:
+        labels = [f"{win_labels[i]}\n(jobs {starts[i]:,}+)" for i in range(n_windows)]
+    else:
+        labels = [f"Window {i+1}\n(jobs {starts[i]:,}+)" for i in range(n_windows)]
+    ax.set_xticklabels(labels)
+    ax.set_ylabel("Avg Wait Time (h)")
+    ax.legend(loc="upper right", fontsize=8)
+    ax.grid(axis="y", alpha=0.3)
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+    plt.tight_layout()
+
+    path = output_dir / "eval_per_window_wait.png"
+    plt.savefig(path, dpi=150, bbox_inches="tight")
+    plt.close()
+    print(f"  Per-window wait: {path.name}")
 
 # ── Utilization time series (single method) ───────────────────────────────────
 

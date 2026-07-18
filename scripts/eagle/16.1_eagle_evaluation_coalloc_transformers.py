@@ -29,14 +29,9 @@ from src.envs.eagle_env_coalloc import (
     DEFER_ACTION,
     N_ACTIONS,
 )
-from src.evaluation.eagle_baselines_coalloc import (
-    evaluate_fcfs_firstfit,
-    evaluate_memory_fit_best,
-    evaluate_worstfit,
-    evaluate_random,
-    evaluate_greedy_coalloc,
-)
-from src.evaluation.eagle_visualizations import plot_comparison, save_metrics
+
+from src.evaluation.eagle_baselines_coalloc import COALLOC_BASELINES as baselines
+from src.evaluation.eagle_visualizations import plot_comparison, save_metrics, _plot_per_window_wait
 
 timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
 
@@ -45,14 +40,6 @@ SPLIT_INFO     = PROJECT_ROOT / "data" / "Eagle" / "processed" / "split_infoEagl
 CHECKPOINT_DIR = PROJECT_ROOT / "checkpoints"
 RESULTS_DIR    = PROJECT_ROOT / "results" / "eagle" / "evaluation_coalloc" / f"plots_{timestamp}"
 
-COLORS = {
-    "PPO":           "#2ecc71",
-    "FCFS+FirstFit": "#3498db",
-    "MemoryFitBest": "#a839d4",
-    "GreedyCoalloc": "#e3d518",
-    "WorstFit":      "#e74c3c",
-    "Random":        "#f39c12",
-}
 
 
 # ── Argument parsing ──────────────────────────────────────────────────────────
@@ -492,45 +479,6 @@ def _plot_coalloc_action_dist(averaged: dict, output_dir: Path):
     print(f"  Plot → {p}")
 
 
-# ── Per-window wait time plot ──────────────────────────────────────────────────
-
-def _plot_per_window_wait(averaged: dict, all_window_results: list,
-                          starts: list, output_dir: Path):
-    """Grouped bar chart of avg wait time per evaluation window."""
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-
-    methods   = list(averaged.keys())
-    n_methods = len(methods)
-    n_windows = len(starts)
-
-    fig, ax = plt.subplots(figsize=(10, 5))
-    fig.suptitle("Per-Window Avg Wait Time (h)", fontsize=13, fontweight="bold")
-
-    w = 0.8 / n_methods
-    for j, method in enumerate(methods):
-        waits = [wr[method]["avg_wait_time_h"] for wr in all_window_results
-                 if method in wr]
-        xs    = np.arange(len(waits)) + j * w - (n_methods - 1) * w / 2
-        ax.bar(xs, waits, width=w * 0.9,
-               color=COLORS.get(method, "#888888"), label=method, edgecolor="white")
-
-    ax.set_xticks(np.arange(n_windows))
-    ax.set_xticklabels([f"Window {i+1}\n(jobs {starts[i]:,}+)" for i in range(n_windows)])
-    ax.set_ylabel("Avg Wait Time (h)")
-    ax.legend(loc="upper right", fontsize=8)
-    ax.grid(axis="y", alpha=0.3)
-    ax.spines["top"].set_visible(False)
-    ax.spines["right"].set_visible(False)
-    plt.tight_layout()
-
-    p = output_dir / "eval_per_window_wait.png"
-    plt.savefig(p, dpi=150, bbox_inches="tight")
-    plt.close()
-    print(f"  Plot → {p}")
-
-
 # ── Main ──────────────────────────────────────────────────────────────────────
 
 def main():
@@ -582,22 +530,14 @@ def main():
         except Exception as e:
             print(f"WARNING: Could not load PPO - {e}\nRunning baselines only.\n")
 
-    baselines = {
-        "FCFS+FirstFit": evaluate_fcfs_firstfit,
-        "MemoryFitBest": evaluate_memory_fit_best,
-        "WorstFit":      evaluate_worstfit,
-        "Random":        evaluate_random,
-        "GreedyCoalloc": evaluate_greedy_coalloc,
-    }
-
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     all_window_results = []
 
     for w_idx, start in enumerate(starts):
-        print(f"\n{'─' * 76}")
+        print(f"\n{'-' * 76}")
         print(f"WINDOW {w_idx+1}/{len(starts)}  -  "
               f"jobs [{start:,} → {start+args.episode_jobs:,}]")
-        print(f"{'─' * 76}")
+        print(f"{'-' * 76}")
 
         env_config     = {**base_env_config, "eval_start_idx": start}
         window_results = {}
@@ -653,8 +593,6 @@ def main():
     print("Generating plots...")
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
 
-    # Main comparison plots via shared visualizations.py
-    # Strip coalloc-only keys that visualizations.py doesn't know about
     viz_metrics = {
         method: {k: v for k, v in m.items() if k not in ("action_counts",)}
         for method, m in averaged.items()
@@ -662,7 +600,7 @@ def main():
     plot_comparison(viz_metrics, RESULTS_DIR)
     save_metrics(viz_metrics, RESULTS_DIR / f"eval_averaged_{timestamp}.json")
 
-    # Co-alloc specific plots
+    # Some extra plots
     _plot_coalloc_action_dist(averaged, RESULTS_DIR)
     _plot_per_window_wait(averaged, all_window_results, starts, RESULTS_DIR)
 

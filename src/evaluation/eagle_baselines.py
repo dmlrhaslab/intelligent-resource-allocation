@@ -312,3 +312,11 @@ def run_all_baselines(env_config: Dict) -> Dict[str, Dict]:
               f"fairness={m['jain_fairness_index']:.3f} | "
               f"invalids={m['invalid_action_count']}")
     return results
+
+SIMPLE_EAGLE_BASELINES = {
+    "FCFS+FirstFit": evaluate_fcfs_firstfit,
+    "MemoryFitBest": evaluate_memory_fit_best,
+    "WorstFit":      evaluate_backfill_only,
+    "Random":        evaluate_random,
+    "Tetris":        evaluate_alignment,
+}
