@@ -1,8 +1,9 @@
 """
 14.1_eagle_evaluation_stratified.py
-==================================
-Stratified evaluation of the SetTransformer PPO agent vs baselines
-on the Eagle test set.
+====================================
+Stratified evaluation of the SetTransformer PPO agent (base, always evaluated)
+vs baselines on the Eagle test set. Optionally also evaluates a DQN checkpoint
+side by side, in the same windows, with --dqn.
 
 Usage:
     python scripts/14.1_eagle_evaluation_stratified.py
@@ -10,6 +11,8 @@ Usage:
     python scripts/14.1_eagle_evaluation_stratified.py --episode-jobs 5000 --warmup 0.6
     python scripts/14.1_eagle_evaluation_stratified.py --baselines-only
     python scripts/14.1_eagle_evaluation_stratified.py --checkpoint checkpoints/my_exp
+    python scripts/14.1_eagle_evaluation_stratified.py --dqn
+    python scripts/14.1_eagle_evaluation_stratified.py --dqn --dqn-checkpoint checkpoints/dqn_eagle_v2
 """
 
 import sys
@@ -26,7 +29,6 @@ import torch
 import ray
 import numpy as np
 import pandas as pd
-import torch
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
@@ -34,9 +36,10 @@ from gymnasium import spaces
 from src.envs.eagle_metrics import EagleHPCEnvWithMetrics
 from src.evaluation.eagle_baselines import SIMPLE_EAGLE_BASELINES as baselines
 
-from src.models.set_transformer_eaglev2 import SetTransformerScheduler as EagleScheduler
+from src.models.set_transformer_eaglev2 import SetTransformerScheduler as EagleSchedulerPPO
+from src.models.set_transformer_eagle_dqn import SetTransformerSchedulerDQN as EagleSchedulerDQN
 
-PROJECT_ROOT   = Path(__file__).parent.parent.parent
+PROJECT_ROOT = Path(__file__).parent.parent.parent
 
 
 def _reset_seeds(seed: int = 0):
@@ -55,18 +58,23 @@ RESULTS_DIR    = PROJECT_ROOT / "results" / "eagle" / "evaluation"
 
 def parse_args():
     p = argparse.ArgumentParser(
-        description="Stratified evaluation of SetTransformer PPO scheduler on Eagle test set"
+        description="Stratified evaluation of SetTransformer PPO (base) [+ DQN] scheduler on Eagle test set"
     )
     p.add_argument("--episode-jobs",       type=int,   default=10_000,
-                   help="Jobs per evaluation window (default: 10,000)")
+                   help="Jobs per evaluation window (default: 20,000)")
     p.add_argument("--n-periods",          type=int,   default=3,
                    help="Number of temporal periods to stratify over (default: 3)")
     p.add_argument("--windows-per-period", type=int,   default=3,
                    help="Evaluation windows sampled per period (default: 3 → 9 total)")
     p.add_argument("--checkpoint",         type=str,   default=None,
-                   help="Path to checkpoint dir or experiment. Auto-detects latest if omitted.")
+                   help="Path to PPO checkpoint dir or experiment. Auto-detects latest if omitted.")
+    p.add_argument("--dqn",                action="store_true",
+                   help="Also evaluate a DQN checkpoint alongside PPO, in the same windows")
+    p.add_argument("--dqn-checkpoint",     type=str,   default=None,
+                   help="Path to DQN checkpoint dir or experiment (only used with --dqn). "
+                        "Auto-detects latest if omitted.")
     p.add_argument("--baselines-only",     action="store_true",
-                   help="Skip PPO and run baselines only")
+                   help="Skip PPO (and DQN) and run baselines only")
     p.add_argument("--warmup",             type=float, default=0.0,
                    help="Pre-fill cluster to this utilization before each window "
                         "(0.0 = disabled, 0.7 = 70%% occupied).")
@@ -80,30 +88,24 @@ def load_split_info() -> dict:
         return json.load(f)
 
 
-def find_best_checkpoint(checkpoint_dir: Path) -> Path:
-    ppo_dirs = sorted(
-        [p for p in checkpoint_dir.glob("*/PPO_eagle-scheduler_*") if p.is_dir()],
+def find_best_checkpoint(checkpoint_dir: Path, algo_glob: str, algo_label: str) -> Path:
+    exp_dirs = sorted(
+        [p for p in checkpoint_dir.glob(f"*/{algo_glob}") if p.is_dir()],
         key=lambda p: p.stat().st_mtime,
     )
-    ppo_dirs += sorted(
-        [p for p in checkpoint_dir.glob("PPO_eagle-scheduler_*") if p.is_dir()],
+    exp_dirs += sorted(
+        [p for p in checkpoint_dir.glob(algo_glob) if p.is_dir()],
         key=lambda p: p.stat().st_mtime,
     )
-    # Fallback: any Eagle PPO experiment
-    if not ppo_dirs:
-        ppo_dirs = sorted(
-            [p for p in checkpoint_dir.glob("*/PPO_eagle-scheduler_*") if p.is_dir()],
-            key=lambda p: p.stat().st_mtime,
-        )
-    if not ppo_dirs:
-        raise FileNotFoundError(f"No PPO experiment found under {checkpoint_dir}")
-    latest_exp  = ppo_dirs[-1]
+    if not exp_dirs:
+        raise FileNotFoundError(f"No {algo_label} experiment found under {checkpoint_dir}")
+    latest_exp  = exp_dirs[-1]
     checkpoints = list(latest_exp.glob("checkpoint_*"))
     if not checkpoints:
         raise FileNotFoundError(f"No checkpoints in {latest_exp}")
     best = max(checkpoints, key=lambda p: int(p.name.split("_")[-1]))
-    print(f"  Experiment : {latest_exp.name}")
-    print(f"  Checkpoint : {best.name}")
+    print(f"  [{algo_label}] Experiment : {latest_exp.name}")
+    print(f"  [{algo_label}] Checkpoint : {best.name}")
     return best
 
 
@@ -136,32 +138,8 @@ def load_dataset(parquet_path: str):
 
 # ── Policy loading ────────────────────────────────────────────────────────────
 
-def load_set_transformer_policy(checkpoint_path: Path):
-    policy_pkl = checkpoint_path / "policies" / "default_policy" / "policy_state.pkl"
-    print(f"  Loading: {policy_pkl.relative_to(checkpoint_path.parent.parent.parent.parent)}")
-
-    with open(policy_pkl, "rb") as f:
-        state = pickle.load(f)
-
-    weights = state.get("weights", state)
-
-    mlp0_in  = weights["mlp.0.weight"].shape[1]
-    rest_dim = mlp0_in - 64 * 6          
-    obs_dim  = 224 + 128 + rest_dim      
-    n_actions = weights["logits_layer.weight"].shape[0]
-
-    print(f"  Inferred obs_dim={obs_dim}, n_actions={n_actions}")
-
-    obs_space = spaces.Dict({
-        "obs":         spaces.Box(low=0.0, high=1.0, shape=(obs_dim,), dtype=np.float32),
-        "action_mask": spaces.Box(low=0.0, high=1.0, shape=(n_actions,), dtype=np.float32),
-    })
-
-    model = EagleScheduler(
-        obs_space=obs_space, action_space=spaces.Discrete(n_actions),
-        num_outputs=n_actions, model_config={}, name="set_transformer_eagle",
-    )
-
+def _match_and_load_weights(model, weights: dict):
+    """Shared weight-matching logic (handles RLlib prefix variants)."""
     model_keys = set(model.state_dict().keys())
     filtered_w = {}
 
@@ -184,6 +162,32 @@ def load_set_transformer_policy(checkpoint_path: Path):
 
     model.load_state_dict(filtered_w, strict=False)
     model.eval()
+
+
+def load_ppo_policy(checkpoint_path: Path):
+    policy_pkl = checkpoint_path / "policies" / "default_policy" / "policy_state.pkl"
+    print(f"  Loading: {policy_pkl.relative_to(checkpoint_path.parent.parent.parent.parent)}")
+
+    with open(policy_pkl, "rb") as f:
+        state = pickle.load(f)
+    weights = state.get("weights", state)
+
+    mlp0_in   = weights["mlp.0.weight"].shape[1]
+    rest_dim  = mlp0_in - 64 * 6
+    obs_dim   = 224 + 128 + rest_dim
+    n_actions = weights["logits_layer.weight"].shape[0]
+    print(f"  Inferred obs_dim={obs_dim}, n_actions={n_actions}")
+
+    obs_space = spaces.Dict({
+        "obs":         spaces.Box(low=0.0, high=1.0, shape=(obs_dim,), dtype=np.float32),
+        "action_mask": spaces.Box(low=0.0, high=1.0, shape=(n_actions,), dtype=np.float32),
+    })
+
+    model = EagleSchedulerPPO(
+        obs_space=obs_space, action_space=spaces.Discrete(n_actions),
+        num_outputs=n_actions, model_config={}, name="set_transformer_eagle_ppo",
+    )
+    _match_and_load_weights(model, weights)
     print(f"  Weights loaded - obs_dim={obs_dim}")
 
     def action_fn(obs_dict: dict) -> int:
@@ -196,6 +200,49 @@ def load_set_transformer_policy(checkpoint_path: Path):
             }
             logits, _ = model.forward(input_dict, None, None)
             return int(logits.argmax(dim=-1).item())
+
+    return action_fn
+
+
+def load_dqn_policy(checkpoint_path: Path):
+    policy_pkl = checkpoint_path / "policies" / "default_policy" / "policy_state.pkl"
+    print(f"  Loading: {policy_pkl.relative_to(checkpoint_path.parent.parent.parent.parent)}")
+
+    with open(policy_pkl, "rb") as f:
+        state = pickle.load(f)
+    weights = state.get("weights", state)
+
+    mlp0_in   = weights["mlp.0.weight"].shape[1]
+    rest_dim  = mlp0_in - 64 * 6
+    obs_dim   = 224 + 128 + rest_dim
+    n_actions = weights["q_layer.weight"].shape[0]
+    print(f"  Inferred obs_dim={obs_dim}, n_actions={n_actions}")
+
+    obs_space = spaces.Dict({
+        "obs":         spaces.Box(low=0.0, high=1.0, shape=(obs_dim,), dtype=np.float32),
+        "action_mask": spaces.Box(low=0.0, high=1.0, shape=(n_actions,), dtype=np.float32),
+    })
+
+    # q_hiddens=[] / dueling=False must match training-time config exactly -
+    # that's what makes forward() return final masked Q-values directly.
+    model = EagleSchedulerDQN(
+        obs_space=obs_space, action_space=spaces.Discrete(n_actions),
+        num_outputs=n_actions, model_config={}, name="set_transformer_eagle_dqn",
+        q_hiddens=[], dueling=False,
+    )
+    _match_and_load_weights(model, weights)
+    print(f"  Weights loaded - obs_dim={obs_dim}")
+
+    def action_fn(obs_dict: dict) -> int:
+        with torch.no_grad():
+            input_dict = {
+                "obs": {
+                    "obs":         torch.FloatTensor(obs_dict["obs"]).unsqueeze(0),
+                    "action_mask": torch.FloatTensor(obs_dict["action_mask"]).unsqueeze(0),
+                }
+            }
+            q_values, _ = model.forward(input_dict, None, None)  # greedy, epsilon=0
+            return int(q_values.argmax(dim=-1).item())
 
     return action_fn
 
@@ -224,7 +271,7 @@ def compute_stratified_starts(n_test: int, episode_jobs: int,
 
 # ── Runner ────────────────────────────────────────────────────────────────────
 
-def run_ppo_on_window(action_fn, env, render_path=None) -> dict:
+def run_policy_on_window(action_fn, env, render_path=None) -> dict:
     obs, _ = env.reset()
     done   = False
     steps  = 0
@@ -265,8 +312,6 @@ def run_ppo_on_window(action_fn, env, render_path=None) -> dict:
     m          = env.get_metrics()
     m["steps"] = steps
     m["action_counts"] = action_counts
-
-
     m["total_inference_time_s"] = total_inference_time
     m["avg_inference_time_ms"]  = (total_inference_time / max(steps, 1)) * 1000.0
 
@@ -313,9 +358,7 @@ def aggregate_windows(all_results: list) -> dict:
             k: float(np.mean([v[k] for v in vals if k in v]))
             for k in SCALAR_KEYS if any(k in v for v in vals)
         }
-        averaged[method]["utilization_snapshots"] = vals[-1].get(
-            "utilization_snapshots", []
-        )
+        averaged[method]["utilization_snapshots"] = vals[-1].get("utilization_snapshots", [])
         averaged[method]["action_counts"] = _merge_action_counts(vals)
     return averaged
 
@@ -364,13 +407,14 @@ def print_results_table(results: dict, title: str = "RESULTS"):
               f"{int(m.get('jobs_completed', 0)):>7}")
 
 
-def print_ppo_vs_fcfs(averaged: dict):
-    if "PPO" not in averaged:
+def print_vs_fcfs(averaged: dict, method_name: str):
+    """Generalized from print_ppo_vs_fcfs - works for PPO or DQN against FCFS+FirstFit."""
+    if method_name not in averaged:
         return
     print("\n" + "=" * 105)
-    print("PPO vs FCFS+FirstFit  (averaged across all windows)")
+    print(f"{method_name} vs FCFS+FirstFit  (averaged across all windows)")
     print("=" * 105)
-    ppo  = averaged["PPO"]
+    m    = averaged[method_name]
     base = averaged.get("FCFS+FirstFit", {})
     for metric, label, higher_better in [
         ("avg_wait_time_h",     "Wait time     ", False),
@@ -380,13 +424,34 @@ def print_ppo_vs_fcfs(averaged: dict):
         ("avg_mem_waste_pct",   "Memory waste  ", False),
         ("jain_fairness_index", "Fairness      ", True),
     ]:
-        bv, pv = base.get(metric, 0), ppo.get(metric, 0)
+        bv, pv = base.get(metric, 0), m.get(metric, 0)
         if bv > 0:
             imp  = (bv - pv) / bv * 100
             if higher_better:
                 imp = -imp
             sign = "↓ better" if imp > 0 else "↑ worse"
             print(f"  {label}: {imp:+.1f}%  ({bv:.3f} → {pv:.3f})  {sign}")
+
+
+def print_ppo_vs_dqn(averaged: dict):
+    if "PPO" not in averaged or "DQN" not in averaged:
+        return
+    print("\n" + "=" * 105)
+    print("PPO vs DQN  (direct comparison, averaged across all windows)")
+    print("=" * 105)
+    ppo, dqn = averaged["PPO"], averaged["DQN"]
+    for metric, label, higher_better in [
+        ("avg_wait_time_h",     "Wait time     ", False),
+        ("p95_wait_time_h",     "P95 wait time ", False),
+        ("avg_slowdown",        "Slowdown      ", False),
+        ("avg_core_waste_pct",  "Core waste    ", False),
+        ("avg_mem_waste_pct",   "Memory waste  ", False),
+        ("jain_fairness_index", "Fairness      ", True),
+        ("invalid_action_rate", "Invalid rate  ", False),
+    ]:
+        pv, dv = ppo.get(metric, 0), dqn.get(metric, 0)
+        winner = "PPO" if (pv < dv) != higher_better else "DQN"
+        print(f"  {label}: PPO={pv:.3f}  DQN={dv:.3f}   -> {winner} better")
 
 
 def print_distribution(all_results: list, methods: list,
@@ -428,6 +493,7 @@ def main():
     print(f"Periods             : {args.n_periods}")
     print(f"Windows per period  : {args.windows_per_period}")
     print(f"Total windows       : {n_windows}")
+    print(f"DQN comparison      : {'enabled' if args.dqn else 'disabled (use --dqn to enable)'}")
     print(f"Warmup utilization  : {args.warmup:.0%}" if args.warmup > 0
           else "Warmup utilization  : disabled")
     print(f"\nEvaluation windows:")
@@ -440,16 +506,27 @@ def main():
     print("\nLoading test dataset...")
     data_ref, _ = load_dataset(test_path)
 
-    # Load policy once
-    action_fn = None
+    # PPO - the base model, loaded unless --baselines-only
+    ppo_action_fn = None
     if not args.baselines_only:
         try:
             cp_path    = Path(args.checkpoint) if args.checkpoint else CHECKPOINT_DIR
-            checkpoint = find_best_checkpoint(cp_path)
-            print("\nLoading SetTransformer policy (Eagle, once, reused across all windows)...")
-            action_fn = load_set_transformer_policy(checkpoint)
+            checkpoint = find_best_checkpoint(cp_path, "PPO_eagle-scheduler_*", "PPO")
+            print("\nLoading PPO policy (once, reused across all windows)...")
+            ppo_action_fn = load_ppo_policy(checkpoint)
         except Exception as e:
-            print(f"WARNING: Could not load PPO - {e}\nRunning baselines only.\n")
+            print(f"WARNING: Could not load PPO - {e}\n")
+
+    # DQN - opt-in via --dqn, evaluated in the same windows as PPO
+    dqn_action_fn = None
+    if args.dqn and not args.baselines_only:
+        try:
+            cp_path    = Path(args.dqn_checkpoint) if args.dqn_checkpoint else CHECKPOINT_DIR
+            checkpoint = find_best_checkpoint(cp_path, "DQN_eagle-scheduler_*", "DQN")
+            print("\nLoading DQN policy (once, reused across all windows)...")
+            dqn_action_fn = load_dqn_policy(checkpoint)
+        except Exception as e:
+            print(f"WARNING: Could not load DQN - {e}\n")
 
     # ── Run all windows ───────────────────────────────────────────────────────
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
@@ -460,8 +537,7 @@ def main():
     dir_plot.mkdir(parents=True, exist_ok=True)
 
     for w_idx, (start, label, period) in enumerate(zip(starts, win_labels, period_ids)):
-        t_win   = time.time()
-        #is_last = (w_idx == n_windows - 1)
+        t_win = time.time()
 
         print(f"\n{'-' * 76}")
         print(f"WINDOW {w_idx+1}/{n_windows} [{label}]  Period {period}  "
@@ -478,30 +554,32 @@ def main():
             "warmup_seed":        42,
         }
         window_results = {}
+        next_idx = 1
 
-        # PPO - render only on last window
-        if action_fn is not None:
+        # PPO always first (base), DQN second if enabled
+        for method_name, action_fn in [("PPO", ppo_action_fn), ("DQN", dqn_action_fn)]:
+            if action_fn is None:
+                continue
             _reset_seeds()
             t0          = time.time()
             env         = EagleHPCEnvWithMetrics(dict(env_config))
-            render_path = dir_plot / f"render_{label}.txt"
-            m           = run_ppo_on_window(action_fn, env, render_path=render_path)
-            window_results["PPO"] = m
-            if "PPO" not in methods_seen:
-                methods_seen.append("PPO")
-            print(f"  [1] PPO           ✓  "
+            render_path = dir_plot / f"render_{label}_{method_name}.txt"
+            m           = run_policy_on_window(action_fn, env, render_path=render_path)
+            window_results[method_name] = m
+            if method_name not in methods_seen:
+                methods_seen.append(method_name)
+            print(f"  [{next_idx}] {method_name:<12}✓  "
                   f"wait={m['avg_wait_time_h']:.2f}h  "
                   f"p95={m['p95_wait_time_h']:.2f}h  "
                   f"fairness={m['jain_fairness_index']:.3f}  "
                   f"jobs={m['jobs_completed']}  "
                   f"invalids={m['invalid_action_count']}  "
                   f"({time.time()-t0:.0f}s)")
-            if render_path:
-                print(f"    Render → {render_path}")
+            print(f"    Render → {render_path}")
+            next_idx += 1
 
         # Baselines
-        start_n = 2 if action_fn else 1
-        for i, (name, fn) in enumerate(baselines.items(), start_n):
+        for name, fn in baselines.items():
             _reset_seeds()
             t0  = time.time()
             env = EagleHPCEnvWithMetrics(dict(env_config))
@@ -509,12 +587,13 @@ def main():
             window_results[name] = m
             if name not in methods_seen:
                 methods_seen.append(name)
-            print(f"  [{i}] {name:<15} ✓  "
+            print(f"  [{next_idx}] {name:<15} ✓  "
                   f"wait={m['avg_wait_time_h']:.2f}h  "
                   f"p95={m['p95_wait_time_h']:.2f}h  "
                   f"fairness={m['jain_fairness_index']:.3f}  "
                   f"jobs={m['jobs_completed']}  "
                   f"({time.time()-t0:.0f}s)")
+            next_idx += 1
 
         all_window_results.append(window_results)
         elapsed   = time.time() - t_start_total
@@ -531,7 +610,9 @@ def main():
     # ── Report ─────────────────────────────────────
     print_results_table(averaged, title=f"AVERAGED RESULTS ({n_windows} windows × "
                                          f"{args.episode_jobs:,} jobs)")
-    print_ppo_vs_fcfs(averaged)
+    print_vs_fcfs(averaged, "PPO")
+    print_vs_fcfs(averaged, "DQN")
+    print_ppo_vs_dqn(averaged)
     print_distribution(all_window_results, methods_seen,
                        metric="avg_wait_time_h", label="Wait time (h)")
     print_distribution(all_window_results, methods_seen,

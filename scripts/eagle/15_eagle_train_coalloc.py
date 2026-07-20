@@ -261,6 +261,7 @@ def main():
                 "vf_share_layers":  False,
             },
         )
+        .resources(num_gpus=1 if torch.cuda.is_available() else 0)
         .learners(
             num_learners=1,
             num_gpus_per_learner=1 if torch.cuda.is_available() else 0,

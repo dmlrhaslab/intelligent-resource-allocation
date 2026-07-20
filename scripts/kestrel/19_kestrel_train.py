@@ -174,6 +174,7 @@ def main():
             rollout_fragment_length=rollout_fragment,
         )
         .framework("torch")
+        .resources(num_gpus=1 if torch.cuda.is_available() else 0)
         .training(
             lr=2e-4, #1e-4 #3e-4
             gamma=0.98, #0.97

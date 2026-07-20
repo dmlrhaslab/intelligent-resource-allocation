@@ -353,6 +353,13 @@ class EagleHPCEnvCoalloc(gym.Env):
         self._job_to_schedule: Optional[Dict] = None
         self._is_backfill: bool = False
 
+        self._render_job            = None
+        self._render_eligible        = []
+        self._render_was_backfill    = False
+        self._render_best_action     = None
+        self._render_pool_full_free  = {}
+        self._render_pool_mixed      = {}
+
         self._advance_arrivals()
         self._determine_schedulable_job()
         self._accrued_wait_cost = 0.0
@@ -1108,6 +1115,12 @@ class EagleHPCEnvCoalloc(gym.Env):
         """
         Eligible restritions to defer a job
         """
+        current_mask = self._eligible_actions_mask(job)
+        no_pool_now = not current_mask.any()
+        
+        if no_pool_now:
+            return True
+        
         n_defers = job.get("n_defers", 0)
         if n_defers >= MAX_DEFERS:
             return False
@@ -1290,6 +1303,15 @@ class EagleHPCEnvCoalloc(gym.Env):
         reward = 0.0
 
         if self._job_to_schedule is not None:
+          
+            self._render_job            = dict(self._job_to_schedule)
+            self._render_eligible       = self._eligible_pools(self._job_to_schedule)
+            self._render_was_backfill   = self._is_backfill
+            _rb_action, _               = self._best_eligible_action(self._job_to_schedule)
+            self._render_best_action    = _rb_action
+            self._render_pool_full_free = dict(self.pool_nodes_full_free)
+            self._render_pool_mixed     = dict(self.pool_nodes_mixed)
+
             # ================================================================
             # DEFER ACTION
             # ================================================================
@@ -1308,7 +1330,8 @@ class EagleHPCEnvCoalloc(gym.Env):
                 # ------------------------------------------------------------
                 # Invalid defer: if job already starved or the best placement is already available
                 # ------------------------------------------------------------
-                if starvation or best_available:
+                no_pool_now = not current_mask.any()
+                if (starvation and not no_pool_now) or best_available:
                     if best_action is not None and current_mask[best_action]:
                         action = best_action
                     else:
@@ -1510,7 +1533,8 @@ class EagleHPCEnvCoalloc(gym.Env):
         if mode != "human":
             return
 
-        status = "BACKFILL" if self._is_backfill else "FCFS HEAD"
+        use_snapshot = last_action is not None and self._render_job is not None
+        status = "BACKFILL" if (self._render_was_backfill if use_snapshot else self._is_backfill) else "FCFS HEAD"
 
         print(f"\n{'='*100}")
         print(f"Simulation Time: {self.current_time/86400:7.2f} days  |  "
@@ -1519,7 +1543,6 @@ class EagleHPCEnvCoalloc(gym.Env):
             f"Completed: {self.jobs_completed:6d}")
         print(f"{'='*100}")
 
-        # Pool state — coalloc-aware: full_free / mixed / occupied + half_slots
         print(f"   {'Pool':<10} {'full_free':>9} {'mixed':>6} {'occupied':>9} "
             f"{'half_slots':>11} {'gpu_free':>9}")
         print(f"   {'-'*60}")
@@ -1538,16 +1561,26 @@ class EagleHPCEnvCoalloc(gym.Env):
                 )
                 gpu_str = f"{gpu_free:>9d}"
             else:
-                gpu_str = f"{'—':>9}"
+                gpu_str = f"{'-':>9}"
             print(f"   {pool:<10} {frf:>9d} {mx:>6d} {occ:>9d} {hs:>11d} {gpu_str}")
 
-        if not self._job_to_schedule:
-            print("\n-> No job to schedule (advancing time)")
-            print(f"{'='*100}")
-            return
+        if use_snapshot:
+            j        = self._render_job
+            eligible = self._render_eligible
+            pool_full_free = self._render_pool_full_free
+            pool_mixed     = self._render_pool_mixed
+            best_action    = self._render_best_action
+        else:
+            j = self._job_to_schedule
+            if not j:
+                print("\n-> No job to schedule (advancing time)")
+                print(f"{'='*100}")
+                return
+            eligible = self._eligible_pools(j)
+            pool_full_free = self.pool_nodes_full_free
+            pool_mixed     = self.pool_nodes_mixed
+            best_action, _ = self._best_eligible_action(j)
 
-        j          = self._job_to_schedule
-        eligible   = self._eligible_pools(j)
         mem_req_gb = j["mem_req_mb"] / 1024.0
         nd         = j.get("n_defers", 0)
 
@@ -1558,7 +1591,7 @@ class EagleHPCEnvCoalloc(gym.Env):
             f"Mem: {mem_req_gb:7.1f} GB  |  "
             f"Walltime: {j['wallclock_req']/3600:6.1f}h  |  "
             f"Age: {j['age']/3600:5.1f}h")
-        print(f"   Eligible: {eligible if eligible else '—'}")
+        print(f"   Eligible: {eligible if eligible else '-'}")
 
         if last_action is None:
             print(f"{'='*100}")
@@ -1566,7 +1599,6 @@ class EagleHPCEnvCoalloc(gym.Env):
 
         # ── Defer action ───────────────────────────────────────────────────────
         if last_action == DEFER_ACTION:
-            best_action, _ = self._best_eligible_action(j)
             if best_action is not None:
                 bp, bs = ACTION_TO_POOL_SLOT[best_action]
                 delay  = self._next_release_time_for_action(best_action)
@@ -1588,27 +1620,25 @@ class EagleHPCEnvCoalloc(gym.Env):
         chosen_label = f"{chosen_pool}/{chosen_slot}"
         is_valid     = chosen_label in eligible
 
-        # Best eligible action (against current capacity) for optimal comparison
-        best_action, _ = self._best_eligible_action(j)
-        best_label     = (f"{ACTION_TO_POOL_SLOT[best_action][0]}/"
-                        f"{ACTION_TO_POOL_SLOT[best_action][1]}"
-                        if best_action is not None else "—")
+        best_label = (f"{ACTION_TO_POOL_SLOT[best_action][0]}/"
+                    f"{ACTION_TO_POOL_SLOT[best_action][1]}"
+                    if best_action is not None else "-")
 
         is_optimal = is_valid and (chosen_label == best_label)
         is_coloc   = (chosen_slot == "half"
-                    and self.pool_nodes_mixed.get(chosen_pool, 0) > 0)
+                    and pool_mixed.get(chosen_pool, 0) > 0)
 
         if not is_valid:
-            tag = "  ✗ INVALID (penalty -3.0)"
+            tag = "  X INVALID (penalty -3.0)"
         elif is_optimal:
-            tag = "  ✓ optimal"
+            tag = "  optimal"
         else:
             tag = f" sub-optimal  (best: {best_label})"
 
         coloc_note = "  [fills mixed node]" if is_coloc else ""
         print(f"   CHOSEN -> {chosen_label.upper()}{tag}{coloc_note}")
 
-        # Per-action waste table
+        # Per-action waste table - usa disponibilidade do snapshot (pré-decisão)
         print(f"\n   {'Pool/slot':<20} {'Mem alloc':>10} {'Mem req':>9} "
             f"{'Mem waste':>10} {'Available':>10}")
         print(f"   {'-'*65}")
@@ -1621,10 +1651,10 @@ class EagleHPCEnvCoalloc(gym.Env):
             in_elig  = label in eligible
 
             if slot == "full":
-                avail = self.pool_nodes_full_free[pool]
+                avail = pool_full_free[pool]
                 avail_str = f"{avail:>9d}n"
             else:
-                avail = self._half_slots_free(pool)
+                avail = 2 * pool_full_free[pool] + pool_mixed[pool]
                 avail_str = f"{avail:>9d}hs"
 
             marker = ""

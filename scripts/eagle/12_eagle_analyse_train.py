@@ -3,8 +3,7 @@
 ============================
 Analyse training convergence from Ray Tune logs.
 
-Reads progress.csv from the LATEST PPO experiment across all subdirs
-of checkpoints/
+Reads progress.csv from the latest PPO experiment across all subdirs of checkpoints/
 
 Produces detailed diagnostics:
   - Episode return and length

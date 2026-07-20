@@ -46,7 +46,7 @@ RESULTS_DIR    = PROJECT_ROOT / "results" / "eagle" / "evaluation_coalloc" / f"p
 
 def parse_args():
     p = argparse.ArgumentParser()
-    p.add_argument("--episode-jobs",   type=int,  default=5000)
+    p.add_argument("--episode-jobs",   type=int,  default=20_000)
     p.add_argument("--n-windows",      type=int,  default=9)
     p.add_argument("--eval-starts",    type=str,  default=None,
                    help="Comma-separated start indices, e.g. '170256,223400,683496'")

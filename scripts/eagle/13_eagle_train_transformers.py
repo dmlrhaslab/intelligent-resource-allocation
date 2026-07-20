@@ -201,6 +201,7 @@ def main():
                 "vf_share_layers": False,
             },
         )
+        .resources(num_gpus=1 if torch.cuda.is_available() else 0)
         .learners(
             num_learners=1,
             num_gpus_per_learner=1 if torch.cuda.is_available() else 0,
@@ -227,7 +228,7 @@ def main():
                 num_to_keep=5,
             ),
             storage_path=str(CHECKPOINT_DIR),
-            name="ppo_eagle_v17_throughput",
+            name="ppo_eagle_v18",
             verbose=1,
         ),
     )

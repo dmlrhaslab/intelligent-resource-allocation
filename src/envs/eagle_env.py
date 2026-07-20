@@ -220,6 +220,8 @@ class EagleHPCEnv(gym.Env):
         self._elig_end  = self._bf_end    + ELIGIBLE_MASK_FEATS
         self._mf_end    = self._elig_end  + MEM_FIT_FEATS
         self._defer_end = self._mf_end    + DEFER_FEATS
+        self._render_job      = None
+        self._render_eligible = None
 
     # ── Initialisation ────────────────────────────────────────────────────────
 
@@ -955,11 +957,15 @@ class EagleHPCEnv(gym.Env):
                 best_pool is not None
                 and self.pool_free_nodes[best_pool] < j["nodes_req"]
             )
+            no_pool_now = (pool_mask.sum() == 0)
             
             can_defer = float(
-                j["n_defers"] < MAX_DEFERS
-                and j["age"] < j["wallclock_req"] * 0.5
-                and best_pool_full
+                no_pool_now
+                or(
+                    j["n_defers"] < MAX_DEFERS
+                    and j["age"] < j["wallclock_req"] * 0.5
+                    and best_pool_full
+                )
             )
             mask = np.append(pool_mask, can_defer)   # shape (5,)
             if mask.sum() == 0:
@@ -967,7 +973,7 @@ class EagleHPCEnv(gym.Env):
         else:
             mask = np.ones(N_ACTIONS, dtype=np.float32)
 
-        np.clip(buf, 0.0, 1.0, out=buf)  # in-place clip - avoids extra allocation
+        np.clip(buf, 0.0, 1.0, out=buf)  # in-place clip
         return {"obs": buf.copy(), "action_mask": mask}
 
     # ── Step ──────────────────────────────────────────────────────────────────
@@ -999,15 +1005,16 @@ class EagleHPCEnv(gym.Env):
 
             # -- Defer action -------------------------------------------------
             if action == ACTION_DEFER:
-                j          = self._job_to_schedule
-                starvation = (j["n_defers"] >= MAX_DEFERS or
+                j           = self._job_to_schedule
+                no_pool_now = not self._eligible_pools_mask(j).any()
+                starvation  = (j["n_defers"] >= MAX_DEFERS or
                             j["age"] >= j["wallclock_req"] * 0.5)
 
                 best_pool, _ = self._best_eligible_pool(j)
                 best_pool_full = (best_pool is not None and
                                 self.pool_free_nodes[best_pool] < j["nodes_req"])
 
-                if starvation or not best_pool_full:
+                if starvation and not no_pool_now:
                     # Defer not valid: fall through to allocation.
                     if (best_pool is not None and
                             self._eligible_pools_mask(j)[self._pool_idx[best_pool]]):
@@ -1036,6 +1043,11 @@ class EagleHPCEnv(gym.Env):
 
                     r_defer = -self.alpha * min(delay / MAX_WAIT_REF_S, 1.0)
                     reward += r_defer
+
+                    self._render_job      = j
+                    self._render_eligible = self._eligible_pools(j)
+                    self._render_pool_free_nodes = dict(self.pool_free_nodes)
+
 
                     has_next, throughput = self._determine_schedulable_job()
                     reward += throughput
@@ -1114,7 +1126,12 @@ class EagleHPCEnv(gym.Env):
 
                 reward += r_wait + r_waste + r_look
             else:
-                reward -= 3.0  # invalid action penalty
+                reward -= 3.0  
+
+        self._render_job      = self._job_to_schedule
+        self._render_eligible = (self._eligible_pools(self._job_to_schedule)
+                                if self._job_to_schedule else [])
+        self._render_pool_free_nodes = dict(self.pool_free_nodes)
 
         has_next, throughput = self._determine_schedulable_job()
         reward += throughput
@@ -1174,19 +1191,20 @@ class EagleHPCEnv(gym.Env):
               f"Completed: {self.jobs_completed:6d}")
         print(f"{'='*100}")
 
-        if self._job_to_schedule:
-            j          = self._job_to_schedule
-            eligible   = self._eligible_pools(j)
+        if self._render_job:
+            j          = self._render_job
+            eligible   = self._render_eligible
             mem_req_gb = j["mem_req_mb"] / 1024.0
+
 
             print(f"-> {status} Job to schedule:")
             print(f"   Nodes: {j['nodes_req']:4d}  |  "
-                  f"Cores: {j['cores_req']:5d}  |  "
-                  f"GPUs: {j['gpus_req']:3d}  |  "
-                  f"Mem: {mem_req_gb:7.1f} GB  |  "
-                  f"Walltime: {j['wallclock_req']/3600:6.1f}h  |  "
-                  f"Age: {j['age']/3600:5.1f}h  |  "
-                  f"Defers: {j['n_defers']}")
+                f"Cores: {j['cores_req']:5d}  |  "
+                f"GPUs: {j['gpus_req']:3d}  |  "
+                f"Mem: {mem_req_gb:7.1f} GB  |  "
+                f"Walltime: {j['wallclock_req']/3600:6.1f}h  |  "
+                f"Age: {j['age']/3600:5.1f}h  |  "
+                f"Defers: {j['n_defers']}")
             print(f"   Eligible pools: {eligible}")
 
             if last_action is not None:
@@ -1196,7 +1214,7 @@ class EagleHPCEnv(gym.Env):
                 else:
                     is_valid = chosen in eligible
                     optimal  = next((p for p in bestfit_order if p in eligible), None)
-                    tag = ("  ✗ INVALID (penalty -3.0)" if not is_valid
+                    tag = ("  X INVALID (penalty -3.0)" if not is_valid
                            else ("  optimal (best-fit)" if chosen == optimal
                                  else f"  suboptimal (best-fit would be '{optimal}')"))
                     print(f"   CHOSEN -> {chosen.upper()}{tag}")
@@ -1216,7 +1234,7 @@ class EagleHPCEnv(gym.Env):
                           f"{spec['mem_gb']:>7.0f} GB  "
                           f"{mem_req_gb:>7.1f} GB  "
                           f"{mem_waste_pct:>9.1f}%  "
-                          f"{self.pool_free_nodes[pool]:>10d}"
+                          f"{self._render_pool_free_nodes[pool]:>10d}"
                           f"{tag}")
         else:
             print("-> No job to schedule (advancing time)")
