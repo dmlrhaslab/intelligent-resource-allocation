@@ -28,7 +28,7 @@ from ray.rllib.utils.annotations import override
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
 from src.envs.eagle_env_coalloc import EagleHPCEnvCoalloc
-from src.models.set_transformer_eaglev2 import SetTransformerScheduler as EagleScheduler
+from src.models.set_transformer_eagle_ppo import SetTransformerScheduler as EagleScheduler
 from src.utils.curriculum_callback import CurriculumCallback
 ModelCatalog.register_custom_model("eagle_scheduler", EagleScheduler)
 

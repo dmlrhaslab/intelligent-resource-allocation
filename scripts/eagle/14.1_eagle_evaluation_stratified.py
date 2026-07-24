@@ -37,7 +37,7 @@ from src.evaluation.eval_common import (
     aggregate_windows, aggregate_by_period,
 )
 
-from src.models.set_transformer_eaglev2 import SetTransformerScheduler as EagleSchedulerPPO
+from src.models.set_transformer_eagle_ppo import SetTransformerScheduler as EagleSchedulerPPO
 from src.models.set_transformer_eagle_dqn import SetTransformerSchedulerDQN as EagleSchedulerDQN
 
 PROJECT_ROOT   = Path(__file__).parent.parent.parent

@@ -3,7 +3,7 @@
 ===========================
 PPO training script for the Kestrel HPC scheduler with co-allocation support.
 
-Uses KestrelHPCEnvCoalloc with set_transformer_kestrel2 Neural Network.
+Uses KestrelHPCEnvCoalloc with set_transformer_kestrel Neural Network.
 The co-allocation environment adds half-slot actions for intra-node job sharing,
 extending the action space to Discrete(11).
 """
@@ -23,7 +23,7 @@ from ray.rllib.models import ModelCatalog
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
-from src.models.set_transformer_kestrel2 import SetTransformerScheduler
+from src.models.set_transformer_kestrel_ppo import SetTransformerScheduler
 from src.envs.kestrel_env_coalloc import KestrelHPCEnvCoalloc
 from src.utils.curriculum_callback import CurriculumCallback
 

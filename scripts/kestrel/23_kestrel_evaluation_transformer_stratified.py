@@ -29,7 +29,7 @@ import time
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
 from src.envs.kestrel_env import KestrelHPCEnv, N_ACTIONS,  ACTION_TO_POOL, ACTION_DEFER
-from src.models.set_transformer_kestrel2 import SetTransformerScheduler
+from src.models.set_transformer_kestrel_ppo import SetTransformerScheduler
 from gymnasium import spaces
 from src.evaluation.kestrel_baselines import SIMPLE_BASELINES as baselines
 from src.evaluation.eval_common import (

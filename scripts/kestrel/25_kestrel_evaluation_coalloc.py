@@ -54,7 +54,7 @@ from src.envs.kestrel_env_coalloc import (
     KestrelHPCEnvCoalloc, ACTION_TO_POOL_SLOT, POOL_SPECS, POOL_NAMES,
     N_ACTIONS, DEFER_ACTION, POOL_TO_FULL_ACTION, POOL_TO_HALF_ACTION,
 )
-from src.models.set_transformer_kestrel2 import SetTransformerScheduler
+from src.models.set_transformer_kestrel_ppo import SetTransformerScheduler
 from src.evaluation.kestrel_baselines import COALLOC_BASELINES as baselines
 
 from src.evaluation.eval_common import (

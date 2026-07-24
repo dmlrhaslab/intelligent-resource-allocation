@@ -43,7 +43,7 @@ from src.evaluation.eval_common import (
     run_episode_with_action_fn, reset_seeds, print_distribution,
     aggregate_windows, aggregate_by_period,
 )
-from src.models.set_transformer_eaglev2 import SetTransformerScheduler
+from src.models.set_transformer_eagle_ppo import SetTransformerScheduler
 from src.models.set_transformer_eagle_dqn import SetTransformerSchedulerDQN
 
 PROJECT_ROOT   = Path(__file__).parent.parent.parent

@@ -25,7 +25,7 @@ from ray.rllib.models import ModelCatalog
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
 from src.envs.eagle_env import EagleHPCEnv
-from src.models.set_transformer_eaglev2 import SetTransformerScheduler
+from src.models.set_transformer_eagle_ppo import SetTransformerScheduler
 ModelCatalog.register_custom_model("set_transformer", SetTransformerScheduler)
 
 # ── Paths ─────────────────────────────────────────────────────────────────────
