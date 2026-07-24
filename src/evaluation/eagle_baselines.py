@@ -11,7 +11,7 @@ Action space: Discrete(4) - for baselines
   0 = standard · 1 = large · 2 = huge · 3 = gpu
 
 Baselines:
-  FCFS+FirstFit  - first eligible pool (standard→large→huge→gpu)
+  FirstFit  - first eligible pool (standard→large→huge→gpu)
                    Represents real SLURM default behaviour - O(1), no search.
   MemoryFitBest  - pool with minimum memory waste for this job.
                    Informed heuristic - upper bound for simple approaches.
@@ -294,7 +294,7 @@ def run_all_baselines(env_config: Dict) -> Dict[str, Dict]:
         results = run_all_baselines({"data_ref": ref, "max_jobs_episode": 20000})
     """
     baselines = {
-        "FCFS+FirstFit": evaluate_fcfs_firstfit,
+        "FirstFit":      evaluate_fcfs_firstfit,
         "MemoryFitBest": evaluate_memory_fit_best,
         "Alignment":     evaluate_alignment,
         "WorstFit":      evaluate_backfill_only,
@@ -314,7 +314,7 @@ def run_all_baselines(env_config: Dict) -> Dict[str, Dict]:
     return results
 
 SIMPLE_EAGLE_BASELINES = {
-    "FCFS+FirstFit": evaluate_fcfs_firstfit,
+    "FirstFit":      evaluate_fcfs_firstfit,
     "MemoryFitBest": evaluate_memory_fit_best,
     "WorstFit":      evaluate_backfill_only,
     "Random":        evaluate_random,

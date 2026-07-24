@@ -137,7 +137,7 @@ def plot_dqn_diagnostics(df: pd.DataFrame, output_dir: Path,
             rmax = df[return_max_col].loc[valid.index]
             rmin = df[return_min_col].loc[valid.index]
             ax.fill_between(x[:len(valid)], rmin, rmax, color="#2ecc71", alpha=0.15,
-                             label="Min–Max spread")
+                             label="Min-Max spread")
 
         smooth = valid.rolling(15, min_periods=1).mean()
         ax.plot(x[:len(smooth)], smooth, linewidth=2.5, color="#27ae60", label="Smoothed (15 iters)")

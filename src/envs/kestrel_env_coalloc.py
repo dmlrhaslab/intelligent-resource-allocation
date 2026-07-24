@@ -337,8 +337,12 @@ class KestrelHPCEnvCoalloc(gym.Env):
 
         # ── Co-allocation behaviour counters (additive metrics only) ───────
         self._half_slot_actions  = 0   # number of half-slot allocations made
-        self._colocation_fills   = 0   # half-slot allocations that filled an
-                                        # already-mixed node (completed the pair)
+        self._colocation_fills   = 0   # half-slot allocations that filled an already-mixed node 
+        self.action_counts        = np.zeros(N_ACTIONS, dtype=np.int64)
+        self.defer_requested       = 0
+        self.defer_executed        = 0
+        self.defer_forced          = 0
+        self.invalid_action_count  = 0
 
         # ── Co-allocation node state ────────
         # Invariant: full_free + mixed + occupied = pool_capacity (always)
@@ -347,6 +351,7 @@ class KestrelHPCEnvCoalloc(gym.Env):
             n: s["nodes"] for n, s in POOL_SPECS.items()
         }
         self.pool_nodes_mixed: Dict[str, int] = {n: 0 for n in POOL_SPECS}
+        self._pool_node_time: Dict[str, float] = {p: 0.0 for p in POOL_NAMES}
 
         # _mixed_node_slots: node_id -> {"pool": str, "slots": 1|2, "gpu_used": int}
         self._mixed_node_slots: Dict[int, Dict] = {}
@@ -384,6 +389,12 @@ class KestrelHPCEnvCoalloc(gym.Env):
 
         self._job_to_schedule: Optional[Dict] = None
         self._is_backfill: bool = False
+        self._render_job                     = None
+        self._render_eligible                = None
+        self._render_was_backfill            = False
+        self._render_best_action             = None
+        self._render_pool_nodes_full_free    = {}
+        self._render_pool_nodes_mixed        = {}
 
         self._advance_arrivals()
         self._determine_schedulable_job()
@@ -569,6 +580,11 @@ class KestrelHPCEnvCoalloc(gym.Env):
 
     def _can_defer(self, job: Dict) -> bool:
         """Eligibility restrictions to defer a job."""
+        current_mask = self._eligible_actions_mask(job)
+        
+        if not current_mask.any():
+            return True
+
         if job.get("n_defers", 0) >= MAX_DEFERS:
             return False
         if job["age"] >= job["wallclock_req"] * 0.5:
@@ -579,8 +595,7 @@ class KestrelHPCEnvCoalloc(gym.Env):
             return False
 
         current_mask = self._eligible_actions_mask(job)
-        # Only makes sense to defer if the best eligible action is currently
-        # ineligible (i.e. unavailable right now).
+        # Only makes sense to defer if the best eligible action is currently ineligible.
         return current_mask[best_action] == 0
 
     # ── Core mechanics ────────────────────────────────────────────────────────
@@ -781,21 +796,24 @@ class KestrelHPCEnvCoalloc(gym.Env):
         """
         events = []
         if self.running_jobs:
-            events.append(self._running_keys[0])   # earliest finish_time (sorted)
+            events.append(self._running_keys[0])
         if self.job_idx < len(self._episode_indices):
             events.append(self._ep_submit_secs[self.job_idx])
         if not events:
             self.current_time = EPISODE_TIMEOUT_S + 1.0
             return 0.0
 
-        next_event        = min(events)
-        delta             = max(0.0, next_event - self.current_time)
-        self.current_time = next_event
+        next_event = min(events)
+        delta      = max(0.0, next_event - self.current_time)
 
         if delta > 0.0:
+            for p in POOL_NAMES:
+                occupied = POOL_SPECS[p]["nodes"] - self._free_nodes(p)
+                self._pool_node_time[p] += occupied * delta
             for j in self.pending_jobs:
                 j["age"] += delta
 
+        self.current_time = next_event
         return delta
 
     def _assign_job(self, job: Dict, pool: str, slot_config: str) -> bool:
@@ -1280,6 +1298,18 @@ class KestrelHPCEnvCoalloc(gym.Env):
         reward = 0.0
 
         if self._job_to_schedule is not None:
+            self.action_counts[action] += 1
+            if action == DEFER_ACTION:
+                self.defer_requested += 1
+
+            j0 = self._job_to_schedule
+            self._render_job                  = dict(j0)
+            self._render_eligible             = self._eligible_pools(j0)
+            self._render_was_backfill         = self._is_backfill
+            _rb_action, _                     = self._best_eligible_action(j0)
+            self._render_best_action          = _rb_action
+            self._render_pool_nodes_full_free = dict(self.pool_nodes_full_free)
+            self._render_pool_nodes_mixed     = dict(self.pool_nodes_mixed)
 
             # ================================================================
             # DEFER ACTION
@@ -1296,10 +1326,12 @@ class KestrelHPCEnvCoalloc(gym.Env):
                     best_action is not None
                     and current_mask[best_action]
                 )
+                no_pool_now = not current_mask.any() 
 
                 # Invalid defer: starvation guard triggered or best action is
                 # already available. Force allocation instead.
-                if starvation or best_available:
+                if (starvation and not no_pool_now) or best_available:
+                    self.defer_forced += 1
                     if best_action is not None and current_mask[best_action]:
                         action = best_action
                     else:
@@ -1310,6 +1342,7 @@ class KestrelHPCEnvCoalloc(gym.Env):
                 else:
                     # Valid defer: introduce a delay equal to the earliest
                     # release time for the best-fit action.
+                    self.defer_executed += 1
                     delay = self._next_release_time_for_action(best_action)
                     target_pool, _ = ACTION_TO_POOL_SLOT[best_action]
 
@@ -1370,8 +1403,6 @@ class KestrelHPCEnvCoalloc(gym.Env):
                 valid_actions = np.where(mask > 0)[0]
                 if len(valid_actions) > 0:
                     action = int(valid_actions[0])
-                else:
-                    reward -= 3.0
 
             if mask[action]:
                 pool, slot_config = ACTION_TO_POOL_SLOT[action]
@@ -1450,6 +1481,7 @@ class KestrelHPCEnvCoalloc(gym.Env):
             else:
                 # Invalid action and no fallback available.
                 reward -= 3.0
+                self.invalid_action_count += 1
 
         # ====================================================================
         # COMPLETION REWARDS + TIME ADVANCE
@@ -1487,7 +1519,8 @@ class KestrelHPCEnvCoalloc(gym.Env):
         """
         n = max(self.jobs_completed, 1)
         n_started = max(self.jobs_started, 1)
-        return {
+        n_decisions = max(int(self.action_counts.sum()), 1)
+        metrics = {
             "jobs_completed":     self.jobs_completed,
             "jobs_started":       self.jobs_started,
             "avg_wait_time_h":    self.total_wait_time  / n / 3600.0,
@@ -1499,9 +1532,22 @@ class KestrelHPCEnvCoalloc(gym.Env):
             "avg_defers_per_job": self.total_defers / n,
             "total_defers":       self.total_defers,
             "half_slot_rate":     self._half_slot_actions / n_started,
-            "colocation_rate":    (self._colocation_fills / self._half_slot_actions
-                                    if self._half_slot_actions > 0 else 0.0),
+            "colocation_rate":    (self._colocation_fills / self._half_slot_actions if self._half_slot_actions > 0 else 0.0),
+            "action_counts":        {i: int(c) for i, c in enumerate(self.action_counts)},
+            "defer_requested":      self.defer_requested,
+            "defer_executed":       self.defer_executed,
+            "defer_forced":         self.defer_forced,
+            "defer_request_rate":   self.defer_requested / n_decisions * 100.0,
+            "defer_forced_rate":    self.defer_forced / max(self.defer_requested, 1) * 100.0,
+            "invalid_action_count": self.invalid_action_count,
+            "invalid_action_rate":  self.invalid_action_count / n_decisions,
         }
+
+        episode_duration = max(self.current_time, 1.0)
+        for p in POOL_NAMES:
+            metrics[f"util_{p}"] = self._pool_node_time[p] / (episode_duration * POOL_SPECS[p]["nodes"])
+
+        return metrics
 
     # ── Render ────────────────────────────────────────────────────────────────
 
@@ -1509,18 +1555,18 @@ class KestrelHPCEnvCoalloc(gym.Env):
         if mode != "human":
             return
 
-        status = "BACKFILL" if self._is_backfill else "FCFS HEAD"
+        use_snapshot = last_action is not None and self._render_job is not None
+        status = "BACKFILL" if (self._render_was_backfill if use_snapshot else self._is_backfill) else "FCFS HEAD"
 
         print(f"\n{'='*100}")
         print(f"Simulation Time: {self.current_time/86400:7.2f} days  |  "
-              f"Pending: {len(self.pending_jobs):4d}  |  "
-              f"Running: {len(self.running_jobs):3d}  |  "
-              f"Completed: {self.jobs_completed:6d}")
+            f"Pending: {len(self.pending_jobs):4d}  |  "
+            f"Running: {len(self.running_jobs):3d}  |  "
+            f"Completed: {self.jobs_completed:6d}")
         print(f"{'='*100}")
 
-        # Pool state - coalloc-aware: full_free / mixed / occupied + half_slots
         print(f"   {'Pool':<10} {'full_free':>9} {'mixed':>6} {'occupied':>9} "
-              f"{'half_slots':>11} {'gpu_free':>9}")
+            f"{'half_slots':>11} {'gpu_free':>9}")
         print(f"   {'-'*60}")
         for pool in POOL_NAMES:
             frf  = self.pool_nodes_full_free[pool]
@@ -1540,44 +1586,51 @@ class KestrelHPCEnvCoalloc(gym.Env):
                 gpu_str = f"{'-':>9}"
             print(f"   {pool:<10} {frf:>9d} {mx:>6d} {occ:>9d} {hs:>11d} {gpu_str}")
 
-        if not self._job_to_schedule:
-            print("\n-> No job to schedule (advancing time)")
-            print(f"{'='*100}")
-            return
+        if use_snapshot:
+            j = self._render_job
+            eligible = self._render_eligible
+            pool_full_free = self._render_pool_nodes_full_free
+            pool_mixed     = self._render_pool_nodes_mixed
+            best_action    = self._render_best_action
+        else:
+            j = self._job_to_schedule
+            if not j:
+                print("\n-> No job to schedule (advancing time)")
+                print(f"{'='*100}")
+                return
+            eligible = self._eligible_pools(j)
+            pool_full_free = self.pool_nodes_full_free
+            pool_mixed     = self.pool_nodes_mixed
+            best_action, _ = self._best_eligible_action(j)
 
-        j          = self._job_to_schedule
-        eligible   = self._eligible_pools(j)
         mem_req_gb = j["mem_req_mb"] / 1024.0
         nd         = j.get("n_defers", 0)
 
         print(f"\n-> {status} Job to schedule:  [defers: {nd}/{MAX_DEFERS}]")
         print(f"   Nodes: {j['nodes_req']:4d}  |  "
-              f"Cores: {j['cores_req']:5d}  |  "
-              f"GPUs: {j['gpus_req']:3d}  |  "
-              f"Mem: {mem_req_gb:7.1f} GB  |  "
-              f"Walltime: {j['wallclock_req']/3600:6.1f}h  |  "
-              f"Age: {j['age']/3600:5.1f}h")
+            f"Cores: {j['cores_req']:5d}  |  "
+            f"GPUs: {j['gpus_req']:3d}  |  "
+            f"Mem: {mem_req_gb:7.1f} GB  |  "
+            f"Walltime: {j['wallclock_req']/3600:6.1f}h  |  "
+            f"Age: {j['age']/3600:5.1f}h")
         print(f"   Eligible: {eligible if eligible else '-'}")
 
         if last_action is None:
             print(f"{'='*100}")
             return
 
-        # ── Defer action ───────────────────────────────────────────────────────
         if last_action == DEFER_ACTION:
-            best_action, _ = self._best_eligible_action(j)
             if best_action is not None:
                 bp, bs = ACTION_TO_POOL_SLOT[best_action]
                 delay  = self._next_release_time_for_action(best_action)
                 print(f"   CHOSEN -> DEFER  "
-                      f"(target: {bp}/{bs}  |  est. release: {delay/3600:.1f}h  |  "
-                      f"defers after: {nd+1}/{MAX_DEFERS})")
+                    f"(target: {bp}/{bs}  |  est. release: {delay/3600:.1f}h  |  "
+                    f"defers after: {nd+1}/{MAX_DEFERS})")
             else:
                 print(f"   CHOSEN -> DEFER  (no clear target)")
             print(f"{'='*100}")
             return
 
-        # ── Pool/slot allocation ───────────────────────────────────────────────
         if last_action not in ACTION_TO_POOL_SLOT:
             print(f"   CHOSEN -> UNKNOWN action {last_action}")
             print(f"{'='*100}")
@@ -1587,42 +1640,40 @@ class KestrelHPCEnvCoalloc(gym.Env):
         chosen_label = f"{chosen_pool}/{chosen_slot}"
         is_valid     = chosen_label in eligible
 
-        best_action, _ = self._best_eligible_action(j)
         best_label = (f"{ACTION_TO_POOL_SLOT[best_action][0]}/"
-                      f"{ACTION_TO_POOL_SLOT[best_action][1]}"
-                      if best_action is not None else "-")
+                    f"{ACTION_TO_POOL_SLOT[best_action][1]}"
+                    if best_action is not None else "-")
 
         is_optimal = is_valid and (chosen_label == best_label)
         is_coloc   = (chosen_slot == "half"
-                      and self.pool_nodes_mixed.get(chosen_pool, 0) > 0)
+                    and pool_mixed.get(chosen_pool, 0) > 0)
 
         if not is_valid:
-            tag = "  ✗ INVALID (penalty -3.0)"
+            tag = "  X INVALID (penalty -3.0)"
         elif is_optimal:
-            tag = "  ✓ optimal"
+            tag = "  optimal"
         else:
             tag = f"  sub-optimal  (best: {best_label})"
 
         coloc_note = "  [fills mixed node]" if is_coloc else ""
         print(f"   CHOSEN -> {chosen_label.upper()}{tag}{coloc_note}")
 
-        # Per-action waste table
         print(f"\n   {'Pool/slot':<20} {'Mem alloc':>10} {'Mem req':>9} "
-              f"{'Mem waste':>10} {'Available':>10}")
+            f"{'Mem waste':>10} {'Available':>10}")
         print(f"   {'-'*65}")
         for act, (pool, slot) in ACTION_TO_POOL_SLOT.items():
             spec  = POOL_SPECS[pool]
             alloc = (spec["mem_gb"] * max(j["nodes_req"], 1)
-                     if slot == "full" else spec["mem_gb"] * 0.5)
+                    if slot == "full" else spec["mem_gb"] * 0.5)
             waste = max(0.0, alloc - mem_req_gb) / max(alloc, 1) * 100
             label   = f"{pool}/{slot}"
             in_elig = label in eligible
 
             if slot == "full":
-                avail     = self.pool_nodes_full_free[pool]
+                avail     = pool_full_free[pool]
                 avail_str = f"{avail:>9d}n"
             else:
-                avail     = self._half_slots_free(pool)
+                avail     = 2 * pool_full_free[pool] + pool_mixed[pool]
                 avail_str = f"{avail:>9d}hs"
 
             marker = ""
@@ -1639,9 +1690,9 @@ class KestrelHPCEnvCoalloc(gym.Env):
 
             elig_mark = "" if in_elig else "  (ineligible)"
             print(f"   {label:<20} {alloc:>8.0f} GB  "
-                  f"{mem_req_gb:>7.1f} GB  "
-                  f"{waste:>9.1f}%  "
-                  f"{avail_str}"
-                  f"{marker}{elig_mark}")
+                f"{mem_req_gb:>7.1f} GB  "
+                f"{waste:>9.1f}%  "
+                f"{avail_str}"
+                f"{marker}{elig_mark}")
 
         print(f"{'='*100}")

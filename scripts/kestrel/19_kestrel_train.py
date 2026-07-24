@@ -46,10 +46,10 @@ def load_split_info() -> dict:
 
 def main():
     parser = argparse.ArgumentParser(description="Train PPO scheduler on Kestrel workload")
-    parser.add_argument("--iterations",      type=int,   default=300,
-                        help="Training iterations (default: 300)")
-    parser.add_argument("--workers",         type=int,   default=8,
-                        help="Parallel env runners (default: 8)")
+    parser.add_argument("--iterations",      type=int,   default=200,
+                        help="Training iterations (default: 200)")
+    parser.add_argument("--workers",         type=int,   default=6,
+                        help="Parallel env runners (default: 6)")
     parser.add_argument("--envs-per-worker", type=int,   default=1,
                         help="Envs per runner (default: 1, CPU-only)")
     parser.add_argument("--episode-jobs",    type=int,   default=5000,
@@ -64,10 +64,10 @@ def main():
     # Reward weights
     parser.add_argument("--alpha",    type=float, default=0.50) 
     parser.add_argument("--beta",     type=float, default=0.15)
-    parser.add_argument("--gamma",    type=float, default=0.25) 
-    parser.add_argument("--delta",    type=float, default=0.20) 
-    parser.add_argument("--eps",      type=float, default=0.50) 
-    parser.add_argument("--eps-look", type=float, default=0.15) 
+    parser.add_argument("--gamma",    type=float, default=0.40) 
+    parser.add_argument("--delta",    type=float, default=0.50) 
+    parser.add_argument("--eps",      type=float, default=0.20) 
+    parser.add_argument("--eps-look", type=float, default=0.20) 
     args = parser.parse_args()
 
     n_runners       = args.workers
@@ -174,7 +174,6 @@ def main():
             rollout_fragment_length=rollout_fragment,
         )
         .framework("torch")
-        .resources(num_gpus=1 if torch.cuda.is_available() else 0)
         .training(
             lr=2e-4, #1e-4 #3e-4
             gamma=0.98, #0.97
@@ -184,11 +183,12 @@ def main():
             num_epochs=10, #8
             entropy_coeff=0.02, #0.03
             clip_param=0.3, 
-            vf_clip_param=6.0, #5.0
+            vf_clip_param=1000.0, #5.0
             vf_loss_coeff=0.8, #0.8 #1
             grad_clip=0.6, #0.5 #0.6
             use_kl_loss=False,
             kl_coeff=0.0,
+
             kl_target=0.01,
             model={
                 "custom_model": "set_transformer_kestrel",
@@ -197,6 +197,7 @@ def main():
                 "vf_share_layers": False,
             },
         )
+        .resources(num_gpus=1 if torch.cuda.is_available() else 0)
         .learners(
             num_learners=1,
             num_gpus_per_learner=1 if torch.cuda.is_available() else 0,
@@ -224,7 +225,7 @@ def main():
                 num_to_keep=5,
             ),
             storage_path=str(CHECKPOINT_DIR),
-            name="ppo_kestrel_transformer_v2",
+            name="ppo_kestrel_v4",
             verbose=1,
         ),
     )

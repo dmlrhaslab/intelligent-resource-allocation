@@ -11,7 +11,6 @@ Produces detailed diagnostics:
   - Losses (Policy vs VF vs Total) on log scale
   - Entropy + KL coefficient
   - VF Explained Variance
-  - Policy stability (Approx KL + Grad Norm)
   - Return distribution: early vs late training
 
 Console output includes convergence assessment and detailed PPO health check.
@@ -95,21 +94,29 @@ def plot_convergence(df: pd.DataFrame, output_dir: Path):
     vf_loss_col     = _find_col(df, [c for c in df.columns if "vf_loss" in c.lower()])
     total_loss_col  = _find_col(df, [c for c in df.columns if "total_loss" in c.lower()])
     entropy_col     = _find_col(df, [c for c in df.columns if "entropy" in c.lower() and "coeff" not in c.lower()])
-    kl_coeff_col    = _find_col(df, [c for c in df.columns if "cur_kl_coeff" in c])
-    approx_kl_col   = _find_col(df, [c for c in df.columns if any(k in c.lower() for k in ["mean_kl", "approx_kl"])])
+    approx_kl_col   = _find_col(df, ["info/learner/default_policy/learner_stats/kl", "kl"])
     vf_exp_col      = _find_col(df, [c for c in df.columns if "vf_explained" in c.lower()])
-    grad_norm_col   = _find_col(df, [c for c in df.columns if "grad_norm" in c.lower()])
+    grad_norm_col = _find_col(df, ["info/learner/default_policy/learner_stats/grad_gnorm", "grad_gnorm", "grad_norm"])
 
     x = df["training_iteration"] if "training_iteration" in df.columns else df.index
 
     fig, axes = plt.subplots(3, 2, figsize=(16, 14))
-    fig.suptitle("Kestrel PPO Training Analysis - Detailed Diagnostics", fontsize=16, fontweight="bold")
+    fig.suptitle("Eagle PPO Training Analysis - Detailed Diagnostics", fontsize=16, fontweight="bold")
 
     # 1. Episode Return
     ax = axes[0, 0]
     if reward_col and df[reward_col].notna().any():
         valid = df[reward_col].dropna()
         ax.plot(x[:len(valid)], valid, linewidth=1.2, color="#2ecc71", alpha=0.7)
+
+        return_max_col = _find_col(df, ["env_runners/episode_return_max", "env_runners/episode_reward_max"])
+        return_min_col = _find_col(df, ["env_runners/episode_return_min", "env_runners/episode_reward_min"])
+        if return_max_col and return_min_col:
+            rmax = df[return_max_col].loc[valid.index]
+            rmin = df[return_min_col].loc[valid.index]
+            ax.fill_between(x[:len(valid)], rmin, rmax, color="#2ecc71", alpha=0.15,
+                             label="Min-Max spread")
+
         smooth = valid.rolling(15, min_periods=1).mean()
         ax.plot(x[:len(smooth)], smooth, linewidth=2.5, color="#27ae60", label="Smoothed (15 iters)")
         ax.set_title("Episode Return")
@@ -147,29 +154,19 @@ def plot_convergence(df: pd.DataFrame, output_dir: Path):
         ax.text(0.5, 0.5, "Loss data not found", ha="center", va="center")
         ax.axis("off")
 
-    # 4. Entropy + KL Coefficient
-    ax = axes[1, 1]
+    # 4. Entropy 
+    ax = axes[2, 0]
     if entropy_col and df[entropy_col].notna().any():
-        ax.plot(x, df[entropy_col], label="Entropy", color="#9b59b6", linewidth=1.8)
-        ax.axhline(0.3, color="red", linestyle="--", alpha=0.6, label="Critical (0.3)")
+        ax.plot(x, df[entropy_col], color="#9b59b6", linewidth=1.8)
         ax.set_ylabel("Entropy")
-        ax.set_title("Entropy & KL Coefficient")
+        ax.set_title("Entropy")
         ax.grid(alpha=0.3)
-
-        if kl_coeff_col and df[kl_coeff_col].notna().any():
-            ax2 = ax.twinx()
-            kl_vals = df[kl_coeff_col].apply(lambda v: max(float(str(v)), 1e-10))
-            ax2.semilogy(x, kl_vals, label="KL coeff", color="#f39c12", linewidth=1.8)
-            ax2.set_ylabel("KL coeff (log scale)")
-            ax2.axhline(0.2, color="#f39c12", linestyle="--", alpha=0.5)
-            ax2.legend(loc="upper right")
-        ax.legend(loc="upper left")
     else:
-        ax.text(0.5, 0.5, "Entropy/KL data not found", ha="center", va="center")
+        ax.text(0.5, 0.5, "Entropy data not found", ha="center", va="center")
         ax.axis("off")
 
     # 5. VF Explained Variance
-    ax = axes[2, 0]
+    ax = axes[1, 1]
     if vf_exp_col and df[vf_exp_col].notna().any():
         ax.plot(x, df[vf_exp_col], color="#1abc9c", linewidth=2)
         ax.axhline(0.5, color="orange", linestyle="--", label="Acceptable")
@@ -183,30 +180,20 @@ def plot_convergence(df: pd.DataFrame, output_dir: Path):
         ax.text(0.5, 0.5, "VF Explained Variance not found", ha="center", va="center")
         ax.axis("off")
 
-    # 6. Policy Stability (Approx KL + Grad Norm)
-    # 6. Policy Stability (KL & Grad Norm) - versão melhorada
+    # 6. Policy Stability (VF Loss / Policy Loss ratio)
     ax = axes[2, 1]
-    plotted = False
-
-    kl_col = _find_col(df, ["info/learner/default_policy/learner_stats/kl", "kl"])
-    if kl_col and df[kl_col].notna().any():
-        ax.plot(x, df[kl_col], label="KL Divergence", color="#e67e22", linewidth=1.8)
-        plotted = True
-
-    # Procura Grad Norm
-    grad_col = _find_col(df, ["info/learner/default_policy/learner_stats/grad_gnorm", "grad_gnorm", "grad_norm"])
-    if grad_col and df[grad_col].notna().any():
-        ax.plot(x, df[grad_col], label="Grad Norm", color="#34495e", linewidth=1.8)
-        plotted = True
-
-    if plotted:
-        ax.set_title("Policy Stability (KL & Grad Norm)")
-        ax.legend()
+    if vf_loss_col and policy_loss_col and df[vf_loss_col].notna().any():
+        ratio = df[vf_loss_col].abs() / df[policy_loss_col].abs().clip(lower=1e-8)
+        ax.plot(x, ratio, color="#e67e22", linewidth=1.8)
+        ax.axhline(20, color="orange", linestyle="--", alpha=0.5, label="VF starts to dominate")
+        ax.axhline(50, color="red",    linestyle="--", alpha=0.5, label="VF dominates strongly")
+        ax.set_title("Policy Stability (VF Loss / Policy Loss ratio)")
+        ax.set_ylabel("Ratio")
+        ax.set_yscale("log")
+        ax.legend(fontsize=8)
         ax.grid(alpha=0.3)
-        ax.set_yscale('log')   
     else:
-        ax.text(0.5, 0.5, "Policy stability metrics not found\n(kl / grad_gnorm)", 
-                ha="center", va="center")
+        ax.text(0.5, 0.5, "Loss data not found", ha="center", va="center")
         ax.axis("off")
 
     plt.tight_layout()
@@ -235,27 +222,22 @@ def plot_convergence(df: pd.DataFrame, output_dir: Path):
     # ── PPO Health Summary ────────────────────────────────────────────────────
     print(f"\n{'PPO HEALTH (last iteration)':─<60}")
 
-    if kl_coeff_col and df[kl_coeff_col].notna().any():
-        last_kl = float(str(df[kl_coeff_col].iloc[-1]))
-        status = "✓ OK" if last_kl > 0.01 else "✗ COLLAPSED - use_kl_loss=False recommended"
-        print(f"  kl_coeff (last):     {last_kl:.2e}   {status}")
-
     if entropy_col and df[entropy_col].notna().any():
         last_ent = df[entropy_col].iloc[-1]
-        status = "✓ healthy" if last_ent > 0.5 else "⚠ LOW - increase entropy_coeff"
+        status = "✓ healthy" if last_ent > 0.5 else "LOW - increase entropy_coeff"
         print(f"  entropy (last):      {last_ent:.4f}   {status}")
 
     if vf_exp_col and df[vf_exp_col].notna().any():
         last_vf = df[vf_exp_col].iloc[-1]
-        status = "✓ Good" if last_vf > 0.7 else "⚠ Weak - increase batch size or epochs" if last_vf > 0.4 else "✗ Very weak"
+        status = "✓ Good" if last_vf > 0.7 else "Weak - increase batch size or epochs" if last_vf > 0.4 else "✗ Very weak"
         print(f"  vf_explained (last): {last_vf:.3f}   {status}")
 
     if vf_loss_col and policy_loss_col:
         last_vfl = abs(df[vf_loss_col].iloc[-1])
         last_pl  = abs(df[policy_loss_col].iloc[-1])
         ratio    = last_vfl / max(last_pl, 1e-8)
-        status   = "⚠ VF dominates strongly - reduce vf_clip_param" if ratio > 50 else \
-                   "⚠ VF dominates - reduce vf_clip_param" if ratio > 20 else "✓ Balanced"
+        status   = "VF dominates strongly - reduce vf_clip_param" if ratio > 50 else \
+                   "VF dominates - reduce vf_clip_param" if ratio > 20 else "✓ Balanced"
         print(f"  vf_loss / policy_loss: {ratio:.0f}x   {status}")
 
     if approx_kl_col and df[approx_kl_col].notna().any():

@@ -20,8 +20,8 @@ from matplotlib.patches import Patch
 # ── Colour palette ────────────────────────────────────────────────────────────
 METHOD_COLORS = {
     "PPO":           "#2ecc71",
-    "PPO (Eagle)":   "#2ecc71",
-    "FCFS+FirstFit": "#3498db",
+    "DQN":           "#1c6b0c",
+    "FirstFit":      "#3498db",
     "MemoryFitBest": "#f39c12",
     "WorstFit":      "#e74c3c",
     "BackfillOnly":  "#e74c3c",
@@ -32,7 +32,8 @@ METHOD_COLORS = {
 
 LEGEND_NAMES = {
     "PPO": "PPO Agent",
-    "FCFS+FirstFit": "FCFS + First-Fit",
+    "DQN": "DQN Agent",
+    "FirstFit": "First-Fit",
     "MemoryFitBest": "Memory Best-Fit",
     "WorstFit": "Worst-Fit",
     "BackfillOnly": "Backfill Only",

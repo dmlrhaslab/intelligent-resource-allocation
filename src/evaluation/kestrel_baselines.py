@@ -462,7 +462,7 @@ def evaluate_alignment_coalloc(env) -> Dict:
 # -- Convenience registries ------------------------------------------------------
 
 SIMPLE_BASELINES = {
-    "FCFS+FirstFit": evaluate_fcfs_firstfit,
+    "FirstFit": evaluate_fcfs_firstfit,
     "MemoryFitBest": evaluate_memory_fit_best,
     "WorstFit":      evaluate_worst_fit,
     "Random":        evaluate_random,
@@ -470,10 +470,10 @@ SIMPLE_BASELINES = {
 }
 
 COALLOC_BASELINES = {
-    "FCFS+FirstFit": evaluate_fcfs_firstfit_coalloc,
+    "FirstFit": evaluate_fcfs_firstfit_coalloc,
     "MemoryFitBest": evaluate_memory_fit_best_coalloc,
     "WorstFit":      evaluate_worst_fit_coalloc,
     "Random":        evaluate_random_coalloc,
     "GreedyCoalloc": evaluate_greedy_coalloc,
-    "Tetris based Heuristic":     evaluate_alignment_coalloc,
+    "Tetris":        evaluate_alignment_coalloc,
 }

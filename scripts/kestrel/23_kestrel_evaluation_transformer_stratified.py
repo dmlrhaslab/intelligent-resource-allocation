@@ -1,7 +1,7 @@
 """
 23_kestrel_evaluation_transformer_stratified.py
 ================================================
-Stratified evaluation of the PPO SetTransformer agent vs baselines
+Stratified evaluation of the PPO / DQN agent vs baselines
 on the Kestrel test set.
 
 Usage:
@@ -28,25 +28,32 @@ import time
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
-from src.envs.kestrel_env import KestrelHPCEnv, N_ACTIONS
+from src.envs.kestrel_env import KestrelHPCEnv, N_ACTIONS,  ACTION_TO_POOL, ACTION_DEFER
 from src.models.set_transformer_kestrel2 import SetTransformerScheduler
 from gymnasium import spaces
 from src.evaluation.kestrel_baselines import SIMPLE_BASELINES as baselines
+from src.evaluation.eval_common import (
+    load_split_info, load_dataset, compute_stratified_starts,
+    find_best_checkpoint, load_set_transformer_policy,
+    run_episode_with_action_fn, print_distribution,
+    aggregate_windows, aggregate_by_period,
+)
 
 PROJECT_ROOT   = Path(__file__).parent.parent.parent
 SPLIT_INFO     = PROJECT_ROOT / "data" / "Kestrel" / "processed" / "split_infoKestrel.json"
 CHECKPOINT_DIR = PROJECT_ROOT / "checkpoints"
 RESULTS_DIR    = PROJECT_ROOT / "results" / "kestrel" / "evaluation"
 
+ACTION_LABELS_SIMPLE = {**ACTION_TO_POOL, ACTION_DEFER: "defer"}
 
 # ── Argument parsing ──────────────────────────────────────────────────────────
 
 def parse_args():
     p = argparse.ArgumentParser(
-        description="Stratified evaluation of PPO SetTransformer on Kestrel test set"
+        description="Stratified evaluation of PPO on Kestrel test set"
     )
-    p.add_argument("--episode-jobs",       type=int, default=1000,
-                   help="Jobs per evaluation window (default: 1000)")
+    p.add_argument("--episode-jobs",       type=int, default=10_000,
+                   help="Jobs per evaluation window (default: 10_000)")
     p.add_argument("--n-periods",          type=int, default=3,
                    help="Number of temporal periods (default: 3)")
     p.add_argument("--windows-per-period", type=int, default=3,
@@ -57,232 +64,6 @@ def parse_args():
                    help="Skip PPO and run baselines only")
     return p.parse_args()
 
-
-# ── Utilities ─────────────────────────────────────────────────────────────────
-
-def load_split_info() -> dict:
-    with open(SPLIT_INFO) as f:
-        return json.load(f)
-
-
-def find_best_checkpoint(checkpoint_dir: Path) -> Path:
-    ppo_dirs = sorted(
-        [p for p in checkpoint_dir.glob("*/PPO_kestrel-scheduler_*") if p.is_dir()],
-        key=lambda p: p.stat().st_mtime,
-    )
-    ppo_dirs += sorted(
-        [p for p in checkpoint_dir.glob("PPO_kestrel-scheduler_*") if p.is_dir()],
-        key=lambda p: p.stat().st_mtime,
-    )
-    if not ppo_dirs:
-        raise FileNotFoundError(f"No PPO experiment found under {checkpoint_dir}")
-    latest_exp  = ppo_dirs[-1]
-    checkpoints = list(latest_exp.glob("checkpoint_*"))
-    if not checkpoints:
-        raise FileNotFoundError(f"No checkpoints in {latest_exp}")
-    best = max(checkpoints, key=lambda p: int(p.name.split("_")[-1]))
-    print(f"  Experiment : {latest_exp.name}")
-    print(f"  Checkpoint : {best.name}")
-    return best
-
-
-def load_dataset(parquet_path: str):
-    """Load and preprocess the test dataset into the Ray object store."""
-    NEEDED_COLS = [
-        "submit_time", "wallclock_req", "nodes_req", "processors_req",
-        "gpus_req", "mem_req", "qos_enc", "run_time",
-    ]
-    df = pd.read_parquet(parquet_path, columns=NEEDED_COLS)
-    df = df.sort_values("submit_time").reset_index(drop=True)
-
-    # qos_enc already encoded in preprocessing - no re-encoding needed
-    t0 = df["submit_time"].min()
-    df["submit_sec"] = (df["submit_time"] - t0).dt.total_seconds().astype("float32")
-    df = df.drop(columns=["submit_time"])
-
-    for col in ["wallclock_req", "nodes_req", "processors_req",
-                "gpus_req", "mem_req", "run_time", "qos_enc"]:
-        df[col] = df[col].astype("float32")
-
-    col_index  = {c: i for i, c in enumerate(df.columns)}
-    data_array = df.to_numpy(dtype="float32")
-
-    data_ref = ray.put({"data": data_array, "col_index": col_index})
-    print(f"  Dataset in object store: {data_array.nbytes/1e6:.0f} MB "
-          f"({len(data_array):,} jobs)")
-    return data_ref, len(data_array)
-
-
-# ── SetTransformer policy loader ──────────────────────────────────────────────
-
-def load_set_transformer_policy(checkpoint_path: Path):
-    """
-    Load a SetTransformerScheduler checkpoint.
-
-    Handles the RLlib weight key mapping (prefix stripping) and returns
-    an action_fn that wraps observations into the Dict format expected
-    by SetTransformerScheduler.forward().
-
-    The obs_space is built dynamically from the Kestrel env so the model
-    reads total_obs_dim correctly - no hardcoded 380/391 needed.
-    """
-    
-    policy_pkl = checkpoint_path / "policies" / "default_policy" / "policy_state.pkl"
-    print(f"  Loading policy from: {policy_pkl.relative_to(checkpoint_path.parent.parent.parent)}")
-
-    with open(policy_pkl, "rb") as f:
-        state = pickle.load(f)
-
-    weights = state.get("weights") or state.get("model") or state
-
-    mlp_key = next((k for k in weights if "mlp.0.weight" in k), None)
-    if mlp_key is None:
-        raise ValueError("Could not find mlp.0.weight in checkpoint")
-
-    logits_key = next((k for k in weights if "logits_layer.weight" in k), None)
-    if logits_key is None:
-        raise ValueError("Could not find logits_layer.weight in checkpoint")
-
-    mlp_input_dim = weights[mlp_key].shape[1]
-    n_actions     = weights[logits_key].shape[0]
-
-    # Inferir obs_dim: mlp_input = embed*6 + rest_dim
-    # rest_dim = obs_dim - waiting_dim - running_dim = obs_dim - 224 - 128
-    embed_dim   = 64
-    rest_dim    = mlp_input_dim - embed_dim * 6  
-    obs_dim     = 224 + 128 + rest_dim            # waiting + running + rest
-
-    print(f"  Inferred: mlp_input={mlp_input_dim}, rest_dim={rest_dim}, obs_dim={obs_dim}, n_actions={n_actions}")
-
-    #Use this obs if you want to use set_transformer_kestrel1 with RUN_FEATS=7
-    #kestrel_obs_dim = 378
-    #If RUN_FEATS=8, 394
-
-
-    obs_space = spaces.Dict({
-        "obs":         spaces.Box(0.0, 1.0, shape=(obs_dim,), dtype=np.float32),
-        "action_mask": spaces.Box(0.0, 1.0, shape=(n_actions,), dtype=np.float32),
-    })
-
-    model = SetTransformerScheduler(
-        obs_space    = obs_space,
-        action_space = spaces.Discrete(n_actions),
-        num_outputs  = n_actions,
-        model_config = {},
-        name         = "set_transformer_kestrel",
-    )
-
-    model_keys = set(model.state_dict().keys())
-    filtered_w = {}
-    for k, v in weights.items():
-        clean_k = k
-        for prefix in ["_model.", "model.", "module.", "default_policy."]:
-            if clean_k.startswith(prefix):
-                clean_k = clean_k[len(prefix):]
-        if clean_k not in model_keys and "." in clean_k:
-            suffix = clean_k.split(".", 1)[1]
-            if suffix in model_keys:
-                clean_k = suffix
-        if clean_k in model_keys:
-            filtered_w[clean_k] = torch.FloatTensor(v)
-
-    missing = model_keys - set(filtered_w.keys())
-    print(f"  Matched keys: {len(filtered_w)}/{len(model_keys)}")
-    if missing:
-        print(f"  ⚠ Missing keys (random init): {missing}")
-
-    model.load_state_dict(filtered_w, strict=False)
-    model.eval()
-    print(f"  ✓ SetTransformerScheduler loaded (obs_dim={obs_dim}, n_actions={n_actions})\n")
-
-    def action_fn(obs_dict: dict) -> int:
-        with torch.no_grad():
-            input_dict = {
-                "obs": {
-                    "obs":         torch.FloatTensor(obs_dict["obs"]).unsqueeze(0),
-                    "action_mask": torch.FloatTensor(obs_dict["action_mask"]).unsqueeze(0),
-                }
-            }
-            logits, _ = model.forward(input_dict, None, None)
-            return int(logits.argmax(dim=-1).item())
-
-    return action_fn
-
-
-
-# ── Stratified window generation ──────────────────────────────────────────────
-
-def compute_stratified_starts(n_test: int, episode_jobs: int,
-                               n_periods: int, windows_per_period: int):
-    """
-    Divide the test set into n_periods equal temporal periods and sample
-    windows_per_period windows uniformly from each period.
-    """
-    period_size = n_test // n_periods
-    starts, labels, period_ids = [], [], []
-
-    for p in range(n_periods):
-        p_start = p * period_size
-        p_end   = min((p + 1) * period_size, n_test) - episode_jobs
-        if p_end <= p_start:
-            continue
-
-        step = max(1, (p_end - p_start) // (windows_per_period + 1))
-        for w in range(1, windows_per_period + 1):
-            s = p_start + w * step
-            if s + episode_jobs <= n_test:
-                starts.append(s)
-                labels.append(f"P{p+1}W{w}")
-                period_ids.append(p + 1)
-
-    return starts, labels, period_ids
-
-
-# ── Runner ─────────────────────────────────────────────
-
-def run_ppo_on_window(action_fn, env, render_path=None) -> dict:
-    """Run the SetTransformer policy for one window."""
-    
-    obs, _ = env.reset()
-    done   = False
-    steps  = 0
-    total_inference_time = 0.0
-    inference_times = [] 
-
-    render_file = open(render_path, "w", encoding="utf-8") if render_path else None
-    try:
-        while not done:
-            t0 = time.perf_counter()
-            action = action_fn(obs)
-            t1 = time.perf_counter()
-
-            step_time = t1 - t0
-            total_inference_time += step_time
-            inference_times.append(step_time)
-
-            obs, _, done, _, _ = env.step(action)
-            steps += 1
-            if render_file and (steps % 50 == 0 or done):
-                with contextlib.redirect_stdout(render_file):
-                    env.render(last_action=action)
-    finally:
-        if render_file:
-            render_file.close()
-    m = env.get_metrics()
-    m["steps"] = steps
-    m["total_inference_time_s"] = total_inference_time
-    m["avg_inference_time_ms"]  = (total_inference_time / max(steps, 1)) * 1000.0
-
-    if inference_times:
-        m["p50_inference_time_ms"] = float(np.percentile(inference_times, 50) * 1000.0)
-        m["p95_inference_time_ms"] = float(np.percentile(inference_times, 95) * 1000.0)
-        m["p99_inference_time_ms"] = float(np.percentile(inference_times, 99) * 1000.0)
-    else:
-        m["p50_inference_time_ms"] = 0.0
-        m["p95_inference_time_ms"] = 0.0
-        m["p99_inference_time_ms"] = 0.0
-
-    return m
 
 # ── Metrics ───────────────────────────────────────────────────────────────────
 
@@ -311,39 +92,13 @@ SCALAR_KEYS = [
     "util_standard", "util_bigmem", "util_gpu_384", "util_gpu_768", "util_gpu_1536",
     "invalid_action_count", "invalid_action_rate",
     "throughput_jobs_per_hour", "wait_time_std_h",
-    "p95_wait_time_h", "jain_fairness_index", "total_inference_time_s", "avg_inference_time_ms", 
-    "p50_inference_time_ms", "p95_inference_time_ms", "p99_inference_time_ms"
+    "p95_wait_time_h", "jain_fairness_index", "total_inference_time_s", "avg_inference_time_ms",
+    "p50_inference_time_ms", "p95_inference_time_ms", "p99_inference_time_ms",
+    "pct_action_standard", "pct_action_bigmem", "pct_action_gpu_384",
+    "pct_action_gpu_768", "pct_action_gpu_1536",
+    "defer_requested", "defer_executed", "defer_forced",
+    "defer_request_rate", "defer_forced_rate",
 ]
-
-
-def aggregate_windows(all_results: list) -> dict:
-    methods  = all_results[0].keys()
-    averaged = {}
-    for method in methods:
-        vals = [r[method] for r in all_results if method in r]
-        averaged[method] = {
-            k: float(np.mean([v[k] for v in vals if k in v]))
-            for k in SCALAR_KEYS if any(k in v for v in vals)
-        }
-        averaged[method]["utilization_snapshots"] = []
-    return averaged
-
-
-def aggregate_by_period(all_results: list, period_ids: list, n_periods: int) -> dict:
-    methods   = all_results[0].keys()
-    by_period = {}
-    for p in range(1, n_periods + 1):
-        p_results = [r for r, pid in zip(all_results, period_ids) if pid == p]
-        if not p_results:
-            continue
-        by_period[p] = {}
-        for method in methods:
-            vals = [r[method] for r in p_results if method in r]
-            by_period[p][method] = {
-                k: float(np.mean([v[k] for v in vals if k in v]))
-                for k in SCALAR_KEYS if any(k in v for v in vals)
-            }
-    return by_period
 
 
 # ── Reporting ─────────────────────────────────────────────────────────────────
@@ -355,6 +110,7 @@ def print_results_table(results: dict, title: str = "RESULTS"):
     print(f"{'Method':<25} {'Wait(h)':>8} {'Slowdown':>9} "
           f"{'CoreW%':>8} {'MemW%':>7} {'GPUW%':>7} "
           f"{'Std%':>6} {'Big%':>6} {'G384%':>6} {'G768%':>7} {'G1536%':>8} "
+          f"{'Defer%':>7} {'Forced%':>8} "
           f"{'InferMs':>10} {'Jobs':>7}")
     print("-" * 110)
     for method, m in results.items():
@@ -369,23 +125,12 @@ def print_results_table(results: dict, title: str = "RESULTS"):
               f"{m.get('util_gpu_384',       0)*100:>6.1f} "
               f"{m.get('util_gpu_768',       0)*100:>7.1f} "
               f"{m.get('util_gpu_1536',      0)*100:>8.1f} "
+              f"{m.get('defer_request_rate', 0):>7.1f} "
+              f"{m.get('defer_forced_rate',  0):>8.1f} "
               f"{m.get('avg_inference_time_ms', 0):>10.3f} "
               f"{int(m.get('jobs_completed', 0)):>7}")
 
-def print_distribution(all_results, methods, metric="avg_wait_time_h", label="Wait time (h)"):
-    print(f"\n{'-' * 76}")
-    print(f"DISTRIBUTION ACROSS ALL WINDOWS  [{label}]  (mean ± std  |  min → max)")
-    print(f"{'-' * 76}")
-    for method in methods:
-        vals = [wr[method][metric] for wr in all_results
-                if method in wr and metric in wr[method]]
-        if not vals:
-            continue
-        print(f"  {method:<25}  {np.mean(vals):6.2f} ± {np.std(vals):5.2f}  "
-              f"|  {min(vals):6.2f} → {max(vals):6.2f}")
-
-
-def print_ppo_vs_fcfs(averaged: dict, ppo_label: str = "PPO (SetTransformer)"):
+def print_ppo_vs_fcfs(averaged: dict, ppo_label: str = "PPO"):
     if ppo_label not in averaged:
         return
     print("\n" + "=" * 110)
@@ -418,10 +163,10 @@ def main():
     args = parse_args()
 
     print("\n" + "=" * 76)
-    print("KESTREL STRATIFIED EVALUATION - SetTransformer")
+    print("KESTREL STRATIFIED EVALUATION - PPO / DQN vs Baselines")
     print("=" * 76 + "\n")
 
-    info      = load_split_info()
+    info      = load_split_info(SPLIT_INFO)
     test_path = info["test_parquet"]
     n_test    = info["n_test"]
 
@@ -443,22 +188,22 @@ def main():
 
     t_start_total = time.time()
 
-    # ── Init Ray ONCE ─────────────────────────────────────────────────────────
+    # ── Init Ray ─────────────────────────────────────────────────────────
     ray.init(ignore_reinit_error=True, num_cpus=1, include_dashboard=False)
     print("\nLoading test dataset...")
     data_ref, _ = load_dataset(test_path)
 
-    # ── Load SetTransformer policy ONCE ───────────────────────────────────────
+    # ── Load policy ───────────────────────────────────────
     action_fn  = None
-    ppo_label  = "PPO (SetTransformer)"
+    ppo_label  = "PPO"
     if not args.baselines_only:
         try:
             cp_path    = Path(args.checkpoint) if args.checkpoint else CHECKPOINT_DIR
-            checkpoint = find_best_checkpoint(cp_path)
-            print("\nLoading SetTransformer policy (once, reused across all windows)...")
-            action_fn = load_set_transformer_policy(checkpoint)
+            checkpoint = find_best_checkpoint(cp_path, "PPO_kestrel-scheduler_*")
+            print("\nLoading PPO policy (once, reused across all windows)...")
+            action_fn = load_set_transformer_policy(checkpoint, SetTransformerScheduler, "set_transformer_kestrel")
         except Exception as e:
-            print(f"WARNING: Could not load SetTransformer - {e}\n"
+            print(f"WARNING: Could not load PPO policy - {e}\n"
                   f"Running baselines only.\n")
 
 
@@ -485,12 +230,12 @@ def main():
         }
         window_results = {}
 
-        # PPO SetTransformer 
+        # PPO 
         if action_fn is not None:
             t0  = time.time()
             env = KestrelHPCEnv(dict(env_config))
             render_path = dir_plot / f"render_ppo_{label}.txt"
-            m   = run_ppo_on_window(action_fn, env, render_path)
+            m = run_episode_with_action_fn(action_fn, env, render_path)
             m   = enrich_metrics(m, env)
             window_results[ppo_label] = m
             if ppo_label not in methods_seen:
@@ -526,11 +271,11 @@ def main():
     ray.shutdown()
 
     # ── Aggregate and report ──────────────────────────────────────────────────
-    averaged  = aggregate_windows(all_window_results)
-    by_period = aggregate_by_period(all_window_results, period_ids, args.n_periods)
+    averaged  = aggregate_windows(all_window_results, SCALAR_KEYS)
+    by_period = aggregate_by_period(all_window_results, period_ids, args.n_periods, SCALAR_KEYS)
 
     print_results_table(averaged, title=f"AVERAGED RESULTS ({n_windows} windows x "
-                                         f"{args.episode_jobs:,} jobs) - SetTransformer")
+                                         f"{args.episode_jobs:,} jobs) - PPO ")
     print_ppo_vs_fcfs(averaged, ppo_label)
     print_distribution(all_window_results, methods_seen,
                        metric="avg_wait_time_h", label="Wait time (h)")
@@ -578,7 +323,7 @@ def main():
             "start_idx": s,
             "end_idx":   s + args.episode_jobs,
             "results": {
-                method: {k: v for k, v in m.items() if k in SCALAR_KEYS}
+                method: {k: v for k, v in m.items() if k in SCALAR_KEYS or k == "action_counts"}
                 for method, m in wr.items()
             }
         } for i, (s, wr) in enumerate(zip(starts, all_window_results))], f, indent=2)
@@ -586,7 +331,7 @@ def main():
     avg_path = dir_plot / f"eval23_averaged_{timestamp}.json"
     with open(avg_path, "w") as f:
         json.dump({
-            method: {k: v for k, v in m.items() if k in SCALAR_KEYS}
+            method: {k: v for k, v in m.items() if k in SCALAR_KEYS or k == "action_counts"}
             for method, m in averaged.items()
         }, f, indent=2)
 
@@ -594,7 +339,7 @@ def main():
     with open(period_path, "w") as f:
         json.dump({
             str(p): {
-                method: {k: v for k, v in m.items() if k in SCALAR_KEYS}
+                method: {k: v for k, v in m.items() if k in SCALAR_KEYS or k == "action_counts"}
                 for method, m in period_data.items()
             }
             for p, period_data in by_period.items()
@@ -606,10 +351,11 @@ def main():
 
     # ── Plots ─────────────────────────────────────────────────────────────────
     try:
-        from src.evaluation.kestrel_visualizations import plot_comparison
+        from src.evaluation.kestrel_visualizations import plot_comparison, _plot_per_window_wait
         plots_dir = RESULTS_DIR / f"plots23_{timestamp}"
         plots_dir.mkdir(parents=True, exist_ok=True)
-        plot_comparison(averaged, plots_dir)
+        plot_comparison(averaged, plots_dir, action_labels=ACTION_LABELS_SIMPLE)
+        _plot_per_window_wait(averaged, all_window_results, starts, plots_dir, win_labels)
         print(f"  Plots       : {plots_dir}")
     except Exception as e:
         print(f"  Plots skipped: {e}")
@@ -617,7 +363,7 @@ def main():
     total_time = time.time() - t_start_total
     print(f"\n  Total time  : {total_time/60:.1f} min")
     print("\n" + "=" * 76)
-    print("STRATIFIED EVALUATION COMPLETE - SetTransformer")
+    print("STRATIFIED EVALUATION COMPLETE - PPO / DQN vs Baselines")
     print("=" * 76)
 
 

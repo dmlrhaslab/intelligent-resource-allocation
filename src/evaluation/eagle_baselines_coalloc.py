@@ -10,7 +10,7 @@ Action space: Discrete(7)
   6 = gpu/full       (sem half)
 
 Baselines:
-  FCFS+FirstFit  - first eligible pool, always full slot
+  FirstFit  - first eligible pool, always full slot
   MemoryFitBest  - pool with minimum memory waste, always full slot
   WorstFit       - most-capable eligible pool, always full slot
   Random         - random valid full-slot action
@@ -314,7 +314,7 @@ def evaluate_alignment_coalloc(env: EagleHPCEnvCoalloc) -> Dict:
 
 def run_all_baselines(env_config: Dict) -> Dict[str, Dict]:
     baselines = {
-        "FCFS+FirstFit": evaluate_fcfs_firstfit,
+        "FirstFit":      evaluate_fcfs_firstfit,
         "MemoryFitBest": evaluate_memory_fit_best,
         "WorstFit":      evaluate_worstfit,
         "Random":        evaluate_random,
@@ -334,7 +334,7 @@ def run_all_baselines(env_config: Dict) -> Dict[str, Dict]:
     return results
 
 COALLOC_BASELINES = {
-    "FCFS+FirstFit": evaluate_fcfs_firstfit,
+    "FirstFit":      evaluate_fcfs_firstfit,
     "MemoryFitBest": evaluate_memory_fit_best,
     "WorstFit":      evaluate_worstfit,
     "Random":        evaluate_random,
