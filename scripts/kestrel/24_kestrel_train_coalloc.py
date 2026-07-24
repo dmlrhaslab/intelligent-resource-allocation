@@ -3,7 +3,7 @@
 ===========================
 PPO training script for the Kestrel HPC scheduler with co-allocation support.
 
-Uses KestrelHPCEnvCoalloc with SetTransformerScheduler (set_transformer_kestrel2).
+Uses KestrelHPCEnvCoalloc with set_transformer_kestrel2 Neural Network.
 The co-allocation environment adds half-slot actions for intra-node job sharing,
 extending the action space to Discrete(11).
 """
@@ -48,7 +48,7 @@ def main():
         description="Train PPO co-allocation scheduler on Kestrel workload"
     )
     parser.add_argument("--iterations",      type=int,   default=300)
-    parser.add_argument("--workers",         type=int,   default=8)
+    parser.add_argument("--workers",         type=int,   default=6)
     parser.add_argument("--envs-per-worker", type=int,   default=1)
     parser.add_argument("--episode-jobs",    type=int,   default=5000)
     parser.add_argument("--window-size",     type=int,   default=32)
@@ -217,7 +217,7 @@ def main():
                 num_to_keep=5,
             ),
             storage_path=str(CHECKPOINT_DIR),
-            name="ppo_kestrel_transformer_coalloc_v1",
+            name="ppo_kestrel_transformer_coalloc_v2",
             verbose=1,
         ),
     )

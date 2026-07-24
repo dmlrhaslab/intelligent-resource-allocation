@@ -23,15 +23,19 @@ still high).
 
 import argparse
 from datetime import datetime
-import json
 import sys
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
+
+from src.utils.training_analysis_common import (
+    find_latest_experiment, load_training_results, find_col,
+    find_reward_and_length_cols, plot_episode_return, plot_episode_length,
+    print_convergence_assessment, print_available_metrics,
+)
 
 # ── Paths ─────────────────────────────────────────────────────────────────────
 timestamp      = datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -39,54 +43,7 @@ PROJECT_ROOT   = Path(__file__).parent.parent.parent
 CHECKPOINT_DIR = PROJECT_ROOT / "checkpoints"
 RESULTS_DIR    = PROJECT_ROOT / "results" / "eagle" / "training" / f"training_analysis_dqn_{timestamp}"
 
-
-def find_latest_experiment(checkpoint_dir: Path) -> Path:
-    """
-    Find the most recently modified DQN experiment across all subdirs.
-    Searches checkpoints/*/DQN_* and checkpoints/DQN_* for backwards compat.
-    """
-    dqn_dirs = sorted(
-        [p for p in checkpoint_dir.glob("*/DQN_eagle-*") if p.is_dir()],
-        key=lambda p: p.stat().st_mtime,
-    )
-    dqn_dirs += sorted(
-        [p for p in checkpoint_dir.glob("DQN_eagle-*") if p.is_dir()],
-        key=lambda p: p.stat().st_mtime,
-    )
-    if not dqn_dirs:
-        raise FileNotFoundError(f"No DQN experiment found under {checkpoint_dir}")
-    latest = dqn_dirs[-1]
-    print(f"  Experiment: {latest.name}")
-    print(f"  Full path:  {latest}")
-    return latest
-
-
-def load_training_results(exp_dir: Path) -> pd.DataFrame:
-    """Try progress.csv first, then result.json (one JSON per line)."""
-    progress_file = exp_dir / "progress.csv"
-    result_file   = exp_dir / "result.json"
-
-    if progress_file.exists():
-        print(f"  Loading: {progress_file.name}")
-        return pd.read_csv(progress_file)
-
-    if result_file.exists():
-        print(f"  Loading: {result_file.name}")
-        rows = []
-        with open(result_file) as f:
-            for line in f:
-                if line.strip():
-                    rows.append(json.loads(line))
-        return pd.DataFrame(rows)
-
-    raise FileNotFoundError(f"No progress.csv or result.json in {exp_dir}")
-
-
-def _find_col(df: pd.DataFrame, candidates: list) -> str | None:
-    for c in candidates:
-        if c in df.columns:
-            return c
-    return None
+PLOT_TITLE = "Eagle DQN Training Analysis - Detailed Diagnostics"
 
 
 def estimate_epsilon(env_steps: pd.Series, initial_epsilon: float,
@@ -108,58 +65,24 @@ def plot_dqn_diagnostics(df: pd.DataFrame, output_dir: Path,
     output_dir.mkdir(parents=True, exist_ok=True)
 
     # ── Identify important columns ────────────────────────────────────────────
-    reward_col     = _find_col(df, ["env_runners/episode_return_mean", "env_runners/episode_reward_mean",
-                                     "episode_reward_mean", "episode_return_mean"])
-    return_max_col = _find_col(df, ["env_runners/episode_return_max", "env_runners/episode_reward_max"])
-    return_min_col = _find_col(df, ["env_runners/episode_return_min", "env_runners/episode_reward_min"])
-    len_col        = _find_col(df, ["env_runners/episode_len_mean", "episode_len_mean"])
+    reward_col, len_col = find_reward_and_length_cols(df)
 
-    mean_q_col = _find_col(df, [c for c in df.columns if c.endswith("learner_stats/mean_q")])
-    min_q_col  = _find_col(df, [c for c in df.columns if c.endswith("learner_stats/min_q")])
-    max_q_col  = _find_col(df, [c for c in df.columns if c.endswith("learner_stats/max_q")])
-    td_col     = _find_col(df, [c for c in df.columns if c.endswith("mean_td_error")])
-    grad_col   = _find_col(df, [c for c in df.columns if c.endswith("learner_stats/grad_gnorm")])
-    steps_col  = _find_col(df, ["num_env_steps_sampled_lifetime", "timesteps_total"])
-    target_upd_col = _find_col(df, ["info/num_target_updates", "counters/num_target_updates"])
+    mean_q_col = find_col(df, [c for c in df.columns if c.endswith("learner_stats/mean_q")])
+    min_q_col  = find_col(df, [c for c in df.columns if c.endswith("learner_stats/min_q")])
+    max_q_col  = find_col(df, [c for c in df.columns if c.endswith("learner_stats/max_q")])
+    td_col     = find_col(df, [c for c in df.columns if c.endswith("mean_td_error")])
+    grad_col   = find_col(df, [c for c in df.columns if c.endswith("learner_stats/grad_gnorm")])
+    steps_col  = find_col(df, ["num_env_steps_sampled_lifetime", "timesteps_total"])
+    target_upd_col = find_col(df, ["info/num_target_updates", "counters/num_target_updates"])
 
     x = df["training_iteration"] if "training_iteration" in df.columns else df.index
 
     fig, axes = plt.subplots(3, 2, figsize=(16, 14))
-    fig.suptitle("Eagle DQN Training Analysis - Detailed Diagnostics", fontsize=16, fontweight="bold")
+    fig.suptitle(PLOT_TITLE, fontsize=16, fontweight="bold")
 
-    # 1. Episode Return
-    ax = axes[0, 0]
-    if reward_col and df[reward_col].notna().any():
-        valid = df[reward_col].dropna()
-        ax.plot(x[:len(valid)], valid, linewidth=1.2, color="#2ecc71", alpha=0.7)
-
-        if return_max_col and return_min_col:
-            rmax = df[return_max_col].loc[valid.index]
-            rmin = df[return_min_col].loc[valid.index]
-            ax.fill_between(x[:len(valid)], rmin, rmax, color="#2ecc71", alpha=0.15,
-                             label="Min-Max spread")
-
-        smooth = valid.rolling(15, min_periods=1).mean()
-        ax.plot(x[:len(smooth)], smooth, linewidth=2.5, color="#27ae60", label="Smoothed (15 iters)")
-        ax.set_title("Episode Return")
-        ax.set_ylabel("Return")
-        ax.legend()
-        ax.grid(alpha=0.3)
-    else:
-        ax.text(0.5, 0.5, "Episode return data not found", ha="center", va="center")
-        ax.axis("off")
-
-    # 2. Episode Length
-    ax = axes[0, 1]
-    if len_col and df[len_col].notna().any():
-        valid = df[len_col].dropna()
-        ax.plot(x[:len(valid)], valid, color="#3498db")
-        ax.set_title("Episode Length")
-        ax.set_ylabel("Steps")
-        ax.grid(alpha=0.3)
-    else:
-        ax.text(0.5, 0.5, "Episode length data not found", ha="center", va="center")
-        ax.axis("off")
+    # 1. Episode Return / 2. Episode Length (shared panels)
+    plot_episode_return(axes[0, 0], df, x, reward_col)
+    plot_episode_length(axes[0, 1], df, x, len_col)
 
     # 3. Q-values (mean / min / max)
     ax = axes[1, 0]
@@ -228,21 +151,7 @@ def plot_dqn_diagnostics(df: pd.DataFrame, output_dir: Path,
     print(f"  Detailed diagnostics plot saved: {path}")
 
     # ── Console Diagnostics ───────────────────────────────────────────────────
-    print(f"\n{'CONVERGENCE ASSESSMENT':─<60}")
-    if reward_col and len(df) >= 30:
-        valid = df[reward_col].dropna()
-        n = min(20, len(valid) // 5)
-        early_r  = valid.iloc[:n].mean()
-        late_r   = valid.iloc[-n:].mean()
-        late_std = valid.iloc[-n:].std()
-
-        print(f"  Trend:      {'IMPROVING ↑' if late_r > early_r else 'NOT improving ↓'}")
-        print(f"  Stability:  {'STABILISING' if late_std < valid.iloc[:n].std() else 'UNSTABLE'}")
-
-        last_n = min(30, len(valid))
-        slope = np.polyfit(range(last_n), valid.iloc[-last_n:], 1)[0]
-        print(f"  Plateau:    {'YES - consider stopping' if abs(slope) < 1.0 else 'NO - still progressing'}")
-        print(f"  Slope (last {last_n} iters): {slope:+.2f} per iteration")
+    print_convergence_assessment(df, reward_col)
 
     # ── DQN Health Summary ────────────────────────────────────────────────────
     print(f"\n{'DQN HEALTH (last iteration)':─<60}")
@@ -286,16 +195,12 @@ def main():
     print("EAGLE DQN TRAINING ANALYSIS")
     print("=" * 80 + "\n")
 
-    exp_dir = find_latest_experiment(CHECKPOINT_DIR)
+    exp_dir = find_latest_experiment(CHECKPOINT_DIR, "DQN_eagle-*", "DQN")
     df      = load_training_results(exp_dir)
 
     print(f"\n  Iterations loaded: {len(df)}")
 
-    metric_cols = [c for c in df.columns if any(k in c.lower() for k in
-                  ["reward", "return", "len", "mean_q", "min_q", "max_q", "td_error", "grad"])]
-    print(f"\n  Key metrics available:")
-    for c in sorted(metric_cols):
-        print(f"    {c}")
+    print_available_metrics(df, ["reward", "return", "len", "mean_q", "min_q", "max_q", "td_error", "grad"])
 
     plot_dqn_diagnostics(df, RESULTS_DIR, args.initial_epsilon,
                          args.final_epsilon, args.epsilon_timesteps)

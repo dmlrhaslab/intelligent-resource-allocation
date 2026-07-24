@@ -30,60 +30,6 @@ sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 from src.envs.eagle_env_coalloc import EagleHPCEnvCoalloc
 from src.models.set_transformer_eaglev2 import SetTransformerScheduler as EagleScheduler
 from src.utils.curriculum_callback import CurriculumCallback
-
-# ── Action-Masking Model ───────────────────────────────────────────────────────
-# The standard MLP policy ignores the action_mask in the observation dict -
-# it treats it as just another feature. This model applies the mask directly
-# to the output logits (sets masked logits to -1e10) so that the policy's
-# softmax never samples an invalid action, regardless of training progress.
-
-class ActionMaskingModel(TorchModelV2, nn.Module):
-    """Wraps a standard FC network and applies action_mask to logits."""
-
-    def __init__(self, obs_space, action_space, num_outputs, model_config, name):
-        TorchModelV2.__init__(
-            self, obs_space, action_space, num_outputs, model_config, name
-        )
-        nn.Module.__init__(self)
-
-        # The "true" obs sub-space (excludes the action_mask key)
-        true_obs_space = obs_space.original_space["obs"]
-
-        self.internal_model = FullyConnectedNetwork(
-            true_obs_space,
-            action_space,
-            num_outputs,
-            model_config,
-            name + "_internal",
-        )
-
-    @override(TorchModelV2)
-    def forward(self, input_dict, state, seq_lens):
-        # input_dict["obs"] is the flat observation (RLlib flattens Dict spaces)
-        # We need to recover obs and action_mask from the original dict.
-        obs_flat       = input_dict["obs_flat"]
-        original       = input_dict["obs"]          
-        action_mask    = original["action_mask"]    # shape (B, N_ACTIONS)
-
-        # Run the FC network on the true obs features only
-        logits, state = self.internal_model(
-            {"obs": original["obs"], "obs_flat": original["obs"]},
-            state, seq_lens
-        )
-
-        # Apply mask: set logits of invalid actions to a large negative number
-        # so softmax assigns them ~0 probability.
-        inf_mask = torch.clamp(torch.log(action_mask), min=-1e10)
-        masked_logits = logits + inf_mask
-
-        return masked_logits, state
-
-    @override(TorchModelV2)
-    def value_function(self):
-        return self.internal_model.value_function()
-
-
-#ModelCatalog.register_custom_model("action_masking_model", ActionMaskingModel)
 ModelCatalog.register_custom_model("eagle_scheduler", EagleScheduler)
 
 # ── Paths ─────────────────────────────────────────────────────────────────────
@@ -220,7 +166,7 @@ def main():
 
     register_env("eagle-coalloc", lambda cfg: EagleHPCEnvCoalloc(cfg))
 
-    # ── PPO config - MLP policy ───────────────────────────────────────────────
+    # ── PPO config  ───────────────────────────────────────────────
     config = (
         PPOConfig()
         .api_stack(
@@ -254,9 +200,7 @@ def main():
             kl_coeff=0.0,
             kl_target=0.01,
             model={
-                #"custom_model":     "action_masking_model",
                 "custom_model":     "eagle_scheduler",
-                #"fcnet_hiddens":    [256, 256],
                 "fcnet_activation": "tanh",
                 "vf_share_layers":  False,
             },

@@ -10,6 +10,7 @@ import json
 import time
 import pickle
 import contextlib
+import random
 from pathlib import Path
 from typing import Dict, List, Optional, Callable
 
@@ -92,14 +93,18 @@ def compute_stratified_starts(n_test: int, episode_jobs: int,
                 period_ids.append(p + 1)
 
     return starts, labels, period_ids
-
-
-# ── Checkpoint discovery (parametrised by glob pattern) ───────────────────────
-
-def find_best_checkpoint(checkpoint_dir: Path, glob_pattern: str) -> Path:
+ 
+ 
+# ── Checkpoint discovery ───────────────────────────────────────────────────
+ 
+def find_best_checkpoint(checkpoint_dir: Path, glob_pattern: str,
+                          algo_label: Optional[str] = None) -> Path:
     """
-    glob_pattern: e.g. "PPO_kestrel-scheduler_*" (23)
-                     or "PPO_kestrel-coalloc_*"  (25)
+    glob_pattern: e.g. "PPO_kestrel-scheduler_*" / "PPO_kestrel-coalloc_*"
+                     or "PPO_eagle-scheduler_*"  / "DQN_eagle-coalloc_*"
+    algo_label: optional tag for the printed lines, useful when loading
+                PPO and DQN side by side in the same run (Eagle scripts).
+                Kestrel call sites can omit it.
     """
     ppo_dirs = sorted(
         [p for p in checkpoint_dir.glob(f"*/{glob_pattern}") if p.is_dir()],
@@ -110,21 +115,37 @@ def find_best_checkpoint(checkpoint_dir: Path, glob_pattern: str) -> Path:
         key=lambda p: p.stat().st_mtime,
     )
     if not ppo_dirs:
-        raise FileNotFoundError(f"No PPO experiment found under {checkpoint_dir} "
+        raise FileNotFoundError(f"No experiment found under {checkpoint_dir} "
                                  f"(pattern={glob_pattern!r})")
     latest_exp  = ppo_dirs[-1]
     checkpoints = list(latest_exp.glob("checkpoint_*"))
     if not checkpoints:
         raise FileNotFoundError(f"No checkpoints in {latest_exp}")
     best = max(checkpoints, key=lambda p: int(p.name.split("_")[-1]))
-    print(f"  Experiment : {latest_exp.name}")
-    print(f"  Checkpoint : {best.name}")
+ 
+    tag = f"[{algo_label}] " if algo_label else ""
+    print(f"  {tag}Experiment : {latest_exp.name}")
+    print(f"  {tag}Checkpoint : {best.name}")
     return best
-
-
-# ── SetTransformer policy loader ────────────────
-
-def load_set_transformer_policy(checkpoint_path: Path, model_cls, model_name: str):
+ 
+ 
+# ── SetTransformer policy loader (PPO and DQN, Kestrel and Eagle) ────────────
+ 
+def load_set_transformer_policy(checkpoint_path: Path, model_cls, model_name: str,
+                                 output_layer_key: str = "logits_layer.weight",
+                                 model_kwargs: Optional[dict] = None):
+    """
+    output_layer_key: "logits_layer.weight" for PPO (default),
+                       "q_layer.weight" for DQN.
+    model_kwargs: extra constructor kwargs the model class needs beyond
+                  obs_space/action_space/num_outputs/model_config/name -
+                  e.g. {"q_hiddens": [], "dueling": False} for the DQN
+                  SetTransformer, so forward() returns final masked
+                  Q-values directly (must match training-time config).
+ 
+    Returns (action_fn, obs_dim) - obs_dim is handy for the caller's own
+    obs_dim-vs-live-env compatibility probe.
+    """
     policy_pkl = checkpoint_path / "policies" / "default_policy" / "policy_state.pkl"
     print(f"  Loading policy from: {policy_pkl}")
 
@@ -136,13 +157,13 @@ def load_set_transformer_policy(checkpoint_path: Path, model_cls, model_name: st
     mlp_key = next((k for k in weights if "mlp.0.weight" in k), None)
     if mlp_key is None:
         raise ValueError("Could not find mlp.0.weight in checkpoint")
-
-    logits_key = next((k for k in weights if "logits_layer.weight" in k), None)
-    if logits_key is None:
-        raise ValueError("Could not find logits_layer.weight in checkpoint")
-
+ 
+    out_key = next((k for k in weights if output_layer_key in k), None)
+    if out_key is None:
+        raise ValueError(f"Could not find {output_layer_key} in checkpoint")
+ 
     mlp_input_dim = weights[mlp_key].shape[1]
-    n_actions     = weights[logits_key].shape[0]
+    n_actions     = weights[out_key].shape[0]
 
     embed_dim = 64
     rest_dim  = mlp_input_dim - embed_dim * 6
@@ -162,6 +183,7 @@ def load_set_transformer_policy(checkpoint_path: Path, model_cls, model_name: st
         num_outputs  = n_actions,
         model_config = {},
         name         = model_name,
+        **(model_kwargs or {}),
     )
 
     model_keys = set(model.state_dict().keys())
@@ -195,16 +217,30 @@ def load_set_transformer_policy(checkpoint_path: Path, model_cls, model_name: st
                     "action_mask": torch.FloatTensor(obs_dict["action_mask"]).unsqueeze(0),
                 }
             }
-            logits, _ = model.forward(input_dict, None, None)
-            return int(logits.argmax(dim=-1).item())
-
-    return action_fn
-
-
-# ── Generic episode runner ─────────────────────────────
-
-def run_episode_with_action_fn(action_fn: Callable, env, render_path=None) -> dict:
-    """Run action_fn against env for one full window/episode."""
+            out, _ = model.forward(input_dict, None, None)  # logits (PPO) or Q-values (DQN)
+            return int(out.argmax(dim=-1).item())
+ 
+    return action_fn, obs_dim
+ 
+ 
+# ── RNG reset (for any baseline that uses randomness such as Random/tie-breaking) ──────
+ 
+def reset_seeds(seed: int = 0):
+    """Reset all global RNG state before each method's window run."""
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(seed)
+ 
+ 
+# ── Generic episode runner (Kestrel needs no hook; Eagle passes one) ─────────
+ 
+def run_episode_with_action_fn(action_fn: Callable, env, render_path=None,
+                                step_hook: Optional[Callable] = None) -> dict:
+    """
+    Run action_fn against env for one full window/episode.
+    """
     obs, _ = env.reset()
     done   = False
     steps  = 0
@@ -221,7 +257,10 @@ def run_episode_with_action_fn(action_fn: Callable, env, render_path=None) -> di
             step_time = t1 - t0
             total_inference_time += step_time
             inference_times.append(step_time)
-
+ 
+            if step_hook is not None:
+                action = step_hook(action, obs, env)
+ 
             obs, _, done, _, _ = env.step(action)
             steps += 1
             if render_file and (steps % 50 == 0 or done):
@@ -283,7 +322,9 @@ def aggregate_windows(all_results: list, scalar_keys: list) -> dict:
             k: float(np.mean([v[k] for v in vals if k in v]))
             for k in scalar_keys if any(k in v for v in vals)
         }
-        averaged[method]["utilization_snapshots"] = []
+        averaged[method]["utilization_snapshots"] = (
+            vals[-1].get("utilization_snapshots", []) if vals else []
+        )
         averaged[method]["action_counts"] = _merge_action_counts(vals)
     return averaged
 

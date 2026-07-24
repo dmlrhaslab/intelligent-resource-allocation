@@ -201,7 +201,7 @@ def main():
             cp_path    = Path(args.checkpoint) if args.checkpoint else CHECKPOINT_DIR
             checkpoint = find_best_checkpoint(cp_path, "PPO_kestrel-scheduler_*")
             print("\nLoading PPO policy (once, reused across all windows)...")
-            action_fn = load_set_transformer_policy(checkpoint, SetTransformerScheduler, "set_transformer_kestrel")
+            action_fn, _ = load_set_transformer_policy(checkpoint, SetTransformerScheduler, "set_transformer_kestrel")
         except Exception as e:
             print(f"WARNING: Could not load PPO policy - {e}\n"
                   f"Running baselines only.\n")

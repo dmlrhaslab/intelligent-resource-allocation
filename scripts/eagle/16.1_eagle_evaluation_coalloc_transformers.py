@@ -1,25 +1,30 @@
 """
 16.1_eagle_evaluation_coalloc_transformers.py
 ================================
-Evaluate trained PPO co-allocation agent vs baselines on the Eagle test set.
+Stratified evaluation of the SetTransformer PPO co-allocation agent (base,
+always evaluated) [+ DQN, via --dqn] vs baselines on the Eagle test set.
 
 Usage:
     python scripts/16.1_eagle_evaluation_coalloc_transformers.py
-    python scripts/16.1_eagle_evaluation_coalloc_transformers.py --eval-starts "170256,223400,683496"
+    python scripts/16.1_eagle_evaluation_coalloc_transformers.py --n-periods 3 --windows-per-period 3
     python scripts/16.1_eagle_evaluation_coalloc_transformers.py --baselines-only
+    python scripts/16.1_eagle_evaluation_coalloc_transformers.py --dqn
+    python scripts/16.1_eagle_evaluation_coalloc_transformers.py --dqn --dqn-checkpoint checkpoints/dqn_eagle_coalloc_v2
+
+NOTE on the DQN coalloc model class:
+    This assumes the co-allocation DQN checkpoint was trained with the same
+    SetTransformerSchedulerDQN class used for the simple/non-coalloc Eagle DQN
 """
 
 import sys
 import json
 import argparse
-import contextlib
+import time
 from pathlib import Path
 from datetime import datetime
-import time
 
 import ray
 import numpy as np
-import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
@@ -32,242 +37,101 @@ from src.envs.eagle_env_coalloc import (
 
 from src.evaluation.eagle_baselines_coalloc import COALLOC_BASELINES as baselines
 from src.evaluation.eagle_visualizations import plot_comparison, save_metrics, _plot_per_window_wait
-
-timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+from src.evaluation.eval_common import (
+    load_split_info, load_dataset, compute_stratified_starts,
+    find_best_checkpoint, load_set_transformer_policy,
+    run_episode_with_action_fn, reset_seeds, print_distribution,
+    aggregate_windows, aggregate_by_period,
+)
+from src.models.set_transformer_eaglev2 import SetTransformerScheduler
+from src.models.set_transformer_eagle_dqn import SetTransformerSchedulerDQN
 
 PROJECT_ROOT   = Path(__file__).parent.parent.parent
 SPLIT_INFO     = PROJECT_ROOT / "data" / "Eagle" / "processed" / "split_infoEagle_coalloc.json"
 CHECKPOINT_DIR = PROJECT_ROOT / "checkpoints"
-RESULTS_DIR    = PROJECT_ROOT / "results" / "eagle" / "evaluation_coalloc" / f"plots_{timestamp}"
-
+RESULTS_DIR    = PROJECT_ROOT / "results" / "eagle" / "evaluation_coalloc"
 
 
 # ── Argument parsing ──────────────────────────────────────────────────────────
 
 def parse_args():
-    p = argparse.ArgumentParser()
-    p.add_argument("--episode-jobs",   type=int,  default=20_000)
-    p.add_argument("--n-windows",      type=int,  default=9)
-    p.add_argument("--eval-starts",    type=str,  default=None,
-                   help="Comma-separated start indices, e.g. '170256,223400,683496'")
-    p.add_argument("--checkpoint",     type=str,  default=None)
-    p.add_argument("--baselines-only", action="store_true")
+    p = argparse.ArgumentParser(
+        description="Stratified evaluation of SetTransformer PPO (base) [+ DQN] "
+                     "co-allocation scheduler on Eagle test set"
+    )
+    p.add_argument("--episode-jobs",       type=int, default=10_000,
+                    help="Jobs per evaluation window (default: 20,000)")
+    p.add_argument("--n-periods",          type=int, default=3,
+                    help="Number of temporal periods to stratify over (default: 3)")
+    p.add_argument("--windows-per-period", type=int, default=3,
+                    help="Evaluation windows sampled per period (default: 3 -> 9 total)")
+    p.add_argument("--checkpoint",         type=str, default=None,
+                    help="Path to PPO checkpoint dir or experiment. Auto-detects latest if omitted.")
+    p.add_argument("--dqn",                action="store_true",
+                    help="Also evaluate a DQN co-allocation checkpoint alongside PPO, in the same windows")
+    p.add_argument("--dqn-checkpoint",     type=str, default=None,
+                    help="Path to DQN checkpoint dir or experiment (only used with --dqn). "
+                         "Auto-detects latest if omitted.")
+    p.add_argument("--baselines-only",     action="store_true")
     return p.parse_args()
 
 
-# ── Dataset loading ───────────────────────────────────────────────────────────
+# ── Policy loading ─────────
 
-def load_split_info():
-    with open(SPLIT_INFO) as f:
-        return json.load(f)
-
-
-def load_dataset(parquet_path: str):
-    NEEDED_COLS = [
-        "submit_time", "wallclock_req", "nodes_req", "processors_req",
-        "gpus_req", "mem_req", "qos", "run_time",
-    ]
-    df = pd.read_parquet(parquet_path, columns=NEEDED_COLS)
-    df = df.sort_values("submit_time").reset_index(drop=True)
-    qos_order     = {"standby": 0, "normal": 1, "high": 2}
-    df["qos_enc"] = df["qos"].map(qos_order).fillna(1).astype("float32")
-    t0 = df["submit_time"].min()
-    df["submit_sec"] = (df["submit_time"] - t0).dt.total_seconds().astype("float32")
-    df = df.drop(columns=["qos", "submit_time"])
-    for col in ["wallclock_req", "nodes_req", "processors_req",
-                "gpus_req", "mem_req", "run_time"]:
-        df[col] = df[col].astype("float32")
-    col_index  = {c: i for i, c in enumerate(df.columns)}
-    data_array = df.to_numpy(dtype="float32")
-    data_ref   = ray.put({"data": data_array, "col_index": col_index})
-    print(f"  Dataset in object store: {data_array.nbytes/1e6:.0f} MB ({len(data_array):,} jobs)")
-    return data_ref, len(data_array)
+def load_ppo_policy(checkpoint_path: Path):
+    return load_set_transformer_policy(
+        checkpoint_path, SetTransformerScheduler, "set_transformer_eval_ppo",
+    )  # default output_layer_key="logits_layer.weight", no extra model_kwargs
 
 
-# ── Checkpoint loading ────────────────────────────────────────────────────────
-
-def find_best_checkpoint(checkpoint_dir: Path) -> Path:
-    ppo_dirs = sorted(
-        [p for p in checkpoint_dir.glob("*PPO_eagle-coalloc_*") if p.is_dir()],
-        key=lambda p: p.stat().st_mtime,
-    )
-    if not ppo_dirs:
-        ppo_dirs = sorted(
-            [p for p in checkpoint_dir.glob("*/PPO_eagle-coalloc_*") if p.is_dir()],
-            key=lambda p: p.stat().st_mtime,
-        )
-    if not ppo_dirs:
-        raise FileNotFoundError(f"No PPO experiment found under {checkpoint_dir}")
-    latest_exp  = ppo_dirs[-1]
-    checkpoints = list(latest_exp.glob("checkpoint_*"))
-    if not checkpoints:
-        raise FileNotFoundError(f"No checkpoints in {latest_exp}")
-    best = max(checkpoints, key=lambda p: int(p.name.split("_")[-1]))
-    print(f"  Experiment : {latest_exp.name}")
-    print(f"  Checkpoint : {best.name}")
-    return best
-
-
-def load_policy_once(checkpoint_path: Path):
-    """
-    Load SetTransformerScheduler weights from a checkpoint pickle.
-    The obs_dim is inferred from the checkpoint weights themselves so this
-    function never needs to be updated when the observation space changes.
-    """
-    import pickle
-    import torch
-    from src.models.set_transformer_eaglev2 import SetTransformerScheduler
-    import gymnasium as gym
-
-    policy_pkl = checkpoint_path / "policies" / "default_policy" / "policy_state.pkl"
-    print(f"  Loading: {policy_pkl.relative_to(checkpoint_path.parent.parent.parent.parent)}")
-    with open(policy_pkl, "rb") as f:
-        state = pickle.load(f)
-    weights = state.get("weights", state)
-
-    # Infer obs_dim and n_actions from the saved weight shapes instead of
-    # hardcoding them. mlp.0.weight shape = (256, embed*2 + rest_dim).
-    # rest_dim = total_obs_dim - queue_dim  where queue_dim = 32*7 = 224.
-    mlp0_in   = weights["mlp.0.weight"].shape[1]   # e.g. 294
-    rest_dim  = mlp0_in - 64 * 6                   # subtract embed_dim * 2
-    obs_dim   = 224 + 128 + rest_dim                      # add back queue_dim
-    n_actions = weights["logits_layer.weight"].shape[0]
-
-    print(f"  Inferred obs_dim={obs_dim}, n_actions={n_actions} from checkpoint weights")
-
-    obs_space_inner = gym.spaces.Box(0.0, 1.0, (obs_dim,), dtype=np.float32)
-    obs_space = gym.spaces.Dict({
-        "obs":         obs_space_inner,
-        "action_mask": gym.spaces.Box(0.0, 1.0, (n_actions,), dtype=np.float32),
-    })
-    obs_space.original_space = obs_space
-    action_space = gym.spaces.Discrete(n_actions)
-
-    model = SetTransformerScheduler(
-        obs_space, action_space, n_actions, {}, "set_transformer_eval"
+def load_dqn_policy(checkpoint_path: Path):
+    return load_set_transformer_policy(
+        checkpoint_path, SetTransformerSchedulerDQN, "set_transformer_eval_dqn",
+        output_layer_key="q_layer.weight",
+        model_kwargs={"q_hiddens": [], "dueling": False},
     )
 
-    model_keys = set(model.state_dict().keys())
-    filtered_w = {}
-    for k, v in weights.items():
-        clean_k = k
-        for prefix in ["_model.", "model.", "module.", "default_policy."]:
-            if clean_k.startswith(prefix):
-                clean_k = clean_k[len(prefix):]
-        if clean_k not in model_keys and "." in clean_k:
-            suffix = clean_k.split(".", 1)[1]
-            if suffix in model_keys:
-                clean_k = suffix
-        if clean_k in model_keys:
-            filtered_w[clean_k] = torch.FloatTensor(v)
+def _make_coalloc_step_hook():
+    stats = {
+        "invalid_count": 0, "half_count": 0, "coloc_count": 0, "defer_count": 0,
+        "action_counts": {i: 0 for i in range(N_ACTIONS)},
+    }
 
-    missing = model_keys - set(filtered_w.keys())
-    print(f"  Matched keys: {len(filtered_w)}/{len(model_keys)}")
-    if missing:
-        print(f"  Missing keys (random init): {missing}")
+    def hook(action, obs, env):
+        mask = obs["action_mask"]
+        if mask[action] == 0:
+            stats["invalid_count"] += 1
+            valid  = np.where(mask > 0)[0]
+            action = int(valid[0]) if len(valid) > 0 else action
 
-    model.load_state_dict(filtered_w, strict=False)
-    model.eval()
-    print(f"  OK SetTransformer loaded (obs_dim={obs_dim}, n_actions={n_actions})")
+        stats["action_counts"][action] = stats["action_counts"].get(action, 0) + 1
 
-    def action_fn(obs_dict: dict) -> int:
-        import torch as _t
-        obs  = _t.FloatTensor(obs_dict["obs"]).unsqueeze(0)
-        mask = _t.FloatTensor(obs_dict["action_mask"]).unsqueeze(0)
-        input_dict = {"obs": {"obs": obs, "action_mask": mask}}
-        with _t.no_grad():
-            logits, _ = model.forward(input_dict, [], None)
-        return int(logits[0].argmax().item())
+        if action == DEFER_ACTION:
+            stats["defer_count"] += 1
+        else:
+            pool, slot = ACTION_TO_POOL_SLOT[action]
+            if slot == "half":
+                stats["half_count"] += 1
+                if env.pool_nodes_mixed.get(pool, 0) > 0:
+                    stats["coloc_count"] += 1
 
-    return action_fn, obs_dim
+        return action
+
+    return hook, stats
 
 
-# ── PPO evaluation ────────────────────────────────────────────────────────────
+def run_policy_on_window(action_fn, env: EagleHPCEnvCoalloc, render_path=None) -> dict:
+    """Roll out a policy (PPO or DQN) on one evaluation window."""
+    hook, stats = _make_coalloc_step_hook()
+    m = run_episode_with_action_fn(action_fn, env, render_path=render_path, step_hook=hook)
 
-def run_ppo_on_window(action_fn, env: EagleHPCEnvCoalloc,
-                      render_path=None) -> dict:
-    """
-    Roll out the PPO policy on one evaluation window.
-
-    Handles the defer action (DEFER_ACTION = 8) explicitly so that
-    ACTION_TO_POOL_SLOT is never accessed with an out-of-range key.
-    """
-    obs, _ = env.reset()
-    done   = False
-    steps         = 0
-    invalid_count = 0
-    half_count    = 0
-    coloc_count   = 0
-    defer_count   = 0
-    action_counts = {i: 0 for i in range(N_ACTIONS)}
-
-    total_inference_time = 0.0
-    inference_times = [] 
-
-    render_file = open(render_path, "w", encoding="utf-8") if render_path else None
-
-    try:
-        while not done:
-            t0 = time.perf_counter()
-            action = action_fn(obs)
-            t1 = time.perf_counter()
-            
-            step_time = t1 - t0
-            total_inference_time += step_time
-            inference_times.append(step_time)
-            mask   = obs["action_mask"]
-
-            # Safety net: if the model chose a masked action, override it.
-            if mask[action] == 0:
-                invalid_count += 1
-                valid  = np.where(mask > 0)[0]
-                action = int(valid[0]) if len(valid) > 0 else action
-
-            action_counts[action] = action_counts.get(action, 0) + 1
-
-            # Defer action does not map to a (pool, slot) pair - handle separately.
-            if action == DEFER_ACTION:
-                defer_count += 1
-            else:
-                # action is guaranteed to be in ACTION_TO_POOL_SLOT (0-7) here.
-                pool, slot = ACTION_TO_POOL_SLOT[action]
-                if slot == "half":
-                    half_count += 1
-                    # Count as co-location only if a mixed node already existed.
-                    if env.pool_nodes_mixed.get(pool, 0) > 0:
-                        coloc_count += 1
-
-            obs, _, done, _, _ = env.step(action)
-            steps += 1
-
-            if render_file and (steps % 50 == 0 or done):
-                with contextlib.redirect_stdout(render_file):
-                    env.render(last_action=action)
-    finally:
-        if render_file:
-            render_file.close()
-
-    m = env.get_metrics()
-    m["steps"]                = steps
-    m["invalid_action_count"] = invalid_count
-    m["invalid_action_rate"]  = invalid_count / max(steps, 1)
-    m["half_slot_rate"]       = half_count  / max(steps, 1)
-    m["colocation_rate"]      = coloc_count / max(half_count, 1)
-    m["defer_rate"]           = defer_count / max(steps, 1)
-    m["action_counts"]        = action_counts
-    
-    m["total_inference_time_s"] = total_inference_time
-    m["avg_inference_time_ms"]  = (total_inference_time / max(steps, 1)) * 1000.0
-    
-    if inference_times:
-        m["p50_inference_time_ms"] = float(np.percentile(inference_times, 50) * 1000.0)
-        m["p95_inference_time_ms"] = float(np.percentile(inference_times, 95) * 1000.0)
-        m["p99_inference_time_ms"] = float(np.percentile(inference_times, 99) * 1000.0)
-    else:
-        m["p50_inference_time_ms"] = 0.0
-        m["p95_inference_time_ms"] = 0.0
-        m["p99_inference_time_ms"] = 0.0
-
+    steps = m["steps"]
+    m["invalid_action_count"] = stats["invalid_count"]
+    m["invalid_action_rate"]  = stats["invalid_count"] / max(steps, 1)
+    m["half_slot_rate"]       = stats["half_count"] / max(steps, 1)
+    m["colocation_rate"]      = stats["coloc_count"] / max(stats["half_count"], 1)
+    m["defer_rate"]           = stats["defer_count"] / max(steps, 1)
+    m["action_counts"]        = stats["action_counts"]
     return m
 
 
@@ -282,35 +146,11 @@ SCALAR_KEYS = [
     "avg_inference_time_ms", "p50_inference_time_ms", "p95_inference_time_ms",
     "p99_inference_time_ms",
 ]
-#
 
-def average_across_windows(all_results: list) -> dict:
-    averaged = {}
-    methods  = list(all_results[0].keys())
-    for method in methods:
-        averaged[method] = {}
-        for key in SCALAR_KEYS:
-            vals = [wr[method][key] for wr in all_results
-                    if method in wr and key in wr[method]]
-            if vals:
-                averaged[method][key] = float(np.mean(vals))
-        # Aggregate action counts across all windows (sum, not average)
-        total_counts = {}
-        for wr in all_results:
-            if method in wr and "action_counts" in wr[method]:
-                for a, c in wr[method]["action_counts"].items():
-                    total_counts[a] = total_counts.get(a, 0) + c
-        if total_counts:
-            averaged[method]["action_counts"] = total_counts
-    return averaged
-
-
-def print_results(averaged: dict):
-    methods = list(averaged.keys())
-    col_w   = 10
-
+def print_results(averaged: dict, title: str = "RESULTS"):
+    col_w = 10
     print(f"\n{'=' * 115}")
-    print("RESULTS")
+    print(title)
     print(f"{'=' * 115}")
     print(f"{'Method':<22} {'Wait(h)':>{col_w}} {'Slowdown':>{col_w}} "
           f"{'CoreW%':>{col_w}} {'MemW%':>{col_w}} "
@@ -334,52 +174,80 @@ def print_results(averaged: dict):
 
     print(f"{'=' * 115}")
 
-    if "PPO" in averaged and "FCFS+FirstFit" in averaged:
-        ppo  = averaged["PPO"]
-        fcfs = averaged["FCFS+FirstFit"]
-        print(f"\n{'=' * 65}")
-        print("PPO vs FCFS+FirstFit")
-        print(f"{'=' * 65}")
-        for key, label in [
-            ("avg_wait_time_h",    "Wait time    "),
-            ("avg_slowdown",       "Slowdown     "),
-            ("avg_core_waste_pct", "Core waste   "),
-            ("avg_mem_waste_pct",  "Memory waste "),
-        ]:
-            if key in ppo and key in fcfs and fcfs[key] != 0:
-                diff  = (fcfs[key] - ppo[key]) / abs(fcfs[key]) * 100
-                arrow = "↓ better" if diff > 0 else "↑ worse"
-                print(f"  {label}: {diff:+.1f}%  ({fcfs[key]:.3f} → {ppo[key]:.3f})  {arrow}")
-        print(f"\n  PPO half-slot rate : {ppo.get('half_slot_rate', 0)*100:.1f}%")
-        print(f"  PPO colocation rate: {ppo.get('colocation_rate', 0)*100:.1f}%  "
-              f"(of half-slot steps)")
-        print(f"  PPO defer rate     : {ppo.get('defer_rate', 0)*100:.1f}%  "
-              f"(of all steps)")
 
-    if "PPO" in averaged:
-        ppo = averaged["PPO"]
-        print(f"\n{'=' * 65}")
-        print("PPO Inference Latency")
-        print(f"{'=' * 65}")
-        print(f"  Total inference time : {ppo.get('total_inference_time_s', 0.0):.2f} s")
-        print(f"  Avg per step         : {ppo.get('avg_inference_time_ms', 0.0):.3f} ms")
-        print(f"  P50 (median)         : {ppo.get('p50_inference_time_ms', 0.0):.3f} ms")
-        print(f"  P95                  : {ppo.get('p95_inference_time_ms', 0.0):.3f} ms")
-        print(f"  P99                  : {ppo.get('p99_inference_time_ms', 0.0):.3f} ms")
+def print_vs_fcfs(averaged: dict, method_name: str):
+    if method_name not in averaged:
+        return
+    base = averaged.get("FCFS+FirstFit", {})
+    if not base:
+        return
+    m = averaged[method_name]
+    print(f"\n{'=' * 65}")
+    print(f"{method_name} vs FCFS+FirstFit")
+    print(f"{'=' * 65}")
+    for key, label in [
+        ("avg_wait_time_h",    "Wait time    "),
+        ("avg_slowdown",       "Slowdown     "),
+        ("avg_core_waste_pct", "Core waste   "),
+        ("avg_mem_waste_pct",  "Memory waste "),
+    ]:
+        if key in m and key in base and base[key] != 0:
+            diff  = (base[key] - m[key]) / abs(base[key]) * 100
+            arrow = "↓ better" if diff > 0 else "↑ worse"
+            print(f"  {label}: {diff:+.1f}%  ({base[key]:.3f} → {m[key]:.3f})  {arrow}")
+    print(f"\n  {method_name} half-slot rate : {m.get('half_slot_rate', 0)*100:.1f}%")
+    print(f"  {method_name} colocation rate: {m.get('colocation_rate', 0)*100:.1f}%  "
+          f"(of half-slot steps)")
+    print(f"  {method_name} defer rate     : {m.get('defer_rate', 0)*100:.1f}%  "
+          f"(of all steps)")
+
+
+def print_ppo_vs_dqn(averaged: dict):
+    if "PPO" not in averaged or "DQN" not in averaged:
+        return
+    print(f"\n{'=' * 65}")
+    print("PPO vs DQN  (direct comparison, averaged across all windows)")
+    print(f"{'=' * 65}")
+    ppo, dqn = averaged["PPO"], averaged["DQN"]
+    for metric, label in [
+        ("avg_wait_time_h",     "Wait time      "),
+        ("avg_slowdown",        "Slowdown       "),
+        ("avg_core_waste_pct",  "Core waste     "),
+        ("avg_mem_waste_pct",   "Memory waste   "),
+        ("half_slot_rate",      "Half-slot rate "),
+        ("colocation_rate",     "Colocation rate"),
+        ("defer_rate",          "Defer rate     "),
+        ("invalid_action_rate", "Invalid rate   "),
+    ]:
+        pv, dv = ppo.get(metric, 0), dqn.get(metric, 0)
+        winner = "PPO" if pv < dv else "DQN"
+        print(f"  {label}: PPO={pv:.3f}  DQN={dv:.3f}   -> {winner} lower")
+
+
+def print_inference_latency(averaged: dict, method_name: str):
+    if method_name not in averaged:
+        return
+    m = averaged[method_name]
+    print(f"\n{'=' * 65}")
+    print(f"{method_name} Inference Latency")
+    print(f"{'=' * 65}")
+    print(f"  Total inference time : {m.get('total_inference_time_s', 0.0):.2f} s")
+    print(f"  Avg per step         : {m.get('avg_inference_time_ms', 0.0):.3f} ms")
+    print(f"  P50 (median)         : {m.get('p50_inference_time_ms', 0.0):.3f} ms")
+    print(f"  P95                  : {m.get('p95_inference_time_ms', 0.0):.3f} ms")
+    print(f"  P99                  : {m.get('p99_inference_time_ms', 0.0):.3f} ms")
 
 
 # ── obs_dim compatibility probe ───────────────────────────────────────────────
 
-def probe_obs_dim(action_fn, ckpt_obs_dim: int, data_ref, env_config: dict):
-    """Verify that the checkpoint obs_dim matches the live environment."""
+def probe_obs_dim(ckpt_obs_dim: int, env_config: dict, label: str = "PPO"):
     probe_cfg = {**env_config, "max_jobs_episode": 10, "eval_start_idx": 0}
     probe_env = EagleHPCEnvCoalloc(probe_cfg)
     obs_d, _  = probe_env.reset()
     env_obs_dim = len(obs_d["obs"])
 
-    print(f"\n  Checkpoint obs_dim  = {ckpt_obs_dim}")
-    print(f"  Environment obs_dim = {env_obs_dim}")
-
+    print(f"\n  [{label}] Checkpoint obs_dim  = {ckpt_obs_dim}")
+    print(f"  [{label}] Environment obs_dim = {env_obs_dim}")
     if ckpt_obs_dim == env_obs_dim:
         print("  OK obs_dim matched\n")
     else:
@@ -401,12 +269,11 @@ def _plot_coalloc_action_dist(averaged: dict, output_dir: Path):
     import matplotlib.pyplot as plt
     import matplotlib.patches as mpatches
 
-    if "PPO" not in averaged or "action_counts" not in averaged["PPO"]:
-        return
+    def _bar_color(i):
+        if i == DEFER_ACTION:
+            return "#95a5a6"
+        return "#3498db" if ACTION_TO_POOL_SLOT[i][1] == "full" else "#e74c3c"
 
-    counts = averaged["PPO"]["action_counts"]
-
-    # Build labels: actions 0-7 are (pool, slot) pairs; action 8 is defer.
     labels = []
     for i in range(N_ACTIONS):
         if i == DEFER_ACTION:
@@ -414,98 +281,98 @@ def _plot_coalloc_action_dist(averaged: dict, output_dir: Path):
         else:
             pool, slot = ACTION_TO_POOL_SLOT[i]
             labels.append(f"{pool}\n/{slot}")
-
-    vals  = [counts.get(i, 0) for i in range(N_ACTIONS)]
-    total = max(sum(vals), 1)
-
-    # Colour by slot type: full=blue, half=red, defer=grey
-    def _bar_color(i):
-        if i == DEFER_ACTION:
-            return "#95a5a6"
-        return "#3498db" if ACTION_TO_POOL_SLOT[i][1] == "full" else "#e74c3c"
-
     acols = [_bar_color(i) for i in range(N_ACTIONS)]
 
-    fig, axes = plt.subplots(1, 2, figsize=(15, 5))
-    fig.suptitle("PPO Action Distribution (aggregated across all windows)",
-                 fontsize=13, fontweight="bold")
+    for method_name in ("PPO", "DQN"):
+        if method_name not in averaged or "action_counts" not in averaged[method_name]:
+            continue
 
-    # Left: bar chart
-    ax = axes[0]
-    bars = ax.bar(range(N_ACTIONS), vals, color=acols, edgecolor="white")
-    ax.set_xticks(range(N_ACTIONS))
-    ax.set_xticklabels(labels, fontsize=8)
-    ax.set_ylabel("Number of steps")
-    ax.set_title("Assignments per action")
-    ax.grid(axis="y", alpha=0.3)
-    ax.spines["top"].set_visible(False)
-    ax.spines["right"].set_visible(False)
-    for bar, val in zip(bars, vals):
-        if val > 0:
-            ax.text(bar.get_x() + bar.get_width() / 2,
-                    bar.get_height() + total * 0.003,
-                    f"{val/total*100:.1f}%",
-                    ha="center", va="bottom", fontsize=7)
-    legend_patches = [
-        mpatches.Patch(color="#3498db", label="Full slot"),
-        mpatches.Patch(color="#e74c3c", label="Half slot"),
-        mpatches.Patch(color="#95a5a6", label="Defer"),
-    ]
-    ax.legend(handles=legend_patches, fontsize=9)
+        counts = averaged[method_name]["action_counts"]
+        vals   = [counts.get(i, 0) for i in range(N_ACTIONS)]
+        total  = max(sum(vals), 1)
 
-    # Right: pie chart (full / half / defer)
-    ax = axes[1]
-    full_t  = sum(vals[i] for i in range(N_ACTIONS)
-                  if i != DEFER_ACTION and ACTION_TO_POOL_SLOT[i][1] == "full")
-    half_t  = sum(vals[i] for i in range(N_ACTIONS)
-                  if i != DEFER_ACTION and ACTION_TO_POOL_SLOT[i][1] == "half")
-    defer_t = vals[DEFER_ACTION]
-    pie_vals   = [v for v in [full_t, half_t, defer_t] if v > 0]
-    pie_labels = [l for l, v in
-                  zip(["Full slots", "Half slots", "Defer"], [full_t, half_t, defer_t])
-                  if v > 0]
-    pie_colors = [c for c, v in
-                  zip(["#3498db", "#e74c3c", "#95a5a6"], [full_t, half_t, defer_t])
-                  if v > 0]
-    ax.pie(pie_vals, labels=pie_labels, colors=pie_colors,
-           autopct="%1.1f%%", startangle=90,
-           textprops={"fontsize": 10})
-    ax.set_title("Full / Half / Defer usage")
+        fig, axes = plt.subplots(1, 2, figsize=(15, 5))
+        fig.suptitle(f"{method_name} Action Distribution (aggregated across all windows)",
+                     fontsize=13, fontweight="bold")
 
-    plt.tight_layout()
-    p = output_dir / "eval_ppo_action_dist.png"
-    plt.savefig(p, dpi=150, bbox_inches="tight")
-    plt.close()
-    print(f"  Plot → {p}")
+        ax = axes[0]
+        bars = ax.bar(range(N_ACTIONS), vals, color=acols, edgecolor="white")
+        ax.set_xticks(range(N_ACTIONS))
+        ax.set_xticklabels(labels, fontsize=8)
+        ax.set_ylabel("Number of steps")
+        ax.set_title("Assignments per action")
+        ax.grid(axis="y", alpha=0.3)
+        ax.spines["top"].set_visible(False)
+        ax.spines["right"].set_visible(False)
+        for bar, val in zip(bars, vals):
+            if val > 0:
+                ax.text(bar.get_x() + bar.get_width() / 2,
+                        bar.get_height() + total * 0.003,
+                        f"{val/total*100:.1f}%",
+                        ha="center", va="bottom", fontsize=7)
+        legend_patches = [
+            mpatches.Patch(color="#3498db", label="Full slot"),
+            mpatches.Patch(color="#e74c3c", label="Half slot"),
+            mpatches.Patch(color="#95a5a6", label="Defer"),
+        ]
+        ax.legend(handles=legend_patches, fontsize=9)
+
+        ax = axes[1]
+        full_t  = sum(vals[i] for i in range(N_ACTIONS)
+                      if i != DEFER_ACTION and ACTION_TO_POOL_SLOT[i][1] == "full")
+        half_t  = sum(vals[i] for i in range(N_ACTIONS)
+                      if i != DEFER_ACTION and ACTION_TO_POOL_SLOT[i][1] == "half")
+        defer_t = vals[DEFER_ACTION]
+        pie_vals   = [v for v in [full_t, half_t, defer_t] if v > 0]
+        pie_labels = [l for l, v in
+                      zip(["Full slots", "Half slots", "Defer"], [full_t, half_t, defer_t])
+                      if v > 0]
+        pie_colors = [c for c, v in
+                      zip(["#3498db", "#e74c3c", "#95a5a6"], [full_t, half_t, defer_t])
+                      if v > 0]
+        ax.pie(pie_vals, labels=pie_labels, colors=pie_colors,
+               autopct="%1.1f%%", startangle=90,
+               textprops={"fontsize": 10})
+        ax.set_title("Full / Half / Defer usage")
+
+        plt.tight_layout()
+        p = output_dir / f"eval_{method_name.lower()}_action_dist.png"
+        plt.savefig(p, dpi=150, bbox_inches="tight")
+        plt.close()
+        print(f"  Plot → {p}")
 
 
 # ── Main ──────────────────────────────────────────────────────────────────────
 
 def main():
     args = parse_args()
-    info = load_split_info()
 
+    print("\n" + "=" * 76)
+    print("EAGLE EVALUATION - Co-allocation (SetTransformer, stratified)")
+    print("=" * 76 + "\n")
+
+    info      = load_split_info(SPLIT_INFO)
     test_path = info["test_parquet"]
     n_test    = info["n_test"]
 
-    if args.eval_starts:
-        starts = [int(x) for x in args.eval_starts.split(",")]
-    else:
-        step   = n_test // (args.n_windows + 1)
-        starts = [step * (i + 1) for i in range(args.n_windows)]
-        starts = [min(s, n_test - args.episode_jobs) for s in starts]
+    starts, win_labels, period_ids = compute_stratified_starts(
+        n_test, args.episode_jobs, args.n_periods, args.windows_per_period
+    )
+    n_windows = len(starts)
 
-    print("\n" + "=" * 76)
-    print("EAGLE EVALUATION - Co-allocation (SetTransformer)")
-    print("=" * 76)
-    print(f"\nTest set   : {test_path}")
-    print(f"Test jobs  : {n_test:,}")
-    print(f"Period     : {info['test_start']} → {info['test_end']}")
-    print(f"Window size: {args.episode_jobs:,} jobs")
-    print(f"N windows  : {len(starts)}")
-    print(f"\nEval windows:")
-    for i, s in enumerate(starts):
-        print(f"  Window {i+1}: jobs [{s:,} → {s + args.episode_jobs:,}]")
+    print(f"Test set            : {test_path}")
+    print(f"Test jobs           : {n_test:,}")
+    print(f"Period              : {info['test_start']} → {info['test_end']}")
+    print(f"Episode jobs        : {args.episode_jobs:,}")
+    print(f"Periods             : {args.n_periods}")
+    print(f"Windows per period  : {args.windows_per_period}")
+    print(f"Total windows       : {n_windows}")
+    print(f"DQN comparison      : {'enabled' if args.dqn else 'disabled (use --dqn to enable)'}")
+    print(f"\nEvaluation windows:")
+    for s, lbl, pid in zip(starts, win_labels, period_ids):
+        print(f"  [{lbl}] Period {pid}  jobs [{s:,} → {s + args.episode_jobs:,}]")
+
+    t_start_total = time.time()
 
     ray.init(ignore_reinit_error=True, num_cpus=1, include_dashboard=False)
     print("\nLoading test dataset...")
@@ -518,97 +385,142 @@ def main():
         "backfill_enabled":  True,
     }
 
-    action_fn    = None
-    ckpt_obs_dim = None
+    ppo_action_fn = None
+    dqn_action_fn = None
     if not args.baselines_only:
         try:
             cp_path    = Path(args.checkpoint) if args.checkpoint else CHECKPOINT_DIR
-            checkpoint = find_best_checkpoint(cp_path)
+            checkpoint = find_best_checkpoint(cp_path, "PPO_eagle-coalloc_*", "PPO")
             print("\nLoading PPO policy (once, reused across all windows)...")
-            action_fn, ckpt_obs_dim = load_policy_once(checkpoint)
-            probe_obs_dim(action_fn, ckpt_obs_dim, data_ref, base_env_config)
+            ppo_action_fn, ppo_obs_dim = load_ppo_policy(checkpoint)
+            probe_obs_dim(ppo_obs_dim, base_env_config, label="PPO")
         except Exception as e:
-            print(f"WARNING: Could not load PPO - {e}\nRunning baselines only.\n")
+            print(f"WARNING: Could not load PPO - {e}\n")
 
-    RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+        if args.dqn:
+            try:
+                dqn_cp_path    = Path(args.dqn_checkpoint) if args.dqn_checkpoint else CHECKPOINT_DIR
+                dqn_checkpoint = find_best_checkpoint(dqn_cp_path, "DQN_eagle-coalloc_*", "DQN")
+                print("\nLoading DQN policy (once, reused across all windows)...")
+                dqn_action_fn, dqn_obs_dim = load_dqn_policy(dqn_checkpoint)
+                probe_obs_dim(dqn_obs_dim, base_env_config, label="DQN")
+            except Exception as e:
+                print(f"WARNING: Could not load DQN - {e}\n")
+
+    timestamp  = datetime.now().strftime("%Y%m%d_%H%M%S")
+    dir_plot   = RESULTS_DIR / f"plots16_{timestamp}"
+    dir_plot.mkdir(parents=True, exist_ok=True)
+
     all_window_results = []
+    methods_seen = []
 
-    for w_idx, start in enumerate(starts):
+    for w_idx, (start, label, period) in enumerate(zip(starts, win_labels, period_ids)):
+        t_win = time.time()
         print(f"\n{'-' * 76}")
-        print(f"WINDOW {w_idx+1}/{len(starts)}  -  "
-              f"jobs [{start:,} → {start+args.episode_jobs:,}]")
+        print(f"WINDOW {w_idx+1}/{n_windows} [{label}]  Period {period}  "
+              f"jobs [{start:,} → {start + args.episode_jobs:,}]")
         print(f"{'-' * 76}")
 
         env_config     = {**base_env_config, "eval_start_idx": start}
         window_results = {}
+        next_idx = 1
 
-        if action_fn is not None:
-            print("  [1] PPO (SetTransformer co-alloc)...")
+        for method_name, action_fn in [("PPO", ppo_action_fn), ("DQN", dqn_action_fn)]:
+            if action_fn is None:
+                continue
+            reset_seeds()
             env         = EagleHPCEnvCoalloc(dict(env_config))
-            render_path = RESULTS_DIR / f"render_ppo_win{w_idx+1}.txt"
-            m           = run_ppo_on_window(action_fn, env, render_path=render_path)
-            window_results["PPO"] = m
-            print(f"    ✓ {m['jobs_completed']} jobs · "
+            render_path = dir_plot / f"render_{label}_{method_name}.txt"
+            m           = run_policy_on_window(action_fn, env, render_path=render_path)
+            window_results[method_name] = m
+            if method_name not in methods_seen:
+                methods_seen.append(method_name)
+            print(f"  [{next_idx}] {method_name:<12}✓ {m['jobs_completed']} jobs · "
                   f"wait={m['avg_wait_time_h']:.2f}h · "
                   f"half={m['half_slot_rate']*100:.1f}% · "
                   f"coloc={m['colocation_rate']*100:.1f}% · "
                   f"defer={m['defer_rate']*100:.1f}% · "
                   f"invalids={m['invalid_action_count']}  ({m['steps']} steps)")
-            print(f"    Render → {render_path}")
+            next_idx += 1
 
-        start_n = 2 if action_fn else 1
-        for i, (name, fn) in enumerate(baselines.items(), start_n):
-            print(f"  [{i}] {name}...")
+        for name, fn in baselines.items():
+            reset_seeds()
             env = EagleHPCEnvCoalloc(dict(env_config))
             m   = fn(env)
             window_results[name] = m
-            print(f"    ✓ {m['jobs_completed']} jobs · "
-                  f"wait={m['avg_wait_time_h']:.2f}h")
+            if name not in methods_seen:
+                methods_seen.append(name)
+            print(f"  [{next_idx}] {name:<15} ✓  "
+                  f"jobs={m['jobs_completed']}  wait={m['avg_wait_time_h']:.2f}h")
+            next_idx += 1
 
         all_window_results.append(window_results)
+        elapsed   = time.time() - t_start_total
+        remaining = elapsed / (w_idx + 1) * (n_windows - w_idx - 1)
+        print(f"  Window done in {time.time()-t_win:.0f}s  |  "
+              f"Elapsed: {elapsed/60:.1f}min  |  ETA: {remaining/60:.1f}min")
 
     ray.shutdown()
 
-    # ── Summary ───────────────────────────────────────────────────────────────
-    print(f"\n{'-' * 76}")
-    print(f"AVERAGED RESULTS ({len(starts)} windows × {args.episode_jobs:,} jobs)")
-    print(f"{'-' * 76}")
-    averaged = average_across_windows(all_window_results)
-    print_results(averaged)
+    # ── Aggregate ─────────────────────────────────────────────────────────────
+    averaged  = aggregate_windows(all_window_results, SCALAR_KEYS)
+    by_period = aggregate_by_period(all_window_results, period_ids, args.n_periods, SCALAR_KEYS)
+
+    # ── Report ─────────────────────────────────────────────────────────────────
+    print_results(averaged, title=f"AVERAGED RESULTS ({n_windows} windows × "
+                                   f"{args.episode_jobs:,} jobs)")
+    print_vs_fcfs(averaged, "PPO")
+    print_vs_fcfs(averaged, "DQN")
+    print_ppo_vs_dqn(averaged)
+    print_inference_latency(averaged, "PPO")
+    print_inference_latency(averaged, "DQN")
+    print_distribution(all_window_results, methods_seen,
+                        metric="avg_wait_time_h", label="Wait time (h)")
+    print_distribution(all_window_results, methods_seen,
+                        metric="avg_slowdown", label="Slowdown")
 
     print(f"\n{'-' * 76}")
-    print("PER-WINDOW BREAKDOWN  (wait_h)")
+    print("PER-PERIOD BREAKDOWN  [avg_wait_time_h]")
     print(f"{'-' * 76}")
-    methods = list(all_window_results[0].keys())
-    print(f"{'Method':<22}" + "".join(f"  Win{i+1}" for i in range(len(starts))))
-    for method in methods:
+    for p in sorted(by_period.keys()):
+        print(f"  Period {p}:")
+        for method in methods_seen:
+            if method in by_period[p]:
+                wt = by_period[p][method].get("avg_wait_time_h", 0)
+                sl = by_period[p][method].get("avg_slowdown", 0)
+                print(f"    {method:<20}  wait={wt:.2f}h  slowdown={sl:.2f}")
+
+    print(f"\n{'-' * 76}")
+    print("PER-WINDOW DETAIL  [wait_h]")
+    print(f"{'-' * 76}")
+    header = f"{'Method':<22}" + "".join(f"  {lbl:>6}" for lbl in win_labels)
+    print(header)
+    for method in methods_seen:
         row = f"{method:<22}"
         for wr in all_window_results:
             if method in wr:
-                row += f"  {wr[method]['avg_wait_time_h']:>4.1f}h"
+                row += f"  {wr[method]['avg_wait_time_h']:>5.1f}h"
         print(row)
 
     # ── Plots ─────────────────────────────────────────────────────────────────
     print(f"\n{'-' * 76}")
     print("Generating plots...")
-    RESULTS_DIR.mkdir(parents=True, exist_ok=True)
-
     viz_metrics = {
         method: {k: v for k, v in m.items() if k not in ("action_counts",)}
         for method, m in averaged.items()
     }
-    plot_comparison(viz_metrics, RESULTS_DIR)
-    save_metrics(viz_metrics, RESULTS_DIR / f"eval_averaged_{timestamp}.json")
+    plot_comparison(viz_metrics, dir_plot)
+    save_metrics(viz_metrics, dir_plot / f"eval_averaged_{timestamp}.json")
+    _plot_coalloc_action_dist(averaged, dir_plot)
+    _plot_per_window_wait(averaged, all_window_results, starts, dir_plot)
 
-    # Some extra plots
-    _plot_coalloc_action_dist(averaged, RESULTS_DIR)
-    _plot_per_window_wait(averaged, all_window_results, starts, RESULTS_DIR)
-
-    # ── Save per-window JSON ───────────────────────────────────────────────────
-    per_win_path = RESULTS_DIR / f"eval_per_window_{timestamp}.json"
+    # ── Save JSON ─────────────────────────────────────────────────────────────
+    per_win_path = dir_plot / f"eval_per_window_{timestamp}.json"
     with open(per_win_path, "w") as f:
         json.dump([{
             "window":    i + 1,
+            "label":     win_labels[i],
+            "period":    period_ids[i],
             "start_idx": s,
             "results": {
                 method: {k: v for k, v in m.items() if k in SCALAR_KEYS}
@@ -617,7 +529,22 @@ def main():
         } for i, (s, wr) in enumerate(zip(starts, all_window_results))],
             f, indent=2)
 
+    period_path = dir_plot / f"eval_by_period_{timestamp}.json"
+    with open(period_path, "w") as f:
+        json.dump({
+            str(p): {
+                method: {k: v for k, v in m.items() if k in SCALAR_KEYS}
+                for method, m in period_data.items()
+            }
+            for p, period_data in by_period.items()
+        }, f, indent=2)
+
     print(f"\n  Per-window : {per_win_path}")
+    print(f"  By period  : {period_path}")
+    print(f"  Plots      : {dir_plot}")
+
+    total_time = time.time() - t_start_total
+    print(f"\n  Total time  : {total_time/60:.1f} min")
     print("\n" + "=" * 76)
     print("EVALUATION COMPLETE")
     print("=" * 76)
