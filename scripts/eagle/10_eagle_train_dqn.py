@@ -82,7 +82,9 @@ def main():
     parser.add_argument("--delta",    type=float, default=0.20) #0.25 #0.2
     parser.add_argument("--eps",      type=float, default=0.00) #0.3 #0.35
     parser.add_argument("--eps-look", type=float, default=0.20) #0.3 #0.25
-    parser.add_argument("--wait_cost_norm", type=float, default=100.0)
+    parser.add_argument("--seed", type=int, default=0,
+                        help="Random seed for RLlib, torch and the env's "
+                             "training-window sampler (default: 0)")
     args = parser.parse_args()
 
     n_runners       = args.workers
@@ -228,7 +230,7 @@ def main():
         )
         .resources(num_gpus=1 if torch.cuda.is_available() else 0)
         .learners(num_learners=1, num_gpus_per_learner=1 if torch.cuda.is_available() else 0)
-        .debugging(log_level="WARN")
+        .debugging(log_level="WARN", seed=args.seed)
         .reporting(min_sample_timesteps_per_iteration=2000)
     )
 
@@ -248,7 +250,7 @@ def main():
                 num_to_keep=5,
             ),
             storage_path=str(CHECKPOINT_DIR),
-            name="dqn_eagle_v2_b",
+            name="dqn_eagle_v3",
             verbose=1,
         ),
     )

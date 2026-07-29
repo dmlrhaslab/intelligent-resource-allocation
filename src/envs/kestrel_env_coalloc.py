@@ -351,6 +351,7 @@ class KestrelHPCEnvCoalloc(gym.Env):
             n: s["nodes"] for n, s in POOL_SPECS.items()
         }
         self.pool_nodes_mixed: Dict[str, int] = {n: 0 for n in POOL_SPECS}
+        self._open_half_slots: Dict[str, Dict[int, None]] = {p: {} for p in POOL_SPECS}
         self._pool_node_time: Dict[str, float] = {p: 0.0 for p in POOL_NAMES}
 
         # _mixed_node_slots: node_id -> {"pool": str, "slots": 1|2, "gpu_used": int}
@@ -439,8 +440,6 @@ class KestrelHPCEnvCoalloc(gym.Env):
 
             if slot == "full":
                 if not against_capacity:
-                    # Full jobs need whole unoccupied nodes - only full_free
-                    # nodes qualify (mixed nodes have one slot taken).
                     if self.pool_nodes_full_free[pool] < nodes:
                         continue
                     if self._pfc[pi] < cores:
@@ -854,10 +853,27 @@ class KestrelHPCEnvCoalloc(gym.Env):
             cores_allocated  = CORES_PER_SOCKET[pool]
             mem_allocated_gb = spec["mem_gb"] * 0.5
 
-            if spec["gpus"] > 0 and job["gpus_req"] > 0:
-                self.free_gpu_slots -= job["gpus_req"]
+            node_id = None
+            open_nodes = self._open_half_slots[pool]
+            if open_nodes:
+                if spec["gpus"] == 0 or job["gpus_req"] == 0:
+                    node_id = next(iter(open_nodes))
+                else:
+                    for nid in open_nodes:
+                        if (self._mixed_node_slots[nid]["gpu_used"]
+                                + job["gpus_req"] <= spec["gpus"]):
+                            node_id = nid
+                            break
 
-            if self.pool_nodes_full_free[pool] > 0:
+            if node_id is not None:
+                filled_existing_mixed = True
+                st = self._mixed_node_slots[node_id]
+                st["slots"]    += 1
+                st["gpu_used"] += job["gpus_req"]
+                self.pool_nodes_mixed[pool] -= 1
+                del open_nodes[node_id]
+
+            elif self.pool_nodes_full_free[pool] > 0:
                 self.pool_nodes_full_free[pool] -= 1
                 self.pool_nodes_mixed[pool]     += 1
                 node_id = self._next_node_id
@@ -867,23 +883,7 @@ class KestrelHPCEnvCoalloc(gym.Env):
                     "slots":    1,
                     "gpu_used": job["gpus_req"],
                 }
-
-            elif self.pool_nodes_mixed[pool] > 0:
-                filled_existing_mixed = True
-                node_id = next(
-                    (nid for nid, st in self._mixed_node_slots.items()
-                     if st["pool"] == pool and st["slots"] == 1
-                     and st["gpu_used"] + job["gpus_req"] <= spec["gpus"]),
-                    None
-                )
-                assert node_id is not None, (
-                    f"[BUG] pool_nodes_mixed[{pool}]={self.pool_nodes_mixed[pool]} "
-                    f"but no compatible mixed node found for job gpus_req={job['gpus_req']}"
-                )
-                st = self._mixed_node_slots[node_id]
-                st["slots"]    += 1
-                st["gpu_used"] += job["gpus_req"]
-                self.pool_nodes_mixed[pool] -= 1
+                open_nodes[node_id] = None
 
             else:
                 raise AssertionError(
@@ -891,6 +891,10 @@ class KestrelHPCEnvCoalloc(gym.Env):
                     f"full_free={self.pool_nodes_full_free[pool]}, "
                     f"mixed={self.pool_nodes_mixed[pool]}"
                 )
+
+            if spec["gpus"] > 0 and job["gpus_req"] > 0:
+                self.free_gpu_slots -= job["gpus_req"]
+                assert self.free_gpu_slots >= 0, "[BUG] free_gpu_slots negative"
 
             self.pool_free_cores[pool] -= cores_allocated
             running_node_id = node_id
@@ -979,12 +983,14 @@ class KestrelHPCEnvCoalloc(gym.Env):
 
                 if slots_before == 1:
                     del self._mixed_node_slots[node_id]
+                    self._open_half_slots[pool].pop(node_id, None)
                     self.pool_nodes_mixed[pool]     -= 1
                     self.pool_nodes_full_free[pool] += 1
                 elif slots_before == 2:
                     st["slots"]    -= 1
                     st["gpu_used"] -= job["gpus_allocated"]
                     self.pool_nodes_mixed[pool] += 1
+                    self._open_half_slots[pool][node_id] = None
                 else:
                     raise RuntimeError(
                         f"[BUG] unexpected slots value {slots_before} for node_id {node_id}"
@@ -1296,6 +1302,7 @@ class KestrelHPCEnvCoalloc(gym.Env):
         Final normalisation: reward / 10.0, clipped to [-8, 8].
         """
         reward = 0.0
+        filled_existing = False
 
         if self._job_to_schedule is not None:
             self.action_counts[action] += 1
@@ -1390,6 +1397,7 @@ class KestrelHPCEnvCoalloc(gym.Env):
                         "deferred":             True,
                         "defer_delay_s":        delay,
                         "defer_target_action":  best_action,
+                        "filled_existing_mixed": False,
                     }
                     return self._get_obs(), reward, terminated, False, info
 
@@ -1507,6 +1515,7 @@ class KestrelHPCEnvCoalloc(gym.Env):
             "pool_nodes_mixed":     dict(self.pool_nodes_mixed),
             "is_backfill":          self._is_backfill,
             "deferred":             False,
+            "filled_existing_mixed": filled_existing,
         }
         return self._get_obs(), reward, terminated, False, info
 

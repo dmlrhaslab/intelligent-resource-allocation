@@ -61,6 +61,9 @@ def main():
     parser.add_argument("--ray-address",     type=str,   default=None,
                         help="Ray cluster address (e.g. ray://10.0.0.1:10001). "
                              "If omitted, starts a local Ray instance.")
+    parser.add_argument("--seed", type=int, default=0,
+                        help="Random seed for RLlib, torch and the env's "
+                             "training-window sampler (default: 0)")
     # Reward weights
     parser.add_argument("--alpha",    type=float, default=0.50) 
     parser.add_argument("--beta",     type=float, default=0.15)
@@ -203,7 +206,7 @@ def main():
             num_gpus_per_learner=1 if torch.cuda.is_available() else 0,
         )
         #.callbacks(CurriculumCallback)
-        .debugging(log_level="WARN")
+        .debugging(log_level="WARN", seed=args.seed)
         .reporting(
             # Must be >= train_batch to avoid empty iterations.
             min_sample_timesteps_per_iteration=train_batch * 2,
@@ -225,7 +228,7 @@ def main():
                 num_to_keep=5,
             ),
             storage_path=str(CHECKPOINT_DIR),
-            name="ppo_kestrel_v4",
+            name="ppo_kestrel_v5",
             verbose=1,
         ),
     )

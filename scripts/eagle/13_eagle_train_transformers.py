@@ -52,7 +52,7 @@ def main():
                         help="Envs per runner (default: 1, CPU-only)")
     parser.add_argument("--episode-jobs",    type=int,   default=5000,
                         help="Jobs per episode (default: 5000)")
-    parser.add_argument("--window-size",     type=int,   default=32,
+    parser.add_argument("--window-size",     type=int,   default=64,
                         help="Queue observation window (default: 32)")
     parser.add_argument("--sample-timeout",  type=float, default=600.0,
                         help="Seconds to wait for samples from workers (default: 600)")
@@ -62,11 +62,13 @@ def main():
     # Reward weights
     parser.add_argument("--alpha",    type=float, default=0.50) #0.45 #0.4
     parser.add_argument("--beta",     type=float, default=0.05) #0.1 #0.08
-    parser.add_argument("--gamma",    type=float, default=0.25) #0.25 #0.3
+    parser.add_argument("--gamma",    type=float, default=0.50) #0.25 #0.3
     parser.add_argument("--delta",    type=float, default=0.20) #0.25 #0.2
     parser.add_argument("--eps",      type=float, default=0.00) #0.3 #0.35
     parser.add_argument("--eps-look", type=float, default=0.20) #0.3 #0.25
-    parser.add_argument("--wait_cost_norm", type=float, default=100.0)
+    parser.add_argument("--seed", type=int, default=0,
+                        help="Random seed for RLlib, torch and the env's "
+                             "training-window sampler (default: 0)")
     args = parser.parse_args()
 
     n_runners       = args.workers
@@ -99,8 +101,7 @@ def main():
     print(f"  Sample timeout:   {args.sample_timeout:.0f}s")
     print(f"  Device:           {'GPU' if torch.cuda.is_available() else 'CPU'}")
     print(f"\n  Reward weights:   α={args.alpha} β={args.beta} "
-          f"γ={args.gamma} δ={args.delta} ε={args.eps} ε_look={args.eps_look} "
-          f"wait_cost_norm={args.wait_cost_norm}")
+          f"γ={args.gamma} δ={args.delta} ε={args.eps} ε_look={args.eps_look} ")
     print("=" * 70 + "\n")
 
     # ── Ray init ──────────────────────────────────────────────────────────────
@@ -157,7 +158,6 @@ def main():
         "delta":            args.delta,
         "eps":              args.eps,
         "eps_look":         args.eps_look,
-        "wait_cost_norm":   args.wait_cost_norm,
     }
 
     register_env("eagle-scheduler", lambda cfg: EagleHPCEnv(cfg))
@@ -182,15 +182,16 @@ def main():
         .framework("torch")
         .training(
             lr=2e-4, #1e-4 #3e-4
-            gamma=0.98, #0.97
+            gamma=0.998, #0.97
             train_batch_size_per_learner=train_batch,
             #minibatch_size=minibatch,
             minibatch_size=max(1000, train_batch // 8),
             num_epochs=10, #8
             entropy_coeff=0.02, #0.03
             clip_param=0.3, 
-            vf_clip_param=8.0,
+            vf_clip_param=10000,
             vf_loss_coeff=0.8, 
+            lambda_=0.95,
             grad_clip=0.6, #0.5 #0.6
             use_kl_loss=False,
             kl_coeff=0.0,
@@ -206,7 +207,7 @@ def main():
             num_learners=1,
             num_gpus_per_learner=1 if torch.cuda.is_available() else 0,
         )
-        .debugging(log_level="WARN")
+        .debugging(log_level="WARN", seed=args.seed)
         .reporting(
             # Must be >= train_batch to avoid empty iterations.
             min_sample_timesteps_per_iteration=train_batch * 2,
@@ -228,7 +229,7 @@ def main():
                 num_to_keep=5,
             ),
             storage_path=str(CHECKPOINT_DIR),
-            name="ppo_eagle_v18",
+            name="ppo_eagle_v19{args.seed}",
             verbose=1,
         ),
     )

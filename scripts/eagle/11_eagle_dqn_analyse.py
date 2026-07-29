@@ -6,7 +6,7 @@ Analyse DQN (Rainbow-lite) training convergence from Ray Tune logs.
 Reads progress.csv from the LATEST DQN experiment across all subdirs
 of checkpoints/
 
-Produces diagnostics specific to DQN (not PPO):
+Produces diagnostics specific to DQN:
   - Episode return and length
   - Q-values (mean / min / max) over training
   - TD-error magnitude
@@ -90,7 +90,7 @@ def plot_dqn_diagnostics(df: pd.DataFrame, output_dir: Path,
         ax.plot(x, df[mean_q_col], label="mean_q", color="#2980b9", linewidth=1.8)
         if min_q_col and max_q_col:
             ax.fill_between(x, df[min_q_col], df[max_q_col], color="#2980b9", alpha=0.15,
-                             label="min_q – max_q")
+                             label="min_q - max_q")
         ax.axhline(0, color="grey", linestyle=":", linewidth=1)
         ax.set_title("Q-values")
         ax.set_ylabel("Q")

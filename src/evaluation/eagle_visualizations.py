@@ -103,7 +103,7 @@ def _plot_bar(metrics_dict: Dict[str, Dict], output_dir: Path):
     ]
 
     fig, axes = plt.subplots(2, 3, figsize=(16, 9))
-    fig.suptitle("Scheduling policy comparison - Eagle cluster",
+    fig.suptitle("Scheduling Policy Comparison on Eagle",
                  fontsize=14, fontweight="bold", y=1.01)
 
     for ax, (key, label, higher_is_better) in zip(axes.flat, panels):

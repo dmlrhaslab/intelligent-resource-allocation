@@ -160,7 +160,7 @@ class KestrelHPCEnv(gym.Env):
         self.beta     = config.get("beta",     0.15)   # core waste (kept for API compat)
         self.gamma    = config.get("gamma",    0.40)   # memory waste penalty weight
         self.delta    = config.get("delta",    0.20)   # GPU waste penalty weight
-        self.eps      = config.get("eps",      0.20)   # throughput bonus per completed job
+        self.eps      = config.get("eps",      0.00)   # throughput bonus per completed job
         self.eps_look = config.get("eps_look", 0.20)   # lookahead bonus
 
         # Dataset loading: Ray object store (training) or parquet file (evaluation).

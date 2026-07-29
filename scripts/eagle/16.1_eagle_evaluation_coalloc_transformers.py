@@ -10,10 +10,6 @@ Usage:
     python scripts/16.1_eagle_evaluation_coalloc_transformers.py --baselines-only
     python scripts/16.1_eagle_evaluation_coalloc_transformers.py --dqn
     python scripts/16.1_eagle_evaluation_coalloc_transformers.py --dqn --dqn-checkpoint checkpoints/dqn_eagle_coalloc_v2
-
-NOTE on the DQN coalloc model class:
-    This assumes the co-allocation DQN checkpoint was trained with the same
-    SetTransformerSchedulerDQN class used for the simple/non-coalloc Eagle DQN
 """
 
 import sys
@@ -73,6 +69,9 @@ def parse_args():
                     help="Path to DQN checkpoint dir or experiment (only used with --dqn). "
                          "Auto-detects latest if omitted.")
     p.add_argument("--baselines-only",     action="store_true")
+    p.add_argument("--warmup-nodes", type=float, default=0.00,
+                help="Fraction of each pool's nodes occupied at window start "
+                     "(0 disables). Whole nodes only.")
     return p.parse_args()
 
 
@@ -241,7 +240,7 @@ def print_inference_latency(averaged: dict, method_name: str):
 # ── obs_dim compatibility probe ───────────────────────────────────────────────
 
 def probe_obs_dim(ckpt_obs_dim: int, env_config: dict, label: str = "PPO"):
-    probe_cfg = {**env_config, "max_jobs_episode": 10, "eval_start_idx": 0}
+    probe_cfg = {**env_config, "max_jobs_episode": 10, "eval_start_idx": 0, "warmup_node_utilization": None}
     probe_env = EagleHPCEnvCoalloc(probe_cfg)
     obs_d, _  = probe_env.reset()
     env_obs_dim = len(obs_d["obs"])
@@ -368,6 +367,7 @@ def main():
     print(f"Windows per period  : {args.windows_per_period}")
     print(f"Total windows       : {n_windows}")
     print(f"DQN comparison      : {'enabled' if args.dqn else 'disabled (use --dqn to enable)'}")
+    print(f"Warmup              . {args.warmup_nodes} ")
     print(f"\nEvaluation windows:")
     for s, lbl, pid in zip(starts, win_labels, period_ids):
         print(f"  [{lbl}] Period {pid}  jobs [{s:,} → {s + args.episode_jobs:,}]")
@@ -383,6 +383,8 @@ def main():
         "window_size":       32,
         "max_jobs_episode":  args.episode_jobs,
         "backfill_enabled":  True,
+        "warmup_node_utilization": args.warmup_nodes,
+        "warmup_verbose":          False,
     }
 
     ppo_action_fn = None

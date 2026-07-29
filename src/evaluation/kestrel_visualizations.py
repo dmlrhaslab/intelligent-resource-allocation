@@ -17,15 +17,6 @@ Design for "one file, two callers":
   - Action distribution needs an action_labels map ({int: str}) since the
     two envs use different action encodings (6 actions: pool+defer vs 11
     actions: pool+slot+defer).
-
-All metric keys expected from get_metrics() / enrich_metrics():
-  avg_wait_time_h, avg_turnaround_h, avg_slowdown,
-  avg_core_waste_pct, avg_mem_waste_pct, avg_gpu_waste_pct,
-  util_standard, util_bigmem, util_gpu_384, util_gpu_768, util_gpu_1536,
-  invalid_action_rate, throughput_jobs_per_hour,
-  wait_time_std_h, p95_wait_time_h, jain_fairness_index,
-  [coalloc only] half_slot_rate, colocation_rate, avg_defers_per_job,
-                 mixed_node_frac, action_counts
 """
 
 import json

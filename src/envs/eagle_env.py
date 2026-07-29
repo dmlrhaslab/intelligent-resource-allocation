@@ -25,7 +25,7 @@ Architecture:
     3 = gpu
     4 = defer  (dynamic delay: waits until best eligible pool releases a node)
 
-Observation space (372 features total with window_size=32):
+Observation space (388 features total with window_size=32):
   [32 x 7]   pending queue window  - top jobs in FCFS order
   [16 x 8]   running jobs window   - jobs closest to completion
   [     8]   queue aggregate stats - mean/max walltime, nodes, gpu/small/large fractions
@@ -36,24 +36,6 @@ Observation space (372 features total with window_size=32):
   [     3]   defer features        - wait time norm, n_defers norm, defer cost
   [    12]   cluster state         - free cores/nodes per pool, GPU util, queue pressure
 
-Changes vs previous version:
-  - Defer action added (action 4): agent can delay job assignment until the
-    best-fit pool releases a node. Delay is dynamic, based on _next_release_time.
-    Anti-starvation: defer is blocked after MAX_DEFERS attempts or when the job
-    has waited more than 50% of its requested walltime.
-  - Defer reward shaped by waste improvement: penalises wait time proportional
-    to delay, but rewards avoided memory waste vs. current best available pool.
-  - GPU misuse penalty added: allocating a CPU job to the GPU pool incurs an
-    explicit penalty (-0.30), since GPU nodes are scarce and should be reserved.
-  - DEFER_FEATS (3) added to observation space.
-  - N_ACTIONS updated from 4 to 5.
-  - Eligible pool mask now correctly uses N_POOLS (4) shape, not N_ACTIONS.
-  - JOB_FEATS reduced from 10 to 7 (removed user_freq, account_freq, partition_enc).
-  - _compute_shadow_time checks nodes, cores, memory AND GPU constraints.
-  - Easy backfill enforces wallclock_req <= shadow_time.
-  - run_time <= 0 and wallclock_req <= 0 jobs are discarded at arrival.
-  - Eligible pool mask (4 bits) added to observation so critic can reason
-    about feasibility without relying on the action mask.
 """
 
 import bisect
@@ -163,14 +145,14 @@ class EagleHPCEnv(gym.Env):
         super().__init__()
         config = config or {}
 
-        self.window_size      = config.get("window_size",      32)
-        self.max_jobs_episode = config.get("max_jobs_episode", 2000)
+        self.window_size      = config.get("window_size",      64)
+        self.max_jobs_episode = config.get("max_jobs_episode", 5000)
         self.backfill_enabled = config.get("backfill_enabled", True)
         self.eval_start_idx   = config.get("eval_start_idx",   None)
 
         # Reward weights
         self.alpha    = config.get("alpha",    0.50)  # wait time penalty
-        self.beta     = config.get("beta",     0.05)  # core waste (kept for API compat, not used in reward)
+        self.beta     = config.get("beta",     0.05)  # core waste 
         self.gamma    = config.get("gamma",    0.50)  # memory waste penalty
         self.delta    = config.get("delta",    0.20)  # GPU waste penalty
         self.eps      = config.get("eps",      0.00)  # throughput bonus per completed job
@@ -222,6 +204,7 @@ class EagleHPCEnv(gym.Env):
         self._defer_end = self._mf_end    + DEFER_FEATS
         self._render_job      = None
         self._render_eligible = None
+        self._render_pool_free_nodes = None
 
     # ── Initialisation ────────────────────────────────────────────────────────
 
@@ -318,6 +301,11 @@ class EagleHPCEnv(gym.Env):
         self.total_gpu_waste  = 0.0
         self.total_defers     = 0
 
+        self._render_job             = None
+        self._render_eligible        = None
+        self._render_pool_free_nodes = None
+        self._render_was_backfill = False
+
         # Cluster state - Python dicts for readability, numpy arrays for fast vectorised ops
         self.pool_free_nodes: Dict[str, int] = {n: s["nodes"] for n, s in POOL_SPECS.items()}
         self.pool_free_cores: Dict[str, int] = {
@@ -351,7 +339,6 @@ class EagleHPCEnv(gym.Env):
         self._job_to_schedule: Optional[Dict] = None
         self._is_backfill: bool = False
 
-        # Enqueue initial arrivals and find the first schedulable job
         self._advance_arrivals()
         self._determine_schedulable_job()
         return self._get_obs(), {}
@@ -422,27 +409,6 @@ class EagleHPCEnv(gym.Env):
         mem_req_gb = job["mem_req_mb"] / 1024.0
         nodes      = max(job["nodes_req"], 1)
         mask       = self._eligible_pools_mask(job, against_capacity=True)
-
-        best_pool, best_waste = None, float("inf")
-        for i, pool in enumerate(POOL_NAMES):
-            if not mask[i]:
-                continue
-            pool_mem = POOL_SPECS[pool]["mem_gb"] * nodes
-            waste    = (pool_mem - mem_req_gb) / max(pool_mem, 1.0)
-            if waste < best_waste:
-                best_waste = waste
-                best_pool  = pool
-
-        return best_pool, best_waste
-
-    def _best_available_pool(self, job: Dict) -> Tuple[Optional[str], float]:
-        """
-        Return the pool with the lowest memory waste among pools that currently
-        have enough free nodes. Used to compute waste improvement at defer time.
-        """
-        mem_req_gb = job["mem_req_mb"] / 1024.0
-        nodes      = max(job["nodes_req"], 1)
-        mask       = self._eligible_pools_mask(job, against_capacity=False)
 
         best_pool, best_waste = None, float("inf")
         for i, pool in enumerate(POOL_NAMES):
@@ -573,6 +539,7 @@ class EagleHPCEnv(gym.Env):
             "qos":           float(row[ci["qos_enc"]]),
             "age":           0.0,
             "n_defers":      0,
+            "eligible_after": 0.0,
         }
 
     def _determine_schedulable_job(self) -> Tuple[bool, float]:
@@ -615,7 +582,8 @@ class EagleHPCEnv(gym.Env):
             if self.pending_jobs:
                 # 1. FCFS head: O(1)
                 head = self.pending_jobs[0]
-                if self._eligible_pools_mask(head).any():
+                if (self.current_time >= head.get("eligible_after", 0.0)
+                        and self._eligible_pools_mask(head).any()):
                     self._job_to_schedule = head
                     self._is_backfill = False
                     return True, throughput
@@ -629,6 +597,8 @@ class EagleHPCEnv(gym.Env):
 
                         best_job, best_wt = None, float("inf")
                         for job in self.pending_jobs[1:]:
+                            if self.current_time < job.get("eligible_after", 0.0):
+                                continue
                             if job["wallclock_req"] > shadow_time:
                                 continue
                             if (job["wallclock_req"] < best_wt
@@ -676,6 +646,14 @@ class EagleHPCEnv(gym.Env):
         dt_completion = next_completion
 
         dt = min(dt_arrival, dt_completion)
+
+        if dt == float("inf") and self.pending_jobs:
+            gates = [j["eligible_after"] - self.current_time
+                     for j in self.pending_jobs
+                     if j.get("eligible_after", 0.0) > self.current_time]
+            if gates:
+                dt = min(gates)
+
         if dt == float("inf") or dt <= 0.0:
             return 0.0
 
@@ -792,17 +770,21 @@ class EagleHPCEnv(gym.Env):
     def _lookahead_bonus(self) -> float:
         """
         Return eps_look if the FCFS head job is schedulable after the current
-        assignment. Encourages the agent to unblock the queue head.
+        assignment. A head job still inside its deferral gate does not count as
+        unblocked, so the bonus is withheld.
         """
         if not self.pending_jobs:
             return 0.0
-        return self.eps_look if self._eligible_pools_mask(self.pending_jobs[0]).any() else 0.0
+        head = self.pending_jobs[0]
+        if self.current_time < head.get("eligible_after", 0.0):
+            return 0.0
+        return self.eps_look if self._eligible_pools_mask(head).any() else 0.0
 
     # -- Observation -----------------------------------------------------------
 
     def _get_obs(self) -> Dict:
         """
-        Build the flat observation vector (372 features for window_size=32).
+        Build the flat observation vector (388 features for window_size=32).
 
         All values are normalised to [0, 1] and written into a pre-allocated
         buffer to avoid per-step memory allocation.
@@ -810,7 +792,7 @@ class EagleHPCEnv(gym.Env):
         Sections:
           1. Pending queue window  (32 * 7 = 224): job-to-schedule first,
              then FCFS queue. Features: nodes, cores, GPUs, mem, walltime, QoS, age.
-          2. Running jobs window   (16 * 7 = 112): soonest-to-finish jobs.
+          2. Running jobs window   (16 * 8 = 128): soonest-to-finish jobs.
              Features: remaining, nodes, cores, one-hot pool (4 bits).
           3. Queue aggregate stats (8): mean/max walltime, mean/max nodes,
              GPU/small/large fractions, queue length.
@@ -974,7 +956,7 @@ class EagleHPCEnv(gym.Env):
             mask = np.ones(N_ACTIONS, dtype=np.float32)
 
         np.clip(buf, 0.0, 1.0, out=buf)  # in-place clip
-        return {"obs": buf.copy(), "action_mask": mask}
+        return {"obs": buf.copy(), "action_mask": mask.astype(np.float32)}
 
     # ── Step ──────────────────────────────────────────────────────────────────
 
@@ -986,7 +968,7 @@ class EagleHPCEnv(gym.Env):
         r_wait    = -alpha * weighted average of head and current job wait times
         r_waste   = -gamma * mem_waste  (dominant signal for pool selection)
                     -delta * gpu_waste  (only non-zero for GPU pool jobs)
-                    -0.30 if CPU job assigned to GPU pool (scarcity protection)
+                    -1.0 if CPU job assigned to GPU pool (scarcity protection)
         r_look    = +eps_look if FCFS head is schedulable after this assignment
         r_thru    = +eps per completed job during time advance
         r_defer   = -alpha * delay_norm  (defer only; waste gain is implicit
@@ -1002,6 +984,11 @@ class EagleHPCEnv(gym.Env):
         reward = 0.0
 
         if self._job_to_schedule is not None:
+
+            self._render_job             = dict(self._job_to_schedule)
+            self._render_eligible        = self._eligible_pools(self._job_to_schedule)
+            self._render_was_backfill    = self._is_backfill
+            self._render_pool_free_nodes = dict(self.pool_free_nodes)
 
             # -- Defer action -------------------------------------------------
             if action == ACTION_DEFER:
@@ -1029,31 +1016,16 @@ class EagleHPCEnv(gym.Env):
                     delay          = self._next_release_time(best_pool)
                     j["n_defers"] += 1
                     self.total_defers += 1
-                    j["submit_sec"] = self.current_time + delay
-
-                    for i, pj in enumerate(self.pending_jobs):
-                        if pj["job_id"] == j["job_id"]:
-                            self.pending_jobs.pop(i)
-                            self._pending_keys.pop(i)
-                            break
-
-                    pos = bisect.bisect_right(self._pending_keys, j["submit_sec"])
-                    self._pending_keys.insert(pos, j["submit_sec"])
-                    self.pending_jobs.insert(pos, j)
+                    j["eligible_after"] = self.current_time + delay
 
                     r_defer = -self.alpha * min(delay / MAX_WAIT_REF_S, 1.0)
                     reward += r_defer
 
-                    self._render_job      = j
-                    self._render_eligible = self._eligible_pools(j)
-                    self._render_pool_free_nodes = dict(self.pool_free_nodes)
-
-
                     has_next, throughput = self._determine_schedulable_job()
                     reward += throughput
 
-                    reward = reward / 10.0
-                    reward = float(np.clip(reward, -8.0, 8.0))
+                    #reward = reward / 10.0
+                    reward = float(np.clip(reward, -5.0, 5.0))
                     terminated = (not has_next or
                                 self.jobs_started >= self.max_jobs_episode or
                                 self.current_time >= EPISODE_TIMEOUT_S)
@@ -1116,7 +1088,7 @@ class EagleHPCEnv(gym.Env):
                                 mask[self._pool_idx[p]] for p in ["standard", "large", "huge"]
                             )
                             if cpu_pool_available:
-                                r_waste -= 1.0
+                                r_waste -= 0.5
                             else:
                                 r_waste -= 0.3
                 else:
@@ -1128,15 +1100,10 @@ class EagleHPCEnv(gym.Env):
             else:
                 reward -= 3.0  
 
-        self._render_job      = self._job_to_schedule
-        self._render_eligible = (self._eligible_pools(self._job_to_schedule)
-                                if self._job_to_schedule else [])
-        self._render_pool_free_nodes = dict(self.pool_free_nodes)
-
         has_next, throughput = self._determine_schedulable_job()
         reward += throughput
-        reward  = reward / 10.0
-        reward  = float(np.clip(reward, -8.0, 8.0))
+        # reward  = reward / 10.0
+        reward  = float(np.clip(reward, -5.0, 5.0))
 
         terminated = (not has_next or
                     self.jobs_started >= self.max_jobs_episode or
@@ -1181,8 +1148,7 @@ class EagleHPCEnv(gym.Env):
             return
 
         ACTION_NAMES  = {0: "standard", 1: "large", 2: "huge", 3: "gpu", 4: "defer"}
-        bestfit_order = ["standard", "large", "huge", "gpu"]
-        status = "BACKFILL" if self._is_backfill else "FCFS HEAD"
+        status = "BACKFILL" if self._render_was_backfill else "FCFS HEAD"
 
         print(f"\n{'='*100}")
         print(f"Simulation Time: {self.current_time/86400:7.2f} days  |  "
@@ -1213,10 +1179,21 @@ class EagleHPCEnv(gym.Env):
                     print(f"   CHOSEN -> DEFER")
                 else:
                     is_valid = chosen in eligible
-                    optimal  = next((p for p in bestfit_order if p in eligible), None)
+
+                    # Reference = eligible pool with the lowest memory waste.
+                    # A fixed pool order here would simply reproduce FirstFit and
+                    # label every FirstFit-like choice "optimal" by construction,
+                    # which says nothing about decision quality.
+                    ref_pool, ref_waste = None, float("inf")
+                    for pool in eligible:
+                        alloc = POOL_SPECS[pool]["mem_gb"] * max(j["nodes_req"], 1)
+                        waste = (alloc - mem_req_gb) / max(alloc, 1)
+                        if waste < ref_waste:
+                            ref_waste, ref_pool = waste, pool
+
                     tag = ("  X INVALID (penalty -3.0)" if not is_valid
-                           else ("  optimal (best-fit)" if chosen == optimal
-                                 else f"  suboptimal (best-fit would be '{optimal}')"))
+                           else ("  min mem waste" if chosen == ref_pool
+                                 else f"  higher mem waste (min: '{ref_pool}')"))
                     print(f"   CHOSEN -> {chosen.upper()}{tag}")
 
                 print(f"\n   {'Pool':<10} {'Mem/node':>9} {'Mem req':>9} "

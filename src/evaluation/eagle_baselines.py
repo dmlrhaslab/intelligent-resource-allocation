@@ -15,10 +15,8 @@ Baselines:
                    Represents real SLURM default behaviour - O(1), no search.
   MemoryFitBest  - pool with minimum memory waste for this job.
                    Informed heuristic - upper bound for simple approaches.
-  Alignment      - Tetris-style multi-resource dot-product score (nodes,
-                   memory, GPUs). Generalises Best/WorstFit to multiple
-                   resource dimensions. Ref: Grandl et al., "Multi-Resource
-                   Packing for Cluster Schedulers", SIGCOMM 2014.
+  Load Balance   - spread load across pools, weighted by how well the job
+                   fills a node.
   WorstFit       - most-capable eligible pool (worst-fit, lower bound)
   Random         - random valid action (absolute lower bound)
 """
@@ -91,63 +89,55 @@ def _memoryfit_action(mask: np.ndarray, job: Dict) -> Optional[int]:
     return best_action
 
 
-def _alignment_action(env: EagleHPCEnvWithMetrics, mask: np.ndarray, job: Dict) -> Optional[int]:
+def _loadbalance_action(env, mask: np.ndarray, job: Dict,
+                        pool_names, pool_specs, pool_to_action) -> Optional[int]:
     """
-    Tetris-style multi-resource alignment score (Grandl et al., SIGCOMM'14,
-    "Multi-Resource Packing for Cluster Schedulers").
+    Spread load across pools, weighted by how well the job fills a node.
 
-    For each eligible pool, normalises the job's demand and the pool's
-    currently free capacity - across nodes, memory and GPUs - by the pool's
-    total capacity in each dimension, then scores the pool as the dot
-    product of the two normalised vectors:
+    Deliberately not called Tetris. In a homogeneous-node pool model the
+    Tetris alignment score degenerates: a pool's free-resource vector is
+    always a scalar multiple of the node spec, so the dot product factorises
+    to (free_nodes / cap_nodes^2) * f(demand) and merely ranks pools by
+    emptiness - with a 1/cap_nodes^2 term that overwhelmingly favours the
+    smallest pool. Alignment needs machines with heterogeneous residual
+    shapes, which exist only in the co-allocation env (clean vs mixed node);
+    see evaluate_tetris_coalloc.
 
-        align(job, pool) = sum_i (demand_i / cap_i) * (free_i / cap_i)
-
-    Picks the eligible pool with the highest alignment: the pool whose free
-    resource profile best matches what the job actually needs. Unlike
-    Best/WorstFit (which only reason about nodes), this tells apart pools
-    that differ in *what kind* of resource is scarce - e.g. a GPU job aligns
-    strongly with the gpu pool's free GPU capacity even if node-wise other
-    pools look emptier.
-
-    Note on direction: Tetris originally scores candidate *tasks* for a
-    fixed machine slot that just freed up. Here the job is fixed (FCFS
-    already chose it) and the *pool* is the free variable - the dot-product
-    formula is unchanged, only which side is held fixed differs.
+    Here demand is normalised per node rather than per pool, and availability
+    is the pool's free fraction, so the score reads as "prefer the emptier
+    pool among those the job fills well".
     """
-    nodes_req  = max(job["nodes_req"], 1)
-    mem_req_gb = job["mem_req_mb"] / 1024.0
-    gpus_req   = job["gpus_req"]
+    nodes_req     = max(job["nodes_req"], 1)
+    mem_per_node  = (job["mem_req_mb"] / 1024.0) / nodes_req
+    gpus_per_node = job["gpus_req"] / nodes_req
+
+    # Do not drain GPU pools with CPU work just because they sit emptier.
+    cpu_pool_open = any(
+        mask[pool_to_action[p]] > 0
+        for p in pool_names if pool_specs[p]["gpus"] == 0
+    )
 
     best_action, best_score = None, -1.0
-    for pool in POOL_NAMES:
-        action = POOL_TO_ACTION[pool]
+    for pool in pool_names:
+        action = pool_to_action[pool]
         if mask[action] == 0:
             continue
+        spec = pool_specs[pool]
+        if job["gpus_req"] == 0 and spec["gpus"] > 0 and cpu_pool_open:
+            continue
 
-        spec = POOL_SPECS[pool]
-        cap_nodes = spec["nodes"]
-        cap_mem   = spec["mem_gb"] * spec["nodes"]
-        cap_gpus  = spec["gpus"] * spec["nodes"]
+        avail = env.pool_free_nodes[pool] / max(spec["nodes"], 1)
+        fill  = 1.0
+        if spec["mem_gb"] > 0:
+            fill += mem_per_node / spec["mem_gb"]
+        if spec["gpus"] > 0:
+            fill += gpus_per_node / spec["gpus"]
 
-        free_nodes = env.pool_free_nodes[pool]
-        free_mem   = spec["mem_gb"] * free_nodes
-        free_gpus  = env.free_gpu_slots if pool == "gpu" else 0
-
-        score = 0.0
-        if cap_nodes > 0:
-            score += (nodes_req / cap_nodes) * (free_nodes / cap_nodes)
-        if cap_mem > 0:
-            score += (mem_req_gb / cap_mem) * (free_mem / cap_mem)
-        if cap_gpus > 0:
-            score += (gpus_req / cap_gpus) * (free_gpus / cap_gpus)
-
+        score = avail * fill
         if score > best_score:
-            best_score  = score
-            best_action = action
+            best_score, best_action = score, action
 
     return best_action
-
 
 def _worstfit_action(mask: np.ndarray) -> Optional[int]:
     """Most-capable eligible pool (worst-fit - wastes most resources)."""
@@ -231,23 +221,16 @@ def evaluate_memory_fit_best(env: EagleHPCEnvWithMetrics) -> Dict:
     return _run_episode(env, policy)
 
 
-# ── Alignment (Tetris) ---------------------------------------------------------
+# ── Load balance ─────────────────────────────────────────────────────────────────
 
-def evaluate_alignment(env: EagleHPCEnvWithMetrics) -> Dict:
-    """
-    FCFS ordering + Tetris-style multi-resource alignment for pool choice.
-
-    Scores each eligible pool by the dot product of the job's normalised
-    resource demand (nodes, memory, GPUs) and the pool's normalised free
-    capacity, and picks the highest-scoring pool. Generalises Best/WorstFit
-    (single dimension: nodes) to the full multi-resource profile of the job.
-
-    """
+def evaluate_loadbalance(env: EagleHPCEnvWithMetrics) -> Dict:
+    """FCFS + pool-level load balancing."""
     def policy(env, obs):
         job = env._job_to_schedule
         if job is None:
-            return 0
-        return _safe_action(_alignment_action(env, obs["action_mask"], job), obs)
+            return _safe_action(None, obs)
+        return _safe_action(
+            _loadbalance_action(env, obs["action_mask"], job, POOL_NAMES, POOL_SPECS, POOL_TO_ACTION), obs)
     return _run_episode(env, policy)
 
 
@@ -296,7 +279,7 @@ def run_all_baselines(env_config: Dict) -> Dict[str, Dict]:
     baselines = {
         "FirstFit":      evaluate_fcfs_firstfit,
         "MemoryFitBest": evaluate_memory_fit_best,
-        "Alignment":     evaluate_alignment,
+        "LoadBalance":  evaluate_loadbalance,
         "WorstFit":      evaluate_backfill_only,
         "Random":        evaluate_random,
     }
@@ -318,5 +301,5 @@ SIMPLE_EAGLE_BASELINES = {
     "MemoryFitBest": evaluate_memory_fit_best,
     "WorstFit":      evaluate_backfill_only,
     "Random":        evaluate_random,
-    "Tetris":        evaluate_alignment,
+    "LoadBalance":  evaluate_loadbalance,
 }

@@ -129,7 +129,7 @@ def plot_convergence(df: pd.DataFrame, output_dir: Path):
     print_convergence_assessment(df, reward_col)
 
     # ── PPO Health Summary ────────────────────────────────────────────────────
-    print(f"\n{'PPO HEALTH (last iteration)':─<60}")
+    print(f"\n{'PPO HEALTH (last iteration)':<60}")
 
     if entropy_col and df[entropy_col].notna().any():
         last_ent = df[entropy_col].iloc[-1]
@@ -161,7 +161,7 @@ def main():
     print("EAGLE TRAINING ANALYSIS")
     print("=" * 80 + "\n")
 
-    exp_dir = find_latest_experiment(CHECKPOINT_DIR, "PPO_eagle-*", "PPO")
+    exp_dir = find_latest_experiment(CHECKPOINT_DIR, "PPO_eagle-scheduler*", "PPO")
     df      = load_training_results(exp_dir)
 
     print(f"\n  Iterations loaded: {len(df)}")

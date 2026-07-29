@@ -161,7 +161,7 @@ def main():
     print("KESTREL TRAINING ANALYSIS")
     print("=" * 80 + "\n")
 
-    exp_dir = find_latest_experiment(CHECKPOINT_DIR, "PPO_kestrel-coalloc*", "PPO")
+    exp_dir = find_latest_experiment(CHECKPOINT_DIR, "PPO_kestrel*", "PPO") #-coalloc
     df      = load_training_results(exp_dir)
 
     print(f"\n  Iterations loaded: {len(df)}")

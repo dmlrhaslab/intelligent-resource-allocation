@@ -49,6 +49,10 @@ from src.envs.kestrel_env_coalloc import (
     ACTION_TO_POOL_SLOT,
     N_ACTIONS as COALLOC_N_ACTIONS,
     DEFER_ACTION,
+    HALF_GPUS,
+    POOL_SCARCITY_WEIGHT,
+    GPU_MISUSE_PENALTY,
+    GPU_POOL_NAMES,
 )
 
 # Pool order, cheapest/smallest first - used by FirstFit in both families.
@@ -85,12 +89,14 @@ def _run_episode(env, policy_fn) -> Dict:
     Generic episode runner shared by both families.
     policy_fn(env, obs) -> int action
 
-    Captures per-step decision latency automatically (used to be missing
-    entirely from the coalloc script 25 - now both families get it for free).
+    Also counts real co-allocations from info["filled_existing_mixed"], so the
+    metric reflects what the allocator did rather than what the policy
+    intended.
     """
     obs, _ = env.reset()
     done   = False
     decision_times = []
+    n_coloc = 0
 
     while not done:
         t0 = time.perf_counter()
@@ -98,13 +104,15 @@ def _run_episode(env, policy_fn) -> Dict:
         t1 = time.perf_counter()
         decision_times.append(t1 - t0)
 
-        obs, _, done, _, _ = env.step(action)
+        obs, _, done, _, info = env.step(action)
+        if info.get("filled_existing_mixed"):
+            n_coloc += 1
 
     metrics = env.get_metrics()
-    metrics["steps"] = len(decision_times)
+    metrics["steps"]       = len(decision_times)
+    metrics["coloc_count"] = n_coloc
     metrics.update(_compute_latency_metrics(decision_times))
     return metrics
-
 
 def _memoryfit_action(mask: np.ndarray, job: Dict, pool_names, pool_specs,
                        pool_to_action: Dict[str, int]) -> Optional[int]:
@@ -197,52 +205,63 @@ def evaluate_random(env: KestrelHPCEnv, seed: int = 42) -> Dict:
     return _run_episode(env, policy)
 
 
-def _alignment_action(env, mask: np.ndarray, job: Dict,
-                       pool_names, pool_specs, pool_to_action) -> Optional[int]:
-    """Tetris-style alignment (Grandl et al., SIGCOMM'14), 5-pool Kestrel."""
-    nodes_req  = max(job["nodes_req"], 1)
-    mem_req_gb = job["mem_req_mb"] / 1024.0
-    gpus_req   = job["gpus_req"]
+def _loadbalance_action(env, mask: np.ndarray, job: Dict,
+                        pool_names, pool_specs, pool_to_action) -> Optional[int]:
+    """
+    Spread load across pools, weighted by how well the job fills a node.
+
+    Deliberately not called Tetris. In a homogeneous-node pool model the
+    Tetris alignment score degenerates: a pool's free-resource vector is
+    always a scalar multiple of the node spec, so the dot product factorises
+    to (free_nodes / cap_nodes^2) * f(demand) and merely ranks pools by
+    emptiness - with a 1/cap_nodes^2 term that overwhelmingly favours the
+    smallest pool.
+
+    Here demand is normalised per node rather than per pool, and availability
+    is the pool's free fraction, so the score reads as "prefer the emptier
+    pool among those the job fills well".
+    """
+    nodes_req     = max(job["nodes_req"], 1)
+    mem_per_node  = (job["mem_req_mb"] / 1024.0) / nodes_req
+    gpus_per_node = job["gpus_req"] / nodes_req
+
+    # Do not drain GPU pools with CPU work just because they sit emptier.
+    cpu_pool_open = any(
+        mask[pool_to_action[p]] > 0
+        for p in pool_names if pool_specs[p]["gpus"] == 0
+    )
 
     best_action, best_score = None, -1.0
     for pool in pool_names:
         action = pool_to_action[pool]
         if mask[action] == 0:
             continue
-
         spec = pool_specs[pool]
-        cap_nodes = spec["nodes"]
-        cap_mem   = spec["mem_gb"] * spec["nodes"]
-        cap_gpus  = spec["gpus"]  * spec["nodes"]
+        if job["gpus_req"] == 0 and spec["gpus"] > 0 and cpu_pool_open:
+            continue
 
-        free_nodes = env.pool_free_nodes[pool]
-        free_mem   = spec["mem_gb"] * free_nodes
-        free_gpus  = spec["gpus"]  * free_nodes
+        avail = env.pool_free_nodes[pool] / max(spec["nodes"], 1)
+        fill  = 1.0
+        if spec["mem_gb"] > 0:
+            fill += mem_per_node / spec["mem_gb"]
+        if spec["gpus"] > 0:
+            fill += gpus_per_node / spec["gpus"]
 
-        score = 0.0
-        if cap_nodes > 0:
-            score += (nodes_req / cap_nodes) * (free_nodes / cap_nodes)
-        if cap_mem > 0:
-            score += (mem_req_gb / cap_mem) * (free_mem / cap_mem)
-        if cap_gpus > 0:
-            score += (gpus_req / cap_gpus) * (free_gpus / cap_gpus)
-
+        score = avail * fill
         if score > best_score:
             best_score, best_action = score, action
 
-    return best_action 
+    return best_action
 
-def evaluate_alignment(env) -> Dict:
-    """FCFS + Tetris-style multi-resource alignment (5-pool Kestrel)."""
+def evaluate_loadbalance(env) -> Dict:
+    """FCFS + pool-level load balancing (5-pool Kestrel, full-slot only)."""
     def policy(env, obs):
         job = env._job_to_schedule
         if job is None:
-            return 0
+            return _safe_action_simple(None, obs)
         return _safe_action_simple(
-            _alignment_action(env, obs["action_mask"], job,
-                               SIMPLE_POOL_NAMES, SIMPLE_POOL_SPECS, POOL_TO_ACTION),
-            obs)
-    return _run_episode(env, policy)  
+            _loadbalance_action(env, obs["action_mask"], job, SIMPLE_POOL_NAMES, SIMPLE_POOL_SPECS, POOL_TO_ACTION), obs)
+    return _run_episode(env, policy)
 
 # ===============================================================================
 # COALLOC family - KestrelHPCEnvCoalloc, Discrete(11):
@@ -274,14 +293,7 @@ def evaluate_fcfs_firstfit_coalloc(env: KestrelHPCEnvCoalloc) -> Dict:
         action = _pick_full_action(obs["action_mask"], FIRSTFIT_ORDER)
         action_counts[action] += 1
         return action
-
-    metrics = _run_episode(env, policy)
-    metrics["invalid_action_count"] = 0
-    metrics["invalid_action_rate"]  = 0.0
-    metrics["half_slot_rate"]       = 0.0
-    metrics["colocation_rate"]      = 0.0
-    metrics["action_counts"]        = action_counts
-    return metrics
+    return _run_episode(env, policy)
 
 
 def evaluate_memory_fit_best_coalloc(env: KestrelHPCEnvCoalloc) -> Dict:
@@ -299,14 +311,7 @@ def evaluate_memory_fit_best_coalloc(env: KestrelHPCEnvCoalloc) -> Dict:
             action = _pick_full_action(mask, FIRSTFIT_ORDER)
         action_counts[action] += 1
         return action
-
-    metrics = _run_episode(env, policy)
-    metrics["invalid_action_count"] = 0
-    metrics["invalid_action_rate"]  = 0.0
-    metrics["half_slot_rate"]       = 0.0
-    metrics["colocation_rate"]      = 0.0
-    metrics["action_counts"]        = action_counts
-    return metrics
+    return _run_episode(env, policy)
 
 
 def evaluate_worst_fit_coalloc(env: KestrelHPCEnvCoalloc) -> Dict:
@@ -321,14 +326,7 @@ def evaluate_worst_fit_coalloc(env: KestrelHPCEnvCoalloc) -> Dict:
         action = _pick_full_action(obs["action_mask"], WORSTFIT_ORDER)
         action_counts[action] += 1
         return action
-
-    metrics = _run_episode(env, policy)
-    metrics["invalid_action_count"] = 0
-    metrics["invalid_action_rate"]  = 0.0
-    metrics["half_slot_rate"]       = 0.0
-    metrics["colocation_rate"]      = 0.0
-    metrics["action_counts"]        = action_counts
-    return metrics
+    return _run_episode(env, policy)
 
 
 def evaluate_random_coalloc(env: KestrelHPCEnvCoalloc, seed: int = 42) -> Dict:
@@ -342,14 +340,7 @@ def evaluate_random_coalloc(env: KestrelHPCEnvCoalloc, seed: int = 42) -> Dict:
         action = int(rng.choice(valid)) if valid else 0
         action_counts[action] += 1
         return action
-
-    metrics = _run_episode(env, policy)
-    metrics["invalid_action_count"] = 0
-    metrics["invalid_action_rate"]  = 0.0
-    metrics["half_slot_rate"]       = 0.0
-    metrics["colocation_rate"]      = 0.0
-    metrics["action_counts"]        = action_counts
-    return metrics
+    return _run_episode(env, policy)
 
 
 def evaluate_greedy_coalloc(env: KestrelHPCEnvCoalloc) -> Dict:
@@ -404,59 +395,145 @@ def evaluate_greedy_coalloc(env: KestrelHPCEnvCoalloc) -> Dict:
 
     metrics = _run_episode(env, policy)
     steps   = metrics["steps"]
-    metrics["half_slot_rate"]       = counters["half"]  / max(steps, 1)
-    metrics["colocation_rate"]      = counters["coloc"] / max(counters["half"], 1)
-    metrics["invalid_action_count"] = 0
-    metrics["invalid_action_rate"]  = 0.0
-    metrics["action_counts"]        = action_counts
     return metrics
 
-def _best_alignment_pool(env, mask, job) -> Optional[str]:
-    nodes_req  = max(job["nodes_req"], 1)
-    mem_req_gb = job["mem_req_mb"] / 1024.0
-    gpus_req   = job["gpus_req"]
+def evaluate_bestfit_coalloc(env: KestrelHPCEnvCoalloc) -> Dict:
+    """
+    Greedy one-step minimiser of the environment's own placement-dependent
+    cost terms (memory waste, GPU waste, pool scarcity, GPU misuse),
+    evaluated over all (pool, slot) pairs.
 
-    best_pool, best_score = None, -1.0
-    for pool in COALLOC_POOL_NAMES:
-        full_action = POOL_TO_FULL_ACTION[pool]
-        if mask[full_action] == 0:
-            continue
-
-        spec = COALLOC_POOL_SPECS[pool]
-        cap_nodes = spec["nodes"]
-        cap_mem   = spec["mem_gb"] * spec["nodes"]
-        cap_gpus  = spec["gpus"]  * spec["nodes"]
-
-        # só nós TOTALMENTE livres contam para uma alocação full
-        free_nodes = env.pool_nodes_full_free[pool]
-        free_mem   = spec["mem_gb"] * free_nodes
-        free_gpus  = spec["gpus"]  * free_nodes
-
-        score = 0.0
-        if cap_nodes > 0:
-            score += (nodes_req / cap_nodes) * (free_nodes / cap_nodes)
-        if cap_mem > 0:
-            score += (mem_req_gb / cap_mem) * (free_mem / cap_mem)
-        if cap_gpus > 0:
-            score += (gpus_req / cap_gpus) * (free_gpus / cap_gpus)
-
-        if score > best_score:
-            best_score, best_pool = score, pool
-    return best_pool
-
-
-def evaluate_alignment_coalloc(env) -> Dict:
-    """FCFS + alignment by pool (full-slot only)."""
+    This is the correct null hypothesis for the learned policy: PPO's only
+    structural advantage over it is multi-step lookahead, so any improvement
+    it shows is attributable to anticipation rather than to better
+    instantaneous fitting.
+    """
+    gamma = getattr(env, "gamma", 0.45)
     def policy(env, obs):
-        job = env._job_to_schedule
+        mask, job = obs["action_mask"], env._job_to_schedule
         if job is None:
-            return DEFER_ACTION
+            return _pick_full_action(mask, FIRSTFIT_ORDER)
+
+        mem_req_gb = job["mem_req_mb"] / 1024.0
+        gpus_req   = job["gpus_req"]
+        nodes      = max(job["nodes_req"], 1)
+        best_action, best_waste = None, float("inf")
+
+        for a, (pool, slot) in ACTION_TO_POOL_SLOT.items():
+            if mask[a] == 0:
+                continue
+            spec = COALLOC_POOL_SPECS[pool]
+            if slot == "full":
+                alloc_mem  = spec["mem_gb"] * nodes
+                alloc_gpus = spec["gpus"] * nodes
+            else:
+                alloc_mem  = spec["mem_gb"] * 0.5
+                alloc_gpus = HALF_GPUS[pool]
+
+            waste_mem  = (alloc_mem - mem_req_gb) / max(alloc_mem, 1.0)
+            waste_gpu  = ((alloc_gpus - gpus_req) / max(alloc_gpus, 1.0)
+                          if gpus_req > 0 and alloc_gpus > 0 else 0.0)
+
+            occupancy  = 1.0 - (env._free_nodes(pool) / spec["nodes"])
+            misuse     = (GPU_MISUSE_PENALTY
+                          if gpus_req == 0 and pool in GPU_POOL_NAMES else 0.0)
+
+            cost = (gamma * (waste_mem + waste_gpu)
+                    + POOL_SCARCITY_WEIGHT[pool] * occupancy
+                    + misuse)
+
+            if cost < best_waste:
+                best_waste, best_action = cost, a
+
+        return best_action if best_action is not None else _pick_full_action(mask, FIRSTFIT_ORDER)
+
+    return _run_episode(env, policy)
+
+def evaluate_conservative_coalloc(env: KestrelHPCEnvCoalloc) -> Dict:
+    """
+    Co-allocate only when it is free: take a half slot exclusively when the
+    pool already has a node with an idle socket, otherwise allocate a whole
+    node. Contrast to GreedyCoalloc, which opens a clean node to co-allocate.
+    Isolates the central trade-off: is aggressive co-allocation worth the
+    whole-node supply it consumes?
+
+    Expected colocation_rate ~= 100%.
+    """
+    def policy(env, obs):
         mask = obs["action_mask"]
-        pool = _best_alignment_pool(env, mask, job)
-        if pool is None:
-            return DEFER_ACTION
-        action = POOL_TO_FULL_ACTION[pool]
-        return action if mask[action] > 0 else DEFER_ACTION
+        for pool in FIRSTFIT_ORDER:
+            half_a = POOL_TO_HALF_ACTION.get(pool)
+            if (half_a is not None and mask[half_a] > 0
+                    and env.pool_nodes_mixed.get(pool, 0) > 0):
+                return half_a
+        return _pick_full_action(mask, FIRSTFIT_ORDER)
+
+    return _run_episode(env, policy)
+
+def _target_residual(env, pool: str, slot: str, gpus_req: int):
+    """
+    Residual capacity of the node that _assign_job would actually use, as a
+    fraction of node capacity: (cores, mem, gpus).
+
+    Mirrors the allocator's best-fit rule exactly, which is what makes a
+    genuine Tetris alignment score possible: the co-allocation env is the
+    only one here where target machines have distinct residual *shapes*.
+    """
+    spec = COALLOC_POOL_SPECS[pool]
+    if slot == "full":
+        return 1.0, 1.0, 1.0                      # whole clean node
+
+    open_nodes = env._open_half_slots[pool]
+    node_id = None
+    if open_nodes:
+        if spec["gpus"] == 0 or gpus_req == 0:
+            node_id = next(iter(open_nodes))
+        else:
+            for nid in open_nodes:
+                if env._mixed_node_slots[nid]["gpu_used"] + gpus_req <= spec["gpus"]:
+                    node_id = nid
+                    break
+
+    if node_id is None:
+        return 1.0, 1.0, 1.0                      # allocator will open a clean node
+
+    gpu_used = env._mixed_node_slots[node_id]["gpu_used"]
+    gpu_free = (spec["gpus"] - gpu_used) / spec["gpus"] if spec["gpus"] else 0.0
+    return 0.5, 0.5, gpu_free
+
+
+def evaluate_tetris_coalloc(env: KestrelHPCEnvCoalloc) -> Dict:
+    """
+    Tetris-style alignment (Grandl et al., SIGCOMM'14) adapted to the
+    co-allocation env: the dot product between the job's per-node demand
+    vector and the residual capacity vector of the node the allocator will
+    actually use. Both normalised by node capacity.
+    """
+    def policy(env, obs):
+        mask, job = obs["action_mask"], env._job_to_schedule
+        if job is None:
+            return _pick_full_action(mask, FIRSTFIT_ORDER)
+
+        nodes = max(job["nodes_req"], 1)
+        best_action, best_score = None, -1.0
+
+        for a, (pool, slot) in ACTION_TO_POOL_SLOT.items():
+            if mask[a] == 0:
+                continue
+            spec = COALLOC_POOL_SPECS[pool]
+
+            d_cores = (job["cores_req"] / nodes) / spec["cores_per_node"]
+            d_mem   = ((job["mem_req_mb"] / 1024.0) / nodes) / spec["mem_gb"]
+            d_gpus  = ((job["gpus_req"] / nodes) / spec["gpus"]) if spec["gpus"] else 0.0
+
+            r_cores, r_mem, r_gpus = _target_residual(env, pool, slot, job["gpus_req"])
+            score = d_cores * r_cores + d_mem * r_mem + d_gpus * r_gpus
+
+            if score > best_score:
+                best_score, best_action = score, a
+
+        return best_action if best_action is not None else _pick_full_action(mask, FIRSTFIT_ORDER)
+
     return _run_episode(env, policy)
 
 # -- Convenience registries ------------------------------------------------------
@@ -466,14 +543,16 @@ SIMPLE_BASELINES = {
     "MemoryFitBest": evaluate_memory_fit_best,
     "WorstFit":      evaluate_worst_fit,
     "Random":        evaluate_random,
-    "Tetris":     evaluate_alignment,
+    "LoadBalance":   evaluate_loadbalance,
 }
 
 COALLOC_BASELINES = {
     "FirstFit": evaluate_fcfs_firstfit_coalloc,
-    "MemoryFitBest": evaluate_memory_fit_best_coalloc,
-    "WorstFit":      evaluate_worst_fit_coalloc,
-    "Random":        evaluate_random_coalloc,
+    #"MemoryFitBest": evaluate_memory_fit_best_coalloc,
+    #"WorstFit":      evaluate_worst_fit_coalloc,
+    "BestFitCoalloc": evaluate_bestfit_coalloc,
+    "ConservativeCoalloc": evaluate_conservative_coalloc,
     "GreedyCoalloc": evaluate_greedy_coalloc,
-    "Tetris":        evaluate_alignment_coalloc,
+    "Random":        evaluate_random_coalloc,
+    "Tetris":        evaluate_tetris_coalloc,
 }

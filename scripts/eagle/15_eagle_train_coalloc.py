@@ -72,7 +72,10 @@ def main():
     parser.add_argument("--r-colocation",  type=float, default=0.15,
                         help="Co-location bonus for filling a mixed node")
     parser.add_argument("--r_half_choice",  type=float, default=0.40)
-    parser.add_argument("--wait_cost_norm",  type=float, default=50.0)                
+    parser.add_argument("--wait_cost_norm",  type=float, default=50.0)      
+    parser.add_argument("--seed", type=int, default=0,
+                    help="Random seed for RLlib, torch and the env's "
+                            "training-window sampler (default: 0)")          
     args = parser.parse_args()
 
     n_runners       = args.workers
@@ -211,7 +214,7 @@ def main():
             num_gpus_per_learner=1 if torch.cuda.is_available() else 0,
         )
         #.callbacks(CurriculumCallback)
-        .debugging(log_level="WARN")
+        .debugging(log_level="WARN", seed=args.seed)
         .reporting(
             min_sample_timesteps_per_iteration=train_batch * 2,
         )
@@ -230,7 +233,7 @@ def main():
                 num_to_keep=5,
             ),
             storage_path=str(CHECKPOINT_DIR),
-            name="ppo_eagle_coalloc_v5",
+            name="ppo_eagle_coalloc_v6",
             verbose=1,
         ),
     )
