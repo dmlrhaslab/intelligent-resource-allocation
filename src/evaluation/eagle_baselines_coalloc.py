@@ -18,7 +18,6 @@ Baselines:
                         waste).
   BestFitCoalloc      - greedy one-step minimiser of the environment's own
                         placement cost over all (pool, slot) pairs.
-  ConservativeCoalloc - half slot only when a mixed node already exists.
   GreedyCoalloc       - half slot whenever eligible, preferring a pool that
                         already has an idle socket.
   Tetris              - alignment against the residual shape of the node the
@@ -250,31 +249,6 @@ def evaluate_bestfit_coalloc(env: EagleHPCEnvCoalloc) -> Dict:
     return _run_episode(env, policy)
 
 
-# ── ConservativeCoalloc ───────────────────────────────────────────────────────
-
-def evaluate_conservative_coalloc(env: EagleHPCEnvCoalloc) -> Dict:
-    """
-    Co-allocate only when it is free: take a half slot exclusively when the
-    pool already has a node with an idle socket, otherwise allocate a whole
-    node. Contrast to GreedyCoalloc, which will open a clean node in order to
-    co-allocate. Isolates the central trade-off - is aggressive co-allocation
-    worth the whole-node supply it consumes?
-
-    Expected colocation_rate ~= 100%, which also serves as the sanity check
-    that the best-fit allocator in _assign_job is wired correctly.
-    """
-    def policy(env, obs):
-        mask = obs["action_mask"]
-        for pool in FIRSTFIT_ORDER:
-            half_a = POOL_TO_HALF_ACTION.get(pool)
-            if (half_a is not None and mask[half_a] > 0
-                    and env.pool_nodes_mixed.get(pool, 0) > 0):
-                return half_a
-        return _pick_full_action(mask, FIRSTFIT_ORDER)
-
-    return _run_episode(env, policy)
-
-
 # ── GreedyCoalloc ─────────────────────────────────────────────────────────────
 
 def evaluate_greedy_coalloc(env: EagleHPCEnvCoalloc) -> Dict:
@@ -388,9 +362,8 @@ def evaluate_tetris_coalloc(env: EagleHPCEnvCoalloc) -> Dict:
 COALLOC_BASELINES = {
     "FirstFit":            evaluate_fcfs_firstfit,
     "BestFitCoalloc":      evaluate_bestfit_coalloc,
-    "ConservativeCoalloc": evaluate_conservative_coalloc,
     "GreedyCoalloc":       evaluate_greedy_coalloc,
-    "Tetris":              evaluate_tetris_coalloc,
+    #"Tetris":              evaluate_tetris_coalloc,
     "Random":              evaluate_random,
     # "MemoryFitBest":     evaluate_memory_fit_best, 
     # "WorstFit":          evaluate_worstfit,        

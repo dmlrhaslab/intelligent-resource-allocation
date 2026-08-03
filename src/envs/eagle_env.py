@@ -145,7 +145,7 @@ class EagleHPCEnv(gym.Env):
         super().__init__()
         config = config or {}
 
-        self.window_size      = config.get("window_size",      64)
+        self.window_size      = config.get("window_size",      32)
         self.max_jobs_episode = config.get("max_jobs_episode", 5000)
         self.backfill_enabled = config.get("backfill_enabled", True)
         self.eval_start_idx   = config.get("eval_start_idx",   None)

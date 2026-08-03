@@ -52,11 +52,11 @@ def parse_args():
     p = argparse.ArgumentParser(
         description="Stratified evaluation of SetTransformer PPO (base) [+ DQN] scheduler on Eagle test set"
     )
-    p.add_argument("--episode-jobs",       type=int,   default=10_000,
+    p.add_argument("--episode-jobs",       type=int,   default=20_000,
                    help="Jobs per evaluation window (default: 20,000)")
-    p.add_argument("--n-periods",          type=int,   default=3,
+    p.add_argument("--n-periods",          type=int,   default=5,
                    help="Number of temporal periods to stratify over (default: 3)")
-    p.add_argument("--windows-per-period", type=int,   default=3,
+    p.add_argument("--windows-per-period", type=int,   default=5,
                    help="Evaluation windows sampled per period (default: 3 → 9 total)")
     p.add_argument("--checkpoint",         type=str,   default=None,
                    help="Path to PPO checkpoint dir or experiment. Auto-detects latest if omitted.")

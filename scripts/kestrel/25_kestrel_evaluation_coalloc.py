@@ -77,10 +77,11 @@ def parse_args():
         description="Stratified evaluation of PPO co-allocation scheduler on Kestrel test set"
     )
     p.add_argument("--episode-jobs",       type=int,   default=10_000)
-    p.add_argument("--n-periods",          type=int,   default=3)
-    p.add_argument("--windows-per-period", type=int,   default=3)
+    p.add_argument("--n-periods",          type=int,   default=5)
+    p.add_argument("--windows-per-period", type=int,   default=5)
     p.add_argument("--checkpoint",         type=str,   default=None)
     p.add_argument("--baselines-only",     action="store_true")
+    p.add_argument("--warmup", type=float, default=0.0)
     return p.parse_args()
 
 
@@ -207,6 +208,8 @@ def main():
     print(f"Periods             : {args.n_periods}")
     print(f"Windows per period  : {args.windows_per_period}")
     print(f"Total windows       : {n_windows}")
+    print(f"Warm-up             : "f"{args.warmup:.0%} of nodes per pool" if args.warmup
+            else "Warm-up             : disabled (idle cluster)")
     print(f"\nEvaluation windows:")
     for s, lbl, pid in zip(starts, win_labels, period_ids):
         print(f"  [{lbl}] Period {pid}  jobs [{s:,} → {s + args.episode_jobs:,}]")
@@ -249,6 +252,7 @@ def main():
             "max_jobs_episode": args.episode_jobs,
             "backfill_enabled": True,
             "eval_start_idx":   start,
+            "warmup_node_utilization": args.warmup,
         }
         window_results = {}
 

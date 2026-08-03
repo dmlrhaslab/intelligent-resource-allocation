@@ -208,7 +208,7 @@ def main():
                 "type": "EpsilonGreedy",
                 "initial_epsilon": 1.0,
                 "final_epsilon": 0.02,
-                "epsilon_timesteps": 150_000,
+                "epsilon_timesteps": 100_000,
             },
         )
         .framework("torch")

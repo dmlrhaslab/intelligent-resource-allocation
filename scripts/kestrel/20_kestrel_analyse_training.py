@@ -69,7 +69,8 @@ def plot_convergence(df: pd.DataFrame, output_dir: Path):
         ax.plot(x, df[policy_loss_col], label="Policy Loss", color="#3498db", linewidth=1.5)
         if total_loss_col and df[total_loss_col].notna().any():
             ax.plot(x, df[total_loss_col], label="Total Loss", color="#9b59b6", linestyle="--", linewidth=1.5)
-        ax.set_title("Losses (log scale)")
+        ax.set_title("Training Losses")
+        ax.set_ylabel("Loss (log scale)")
         ax.set_yscale("log")
         ax.legend()
         ax.grid(alpha=0.3)

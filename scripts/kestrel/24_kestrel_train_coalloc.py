@@ -47,7 +47,7 @@ def main():
     parser = argparse.ArgumentParser(
         description="Train PPO co-allocation scheduler on Kestrel workload"
     )
-    parser.add_argument("--iterations",      type=int,   default=300)
+    parser.add_argument("--iterations",      type=int,   default=250)
     parser.add_argument("--workers",         type=int,   default=6)
     parser.add_argument("--envs-per-worker", type=int,   default=1)
     parser.add_argument("--episode-jobs",    type=int,   default=5000)
@@ -57,14 +57,14 @@ def main():
     # Standard reward weights (defaults tuned for Kestrel coalloc)
     parser.add_argument("--alpha",    type=float, default=0.50)
     parser.add_argument("--beta",     type=float, default=0.15)
-    parser.add_argument("--gamma",    type=float, default=0.25)
+    parser.add_argument("--gamma",    type=float, default=0.45)
     parser.add_argument("--delta",    type=float, default=0.20)
-    parser.add_argument("--eps",      type=float, default=0.50)
-    parser.add_argument("--eps-look", type=float, default=0.15)
+    parser.add_argument("--eps",      type=float, default=0.00)
+    parser.add_argument("--eps-look", type=float, default=0.20)
     # Co-allocation reward shaping
-    parser.add_argument("--r-opportunity", type=float, default=0.20,
+    parser.add_argument("--r-opportunity", type=float, default=0.15,
                         help="Opportunity cost penalty for half-slot in scarce pool")
-    parser.add_argument("--r-colocation",  type=float, default=0.25,
+    parser.add_argument("--r-colocation",  type=float, default=0.35,
                         help="Co-location bonus for filling a mixed node")
     parser.add_argument("--seed", type=int, default=0,
                         help="Random seed for RLlib, torch and the env's "
@@ -220,7 +220,7 @@ def main():
                 num_to_keep=5,
             ),
             storage_path=str(CHECKPOINT_DIR),
-            name="ppo_kestrel_transformer_coalloc_v3",
+            name="ppo_kestrel_transformer_coalloc_v4",
             verbose=1,
         ),
     )

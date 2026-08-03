@@ -56,6 +56,7 @@ import numpy as np
 import pandas as pd
 from gymnasium import spaces
 from typing import Dict, List, Optional, Tuple
+from src.utils.envs_warmup import warmup_cluster, is_synthetic
 
 
 # ── Cluster constants ─────────────────────────────────────────────────────────
@@ -162,6 +163,10 @@ class KestrelHPCEnv(gym.Env):
         self.delta    = config.get("delta",    0.20)   # GPU waste penalty weight
         self.eps      = config.get("eps",      0.00)   # throughput bonus per completed job
         self.eps_look = config.get("eps_look", 0.20)   # lookahead bonus
+
+        self.warmup_node_utilization = config.get("warmup_node_utilization", 0.0)
+        self.warmup_seed             = config.get("warmup_seed",             None)
+        self.warmup_verbose          = config.get("warmup_verbose",          False)
 
         # Dataset loading: Ray object store (training) or parquet file (evaluation).
         data_ref = config.get("data_ref", None)
@@ -324,6 +329,11 @@ class KestrelHPCEnv(gym.Env):
         self._render_was_backfill     = False
         self._render_best_pool        = None
         self._render_pool_free_nodes  = {}
+
+        if self.warmup_node_utilization:
+            warmup_cluster(self, self.warmup_node_utilization,
+                        seed=self.warmup_seed,
+                        verbose=self.warmup_verbose)
 
         self._advance_arrivals()
         self._determine_schedulable_job()
@@ -694,6 +704,9 @@ class KestrelHPCEnv(gym.Env):
             if spec_r["gpus"] > 0:
                 self.free_gpu_slots += job["nodes_req"] * spec_r["gpus"]
 
+            if is_synthetic(job):
+                continue 
+
             self.jobs_completed += 1
 
             wait_time  = max(0.0, job["start_time"] - job["submit_sec"])
@@ -718,7 +731,10 @@ class KestrelHPCEnv(gym.Env):
         """
         if not self.pending_jobs:
             return 0.0
-        return self.eps_look if self._eligible_pools_mask(self.pending_jobs[0]).any() else 0.0
+        head = self.pending_jobs[0]
+        if self.current_time < head.get("eligible_after", 0.0):
+            return 0.0
+        return self.eps_look if self._eligible_pools_mask(head).any() else 0.0
 
     # ── Observation ───────────────────────────────────────────────────────────
 
@@ -905,23 +921,22 @@ class KestrelHPCEnv(gym.Env):
         Execute one scheduling decision and advance the simulation.
 
         Reward components:
-          r_wait       = -alpha * weighted (80% head age + 20% job age), normalised.
-          r_core       = -beta  * core_waste. Meaningful on Kestrel because CPU pools
-                         have 104 cores/node and GPU pools have 128 - core waste is a
-                         genuine efficiency signal, not a pool fingerprint.
-          r_mem        = -gamma * mem_waste  (primary pool selection signal across
-                         memory tiers: 256 -> 1024 -> 384/768/1536 GB).
-          r_look       = +eps_look if FCFS head is schedulable after this assignment.
-          r_thru       = +eps per job completed during time advance.
-          r_scarcity   = -POOL_SCARCITY_WEIGHT[pool] * occupancy_fraction.
-          r_defer      = -alpha * delay_norm (defer path only; waste improvement
-                         is implicit via lower r_mem when the job eventually lands
-                         in the best pool).
+          r_wait       = -alpha * (80% head age + 20% job age) * (1 + queue_factor)
+          r_core       = -beta  * core_waste  (104 vs 128 cores/node on Kestrel)
+          r_mem        = -gamma * mem_waste   (primary pool-selection signal)
+          r_gpu_waste  = -delta * gpu_waste   (GPU pools only)
+          r_look       = +eps_look if the FCFS head is schedulable afterwards
+          r_thru       = +eps per job completed during time advance
+          r_scarcity   = -POOL_SCARCITY_WEIGHT[pool] * occupancy_fraction
 
-        Note: gpu_waste is intentionally excluded from the reward. It is already
-        captured by r_mem (GPU pools have large memory allocations) and by
-        r_gpu_misuse. Adding a third GPU-specific penalty would double-count
-        the same signal and destabilise GPU pool learning.
+        Defer path:
+          r_wait_defer = -alpha * head_age_norm * (1 + queue_factor)
+                         Charged so that deferring cannot be used to avoid the
+                         queueing penalty: the queue is still waiting.
+          r_defer      = -alpha * delay_norm * (1 + 1.5 * saturation)
+                                              * congestion_mult
+                         Scales with how full the target pool is and how deep
+                         the queue is, so stalling under load is expensive.
 
         Final normalisation: reward / 10.0, clipped to [-8, 8].
         All reward paths divide exactly once at the end of their branch.
@@ -993,9 +1008,28 @@ class KestrelHPCEnv(gym.Env):
                     self._pending_keys.insert(pos, j["submit_sec"])
                     self.pending_jobs.insert(pos, j)
 
-                    r_defer = -self.alpha * min(delay / MAX_WAIT_REF_S, 1.0)
-                    reward  = r_defer + self._complete_jobs()
-                    reward  = float(np.clip(reward / 10.0, -8.0, 8.0))
+                    queue_len       = len(self.pending_jobs)
+                    queue_factor    = min(queue_len / 2000.0, 1.5)
+                    congestion_mult = 1.0 + min(queue_len / 1000.0, 4.0)
+
+                    if best_pool is not None:
+                        saturation = 1.0 - (self.pool_free_nodes[best_pool]
+                                            / POOL_SPECS[best_pool]["nodes"])
+                    else:
+                        saturation = 0.0
+
+                    head_job = self.pending_jobs[0] if self.pending_jobs else None
+                    head_age = head_job["age"] if head_job else 0.0
+
+                    r_wait_defer = (-self.alpha
+                                    * min(head_age / MAX_WAIT_REF_S, 1.0)
+                                    * (1.0 + queue_factor))
+                    r_defer      = (-self.alpha
+                                    * min(delay / MAX_WAIT_REF_S, 1.0)
+                                    * (1.0 + 1.5 * saturation) * congestion_mult)
+
+                    reward = r_wait_defer + r_defer + self._complete_jobs()
+                    reward = float(np.clip(reward / 10.0, -8.0, 8.0))
 
                     has_next   = self._determine_schedulable_job()
                     terminated = (
@@ -1036,10 +1070,13 @@ class KestrelHPCEnv(gym.Env):
                 head_age = head_job["age"] if head_job else 0.0
                 job_age  = job["age"]
 
+                queue_len    = len(self.pending_jobs)
+                queue_factor = min(queue_len / 2000.0, 1.5)
+
                 r_wait = -self.alpha * (
                     0.8 * min(head_age / MAX_WAIT_REF_S, 1.0) +
                     0.2 * min(job_age  / MAX_WAIT_REF_S, 1.0)
-                )
+                ) * (1.0 + queue_factor)
 
 
                 # ── Assign job ────────────────────────────────────────────────
@@ -1062,10 +1099,8 @@ class KestrelHPCEnv(gym.Env):
                 r_look = self._lookahead_bonus()
 
                 # ── Scarcity penalty ───────────────────────────────────────────
-                occupancy = 1.0 - (
-                    self.pool_free_nodes[target_pool]
-                    / POOL_SPECS[target_pool]["nodes"]
-                )
+                occupancy  = 1.0 - (self.pool_free_nodes[target_pool]
+                                    / POOL_SPECS[target_pool]["nodes"])            
                 r_scarcity = -POOL_SCARCITY_WEIGHT[target_pool] * occupancy
 
                 reward += r_wait + r_core + r_mem + r_gpu_waste + r_look + r_scarcity

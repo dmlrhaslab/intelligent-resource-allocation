@@ -52,16 +52,19 @@ def parse_args():
     p = argparse.ArgumentParser(
         description="Stratified evaluation of PPO on Kestrel test set"
     )
-    p.add_argument("--episode-jobs",       type=int, default=10_000,
+    p.add_argument("--episode-jobs",       type=int, default=15_000,
                    help="Jobs per evaluation window (default: 10_000)")
-    p.add_argument("--n-periods",          type=int, default=3,
+    p.add_argument("--n-periods",          type=int, default=5,
                    help="Number of temporal periods (default: 3)")
-    p.add_argument("--windows-per-period", type=int, default=3,
+    p.add_argument("--windows-per-period", type=int, default=5,
                    help="Windows sampled per period (default: 3 → 9 total)")
     p.add_argument("--checkpoint",         type=str, default=None,
                    help="Path to checkpoint dir. Auto-detects latest if omitted.")
     p.add_argument("--baselines-only",     action="store_true",
                    help="Skip PPO and run baselines only")
+    p.add_argument("--warmup", type=float, default=0.8,
+               help="Fraction of each pool's nodes pre-filled with synthetic "
+                    "running jobs (0 = idle cluster)")
     return p.parse_args()
 
 
@@ -182,6 +185,8 @@ def main():
     print(f"Periods             : {args.n_periods}")
     print(f"Windows per period  : {args.windows_per_period}")
     print(f"Total windows       : {n_windows}")
+    print(f"Warm-up             : "f"{args.warmup:.0%} of nodes per pool" if args.warmup
+            else "Warm-up             : disabled (idle cluster)")
     print(f"\nEvaluation windows:")
     for s, lbl, pid in zip(starts, win_labels, period_ids):
         print(f"  [{lbl}] Period {pid}  jobs [{s:,} → {s + args.episode_jobs:,}]")
@@ -227,6 +232,7 @@ def main():
             "max_jobs_episode": args.episode_jobs,
             "backfill_enabled": True,
             "eval_start_idx":   start,
+            "warmup_node_utilization": args.warmup,
         }
         window_results = {}
 

@@ -127,8 +127,6 @@ def run_policy_on_window(action_fn, env: EagleHPCEnvCoalloc, render_path=None) -
     steps = m["steps"]
     m["invalid_action_count"] = stats["invalid_count"]
     m["invalid_action_rate"]  = stats["invalid_count"] / max(steps, 1)
-    m["half_slot_rate"]       = stats["half_count"] / max(steps, 1)
-    m["colocation_rate"]      = stats["coloc_count"] / max(stats["half_count"], 1)
     m["defer_rate"]           = stats["defer_count"] / max(steps, 1)
     m["action_counts"]        = stats["action_counts"]
     return m
@@ -291,7 +289,7 @@ def _plot_coalloc_action_dist(averaged: dict, output_dir: Path):
         total  = max(sum(vals), 1)
 
         fig, axes = plt.subplots(1, 2, figsize=(15, 5))
-        fig.suptitle(f"{method_name} Action Distribution (aggregated across all windows)",
+        fig.suptitle(f"{method_name} Action Distribution",
                      fontsize=13, fontweight="bold")
 
         ax = axes[0]

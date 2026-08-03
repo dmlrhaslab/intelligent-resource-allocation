@@ -231,9 +231,11 @@ def main():
             checkpoint_config=tune.CheckpointConfig(
                 checkpoint_frequency=10,
                 num_to_keep=5,
+                checkpoint_score_attribute="env_runners/episode_return_mean",
+                checkpoint_score_order="max",
             ),
             storage_path=str(CHECKPOINT_DIR),
-            name="ppo_eagle_coalloc_v6",
+            name="ppo_eagle_coalloc_v7",
             verbose=1,
         ),
     )

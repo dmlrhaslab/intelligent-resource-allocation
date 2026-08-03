@@ -78,6 +78,7 @@ import numpy as np
 import pandas as pd
 from gymnasium import spaces
 from typing import Dict, List, Optional, Tuple
+from src.utils.envs_warmup import warmup_cluster, is_synthetic
 
 
 # ── Cluster constants ─────────────────────────────────────────────────────────
@@ -185,12 +186,12 @@ class KestrelHPCEnvCoalloc(gym.Env):
         config = config or {}
 
         self.window_size      = config.get("window_size", 32)
-        self.max_jobs_episode = config.get("max_jobs_episode", 2000)
+        self.max_jobs_episode = config.get("max_jobs_episode", 5000)
         self.backfill_enabled = config.get("backfill_enabled", True)
         self.eval_start_idx   = config.get("eval_start_idx", None)
 
         self.alpha    = config.get("alpha",    0.50)   # wait time penalty weight
-        self.beta     = config.get("beta",     0.05)   # core waste penalty weight
+        self.beta     = config.get("beta",     0.15)   # core waste penalty weight
         self.gamma    = config.get("gamma",    0.45)   # memory waste penalty weight
         self.delta    = config.get("delta",    0.20)   # GPU waste penalty weight (unused in reward, kept for API compat)
         self.eps      = config.get("eps",      0.00)   # throughput bonus per completed job
@@ -198,6 +199,10 @@ class KestrelHPCEnvCoalloc(gym.Env):
 
         self.r_opportunity_penalty = config.get("r_opportunity_penalty", 0.15)
         self.r_colocation_bonus    = config.get("r_colocation_bonus",    0.35)
+
+        self.warmup_node_utilization = config.get("warmup_node_utilization", 0.0)
+        self.warmup_seed             = config.get("warmup_seed",             None)
+        self.warmup_verbose          = config.get("warmup_verbose",          False)
 
         # Dataset loading: Ray object store (training) or parquet file (evaluation).
         data_ref = config.get("data_ref", None)
@@ -396,6 +401,11 @@ class KestrelHPCEnvCoalloc(gym.Env):
         self._render_best_action             = None
         self._render_pool_nodes_full_free    = {}
         self._render_pool_nodes_mixed        = {}
+        
+        if self.warmup_node_utilization:
+            warmup_cluster(self, self.warmup_node_utilization,
+                        seed=self.warmup_seed,
+                        verbose=self.warmup_verbose)
 
         self._advance_arrivals()
         self._determine_schedulable_job()
@@ -807,8 +817,9 @@ class KestrelHPCEnvCoalloc(gym.Env):
 
         if delta > 0.0:
             for p in POOL_NAMES:
-                occupied = POOL_SPECS[p]["nodes"] - self._free_nodes(p)
-                self._pool_node_time[p] += occupied * delta
+                cap  = POOL_SPECS[p]["nodes"]
+                busy = (cap - self.pool_nodes_full_free[p]) - 0.5 * self.pool_nodes_mixed[p]
+                self._pool_node_time[p] += busy * delta
             for j in self.pending_jobs:
                 j["age"] += delta
 
@@ -1000,6 +1011,9 @@ class KestrelHPCEnvCoalloc(gym.Env):
             self._pfn[pi] = self.pool_nodes_full_free[pool]
             self._pfc[pi] = self.pool_free_cores[pool]
 
+            if is_synthetic(job):
+                continue 
+
             self.jobs_completed += 1
 
             wait_time  = max(0.0, job["start_time"] - job["submit_sec"])
@@ -1021,7 +1035,10 @@ class KestrelHPCEnvCoalloc(gym.Env):
         """Return eps_look if the FCFS head job is schedulable after the current assignment."""
         if not self.pending_jobs:
             return 0.0
-        return self.eps_look if self._eligible_actions_mask(self.pending_jobs[0]).any() else 0.0
+        head = self.pending_jobs[0]
+        if self.current_time < head.get("eligible_after", 0.0):
+            return 0.0
+        return self.eps_look if self._eligible_actions_mask(head).any() else 0.0
 
     # ── Co-allocation reward helpers ────────────────────────────────────────
 
@@ -1092,13 +1109,11 @@ class KestrelHPCEnvCoalloc(gym.Env):
 
     def _colocation_bonus(self, pool: str) -> float:
         """
-        Bonus for filling an already-mixed node, scaled down under queue
-        pressure (throughput matters more than packing under high pressure).
+        Bonus for filling an already-mixed node.
         """
         if self.pool_nodes_mixed[pool] <= 0:
             return 0.0
-        q_pressure = min(len(self.pending_jobs) / 200.0, 1.0)
-        return self.r_colocation_bonus * max(0.0, 1.0 - q_pressure)
+        return self.r_colocation_bonus
 
     # ── Observation ───────────────────────────────────────────────────────────
 
@@ -1256,7 +1271,7 @@ class KestrelHPCEnvCoalloc(gym.Env):
         buf[off2+1] = min(used_gpu_mem / max(self._total_gpu_mem_gb, 1), 1.0)
         used_cores  = self._total_cores - sum(self.pool_free_cores.values())
         buf[off2+2] = used_cores / self._total_cores
-        buf[off2+3] = min(len(self.pending_jobs) / 200.0, 1.0)
+        buf[off2+3] = min(len(self.pending_jobs) / 5000.0, 1.0)
         buf[off2+4] = min(self.current_time / (86400.0 * 30), 1.0)
         buf[off2+5] = (
             sum(1 for j in self.pending_jobs if j["nodes_req"] >= 4)
@@ -1287,11 +1302,12 @@ class KestrelHPCEnvCoalloc(gym.Env):
           r_core        = -beta  * core_waste.
           r_mem         = -gamma * mem_waste (skipped under standard-pool
                           spillover, as in kestrel_env.py).
+          r_gpu_waste   = -GPU_WASTE_PENALTY * (wasted_gpus / allocated_gpus)
           r_look        = +eps_look if FCFS head schedulable after this assignment.
           r_thru        = +eps per job completed during time advance.
           r_scarcity    = -POOL_SCARCITY_WEIGHT[pool] * occupancy_fraction.
-          r_gpu_misuse  = -GPU_MISUSE_PENALTY if a CPU job is placed (full slot)
-                          on a GPU pool while a CPU pool (full) still has capacity.
+          r_gpu_misuse  = -GPU_MISUSE_PENALTY if a CPU job is placed
+                          on a GPU pool full or half.
           r_opportunity = penalty for fragmenting half-slot allocations
                           (half-slot actions only).
           r_colocation  = bonus for filling an already-mixed node
@@ -1371,12 +1387,22 @@ class KestrelHPCEnvCoalloc(gym.Env):
                     self.pending_jobs.insert(pos, j)
 
                     queue_len       = len(self.pending_jobs)
+                    queue_factor    = min(queue_len / 2000.0, 1.5)
                     congestion_mult = 1.0 + min(queue_len / 1000.0, 4.0)
 
                     saturation = 1.0 - (self._free_nodes(target_pool) / POOL_SPECS[target_pool]["nodes"])
-                    r_defer = -self.alpha * min(delay / MAX_WAIT_REF_S, 1.0) * (1.0 + 1.5 * saturation) * congestion_mult
-                    reward  = r_defer + self._complete_jobs()
-                    reward  = float(np.clip(reward / 10.0, -8.0, 8.0))
+                    head_job = self.pending_jobs[0] if self.pending_jobs else None
+                    head_age = head_job["age"] if head_job else 0.0
+
+                    r_wait_defer = (-self.alpha
+                                    * min(head_age / MAX_WAIT_REF_S, 1.0)
+                                    * (1.0 + queue_factor))
+                    r_defer      = (-self.alpha
+                                    * min(delay / MAX_WAIT_REF_S, 1.0)
+                                    * (1.0 + 1.5 * saturation) * congestion_mult)
+
+                    reward = r_wait_defer + r_defer + self._complete_jobs()
+                    reward = float(np.clip(reward / 10.0, -8.0, 8.0))
 
                     has_next   = self._determine_schedulable_job()
                     terminated = (
@@ -1431,8 +1457,7 @@ class KestrelHPCEnvCoalloc(gym.Env):
 
                 # ── GPU misuse penalty (full-slot only) ─────────────────────────
                 r_gpu_misuse = 0.0
-                if (slot_config == "full" and job["gpus_req"] == 0
-                        and pool in GPU_POOL_NAMES):
+                if (job["gpus_req"] == 0 and pool in GPU_POOL_NAMES):
                     cpu_pool_available = any(
                         mask[POOL_TO_FULL_ACTION[p]] for p in CPU_POOL_NAMES
                     )
@@ -1462,6 +1487,7 @@ class KestrelHPCEnvCoalloc(gym.Env):
                 # ── Waste penalties ────────────────────────────────────────────
                 if running is not None:
                     r_core = -self.beta * running["core_waste"]
+                    r_gpu_waste = -self.delta * running["gpu_waste"]
 
                     # SPILLOVER IMMUNITY: if standard is saturated (>90%) and
                     # we use a secondary pool, don't penalize memory waste -
@@ -1474,7 +1500,7 @@ class KestrelHPCEnvCoalloc(gym.Env):
                     else:
                         r_mem = -self.gamma * running["mem_waste"]
                 else:
-                    r_core = r_mem = 0.0
+                    r_core = r_mem = r_gpu_waste = 0.0
 
                 # ── Lookahead bonus ────────────────────────────────────────────
                 r_look = self._lookahead_bonus()
@@ -1483,7 +1509,7 @@ class KestrelHPCEnvCoalloc(gym.Env):
                 occupancy  = 1.0 - (self._free_nodes(pool) / POOL_SPECS[pool]["nodes"])
                 r_scarcity = -POOL_SCARCITY_WEIGHT[pool] * occupancy
 
-                reward += (r_wait + r_core + r_mem + r_look + r_scarcity
+                reward += (r_wait + r_core + r_mem + r_gpu_waste + r_look + r_scarcity
                            + r_gpu_misuse + r_opportunity + r_colocation)
 
             else:

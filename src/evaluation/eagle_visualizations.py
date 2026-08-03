@@ -19,15 +19,16 @@ from matplotlib.patches import Patch
 
 # ── Colour palette ────────────────────────────────────────────────────────────
 METHOD_COLORS = {
-    "PPO":           "#2ecc71",
-    "DQN":           "#1c6b0c",
-    "FirstFit":      "#3498db",
-    "MemoryFitBest": "#f39c12",
-    "WorstFit":      "#e74c3c",
-    "BackfillOnly":  "#e74c3c",
-    "Random":        "#95a5a6",
-    "Tetris":        "#fbff00",
-    "GreedyCoalloc": "#9b59b6",
+    "PPO":           "#2ecc71",  # verde
+    "DQN":           "#1c6b0c",  # verde escuro
+    "FirstFit":      "#3498db",  # azul
+    "MemoryFitBest": "#f39c12",  # laranja
+    "WorstFit":      "#e74c3c",  # vermelho
+    "Random":        "#95a5a6",  # cinzento
+    "Tetris":        "#d4ac0d",  # dourado
+    "BestFitCoalloc":       "#8e44ad",  # roxo escuro
+    "GreedyCoalloc": "#9b59b6",  # roxo
+    "LoadBalance":   "#16a085",  # teal
 }
 
 LEGEND_NAMES = {
@@ -36,10 +37,11 @@ LEGEND_NAMES = {
     "FirstFit": "First-Fit",
     "MemoryFitBest": "Memory Best-Fit",
     "WorstFit": "Worst-Fit",
-    "BackfillOnly": "Backfill Only",
     "Random": "Random",
     "Tetris": "Tetris",
+    "BestFitCoalloc": "Best-Fit Co-Allocation",
     "GreedyCoalloc": "Greedy Co-Allocation",
+    "LoadBalance": "Load Balance",
 }
 
 def _color(method: str) -> str:
@@ -103,19 +105,18 @@ def _plot_bar(metrics_dict: Dict[str, Dict], output_dir: Path):
     ]
 
     fig, axes = plt.subplots(2, 3, figsize=(16, 9))
-    fig.suptitle("Scheduling Policy Comparison on Eagle",
+    fig.suptitle("Scheduling policy comparison on Eagle",
                  fontsize=14, fontweight="bold", y=1.01)
 
     for ax, (key, label, higher_is_better) in zip(axes.flat, panels):
-        values = [ metrics_dict[m].get(key, 0) for m in methods ]
+        values = [metrics_dict[m].get(key, 0) for m in methods]
         bars   = ax.bar(methods, values, color=colors, alpha=0.85,
                         edgecolor="white", linewidth=0.5)
 
-        # Highlight best
-        best_value = max(values) if higher_is_better else min(values)
-
-        for bar, value in zip(bars, values):
-            if abs(value - best_value) < 1e-2:  
+        disp = [round(v, 0) if v >= 100 else round(v, 2) for v in values]
+        best = max(disp) if higher_is_better else min(disp)
+        for bar, v in zip(bars, disp):
+            if v == best:
                 bar.set_edgecolor("black")
                 bar.set_linewidth(2)
 
@@ -136,17 +137,9 @@ def _plot_bar(metrics_dict: Dict[str, Dict], output_dir: Path):
         ax.text(0.98, 0.97, arrow, transform=ax.transAxes,
                 ha="right", va="top", fontsize=8, color="#666")
 
-    # Legend
-    handles = [
-        Patch( color=_color(m), label=LEGEND_NAMES.get(m, m))
-        for m in methods
-    ]
-
-    fig.legend(
-        handles=handles, loc="lower center", ncol=len(handles),
-        fontsize=9, frameon=False, bbox_to_anchor=(0.5, -0.02)
-    )
-
+    handles = [Patch(color=_color(m), label=LEGEND_NAMES.get(m, m)) for m in methods]
+    fig.legend(handles=handles, loc="lower center", ncol=len(handles),
+               fontsize=9, frameon=False, bbox_to_anchor=(0.5, -0.02))
     plt.tight_layout()
     path = output_dir / "comparison_bar.png"
     plt.savefig(path, dpi=300, bbox_inches="tight")

@@ -298,8 +298,9 @@ def run_all_baselines(env_config: Dict) -> Dict[str, Dict]:
 
 SIMPLE_EAGLE_BASELINES = {
     "FirstFit":      evaluate_fcfs_firstfit,
-    "MemoryFitBest": evaluate_memory_fit_best,
+    #"MemoryFitBest": evaluate_memory_fit_best,
+    "LoadBalance":  evaluate_loadbalance,
     "WorstFit":      evaluate_backfill_only,
     "Random":        evaluate_random,
-    "LoadBalance":  evaluate_loadbalance,
+
 }

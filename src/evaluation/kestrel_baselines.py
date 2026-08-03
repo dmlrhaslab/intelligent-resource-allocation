@@ -449,27 +449,6 @@ def evaluate_bestfit_coalloc(env: KestrelHPCEnvCoalloc) -> Dict:
 
     return _run_episode(env, policy)
 
-def evaluate_conservative_coalloc(env: KestrelHPCEnvCoalloc) -> Dict:
-    """
-    Co-allocate only when it is free: take a half slot exclusively when the
-    pool already has a node with an idle socket, otherwise allocate a whole
-    node. Contrast to GreedyCoalloc, which opens a clean node to co-allocate.
-    Isolates the central trade-off: is aggressive co-allocation worth the
-    whole-node supply it consumes?
-
-    Expected colocation_rate ~= 100%.
-    """
-    def policy(env, obs):
-        mask = obs["action_mask"]
-        for pool in FIRSTFIT_ORDER:
-            half_a = POOL_TO_HALF_ACTION.get(pool)
-            if (half_a is not None and mask[half_a] > 0
-                    and env.pool_nodes_mixed.get(pool, 0) > 0):
-                return half_a
-        return _pick_full_action(mask, FIRSTFIT_ORDER)
-
-    return _run_episode(env, policy)
-
 def _target_residual(env, pool: str, slot: str, gpus_req: int):
     """
     Residual capacity of the node that _assign_job would actually use, as a
@@ -551,7 +530,6 @@ COALLOC_BASELINES = {
     #"MemoryFitBest": evaluate_memory_fit_best_coalloc,
     #"WorstFit":      evaluate_worst_fit_coalloc,
     "BestFitCoalloc": evaluate_bestfit_coalloc,
-    "ConservativeCoalloc": evaluate_conservative_coalloc,
     "GreedyCoalloc": evaluate_greedy_coalloc,
     "Random":        evaluate_random_coalloc,
     "Tetris":        evaluate_tetris_coalloc,

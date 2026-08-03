@@ -52,7 +52,7 @@ def main():
                         help="Envs per runner (default: 1, CPU-only)")
     parser.add_argument("--episode-jobs",    type=int,   default=5000,
                         help="Jobs per episode (default: 5000)")
-    parser.add_argument("--window-size",     type=int,   default=64,
+    parser.add_argument("--window-size",     type=int,   default=32,
                         help="Queue observation window (default: 32)")
     parser.add_argument("--sample-timeout",  type=float, default=600.0,
                         help="Seconds to wait for samples from workers (default: 600)")

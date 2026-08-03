@@ -43,23 +43,29 @@ POOL_DISPLAY = {
 # -- Colour palette ---------------------------------------------------------------
 
 METHOD_COLORS = {
-    "PPO":           "#2ecc71",
-    "FirstFit":      "#3498db",
-    "MemoryFitBest": "#f39c12",
-    "WorstFit":      "#e74c3c",
-    "Random":        "#95a5a6",
-    "GreedyCoalloc": "#9b59b6",
-    "Tetris":        "#fbff00",
+"PPO":                  "#2ecc71",  # verde
+"DQN":                  "#1c6b0c",  # verde escuro
+"FirstFit":             "#3498db",  # azul
+"MemoryFitBest":        "#f39c12",  # laranja
+"WorstFit":             "#e74c3c",  # vermelho
+"Random":               "#95a5a6",  # cinzento
+"GreedyCoalloc":        "#9b59b6",  # roxo
+"BestFitCoalloc":       "#8e44ad",  # roxo escuro
+"Tetris":               "#d4ac0d",  # amarelo dourado
+"LoadBalance":          "#16a085",
 }
 
 LEGEND_NAMES = {
     "PPO":           "PPO Agent",
+    "DQN":           "DQN Agent",
     "FirstFit":      "First-Fit",
     "MemoryFitBest": "Memory Best-Fit",
     "WorstFit":      "Worst-Fit",
     "Random":        "Random",
     "GreedyCoalloc": "Greedy Co-alloc",
+    "BestFitCoalloc": "Best Fit Co-alloc",
     "Tetris":        "Tetris",
+    "LoadBalance":   "Load Balance"
 }
 
 
@@ -139,11 +145,11 @@ def _plot_bar(metrics_dict: Dict[str, Dict], output_dir: Path):
         ("avg_slowdown",       "Avg slowdown",        False),
         ("avg_core_waste_pct", "Core waste (%)",      False),
         ("avg_mem_waste_pct",  "Memory waste (%)",    False),
-        ("avg_gpu_waste_pct",  "GPU waste (%)",        False),
+        ("avg_gpu_waste_pct",  "GPU waste (%)",       False),
     ]
 
     fig, axes = plt.subplots(2, 3, figsize=(16, 9))
-    fig.suptitle("Scheduling policy comparison - Kestrel cluster",
+    fig.suptitle("Scheduling policy comparison on Kestrel",
                  fontsize=14, fontweight="bold", y=1.01)
 
     for ax, (key, label, higher_is_better) in zip(axes.flat, panels):
@@ -151,9 +157,10 @@ def _plot_bar(metrics_dict: Dict[str, Dict], output_dir: Path):
         bars   = ax.bar(methods, values, color=colors, alpha=0.85,
                         edgecolor="white", linewidth=0.5)
 
-        best_value = max(values) if higher_is_better else min(values)
-        for bar, value in zip(bars, values):
-            if abs(value - best_value) < 1e-2:
+        disp = [round(v, 0) if v >= 100 else round(v, 2) for v in values]
+        best = max(disp) if higher_is_better else min(disp)
+        for bar, v in zip(bars, disp):
+            if v == best:
                 bar.set_edgecolor("black")
                 bar.set_linewidth(2)
 
@@ -169,7 +176,7 @@ def _plot_bar(metrics_dict: Dict[str, Dict], output_dir: Path):
         ax.grid(axis="y", alpha=0.3, linestyle="--")
         ax.set_ylim(0, max(values) * 1.18 if max(values) > 0 else 1)
 
-        arrow = "up better" if higher_is_better else "down better"
+        arrow = "↑ better" if higher_is_better else "↓ better"
         ax.text(0.98, 0.97, arrow, transform=ax.transAxes,
                 ha="right", va="top", fontsize=8, color="#666")
 
@@ -231,7 +238,7 @@ def _plot_radar(metrics_dict: Dict[str, Dict], output_dir: Path):
                 label=LEGEND_NAMES.get(method, method))
         ax.fill(angles, v, alpha=0.08, color=_color(method))
 
-    ax.set_title("Performance radar - Kestrel\n(smaller = better)",
+    ax.set_title("Performance radar\n(smaller = better)",
                  fontsize=12, fontweight="bold", pad=20)
     ax.legend(loc="upper right", bbox_to_anchor=(1.35, 1.15), fontsize=9)
 
@@ -266,7 +273,7 @@ def _plot_pool_utilization(metrics_dict: Dict[str, Dict], output_dir: Path):
     ax.set_xticks(x)
     ax.set_xticklabels(pool_labels, fontsize=8)
     ax.set_ylabel("Utilization (%)", fontsize=11)
-    ax.set_title("Pool utilization by method - Kestrel cluster (5 pools)",
+    ax.set_title("Pool utilization by method on Kestrel",
                  fontsize=13, fontweight="bold")
     ax.legend(fontsize=9, frameon=False)
     ax.grid(axis="y", alpha=0.3, linestyle="--")
@@ -323,7 +330,7 @@ def _plot_action_distribution(metrics_dict: Dict[str, Dict], output_dir: Path,
 
         ax.set_title(LEGEND_NAMES.get(method, method), fontsize=10, fontweight="bold")
 
-    fig.suptitle("Action distribution - Kestrel", fontsize=12, fontweight="bold")
+    fig.suptitle("Action distribution on Kestrel", fontsize=12, fontweight="bold")
     plt.tight_layout()
     path = output_dir / "action_dist.png"
     plt.savefig(path, dpi=300, bbox_inches="tight")
@@ -345,7 +352,7 @@ def _plot_fairness(metrics_dict: Dict[str, Dict], output_dir: Path):
         return
 
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14, 5))
-    fig.suptitle("Fairness & Wait Time Distribution - Kestrel",
+    fig.suptitle("Fairness & Wait Time Distribution",
                  fontsize=13, fontweight="bold")
 
     bars = ax1.bar(methods, jain, color=colors, alpha=0.85,
@@ -404,7 +411,7 @@ def _plot_coalloc_metrics(metrics_dict: Dict[str, Dict], output_dir: Path):
         ("mixed_node_frac",    "Mixed-node fraction", True),
     ]
     fig, axes = plt.subplots(1, 4, figsize=(18, 4))
-    fig.suptitle("Co-allocation behaviour - Kestrel", fontsize=13, fontweight="bold")
+    fig.suptitle("Co-allocation behaviour", fontsize=13, fontweight="bold")
 
     for ax, (key, label, higher_is_better) in zip(axes, panels):
         values = [metrics_dict[m].get(key, 0) for m in methods]
