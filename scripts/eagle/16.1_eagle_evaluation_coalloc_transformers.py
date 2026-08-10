@@ -57,9 +57,9 @@ def parse_args():
     )
     p.add_argument("--episode-jobs",       type=int, default=10_000,
                     help="Jobs per evaluation window (default: 20,000)")
-    p.add_argument("--n-periods",          type=int, default=3,
-                    help="Number of temporal periods to stratify over (default: 3)")
-    p.add_argument("--windows-per-period", type=int, default=3,
+    p.add_argument("--n-periods",          type=int, default=5,
+                    help="Number of temporal periods to stratify over (default: 5)")
+    p.add_argument("--windows-per-period", type=int, default=5,
                     help="Evaluation windows sampled per period (default: 3 -> 9 total)")
     p.add_argument("--checkpoint",         type=str, default=None,
                     help="Path to PPO checkpoint dir or experiment. Auto-detects latest if omitted.")
@@ -141,7 +141,9 @@ SCALAR_KEYS = [
     "half_slot_rate", "colocation_rate", "defer_rate",
     "invalid_action_count", "invalid_action_rate", "total_inference_time_s",
     "avg_inference_time_ms", "p50_inference_time_ms", "p95_inference_time_ms",
-    "p99_inference_time_ms",
+    "p99_inference_time_ms", "mean_defer_walltime_h", "mean_alloc_walltime_h",
+    "mean_defer_nodes", "mean_alloc_nodes", "mean_defer_mem_gb", "mean_alloc_mem_gb", 
+    "n_defer_decisions", "n_alloc_decisions",
 ]
 
 def print_results(averaged: dict, title: str = "RESULTS"):

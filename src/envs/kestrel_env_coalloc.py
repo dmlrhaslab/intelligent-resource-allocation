@@ -66,6 +66,9 @@ Reward structure (Kestrel weights, extended with co-allocation terms):
                   could satisfy the job, or under queue pressure
   r_colocation  = +r_colocation_bonus when a half-slot allocation fills an
                   already-mixed node (completes the pair)
+  r_half_choice = ±r_half_choice * (0.5 + 0.5*max(queue_pressure, node_scarcity))
+                  symmetric half-vs-full incentive; +w for half, -w for full
+                  when a half slot is appropriate and available, 0 otherwise
   r_defer       = -alpha * delay_norm * saturation/congestion multipliers
                   (defer path only)
 
@@ -144,7 +147,7 @@ MAX_MEM_MB     = 1536 * 1024           # largest GPU pool: 1536 GB
 MAX_WAIT_REF_S = 24 * 3600.0
 MAX_GPUS       = (108 + 24 + 24) * 4   # 624 total H100 slots
 
-EPISODE_TIMEOUT_S = 14 * 86400.0
+EPISODE_TIMEOUT_S = 45 * 86400.0
 
 # Observation space dimensions ------------------------------------------------
 JOB_FEATS           = 7         # per pending job: nodes, cores, GPUs, mem, walltime, QoS, age
@@ -199,6 +202,7 @@ class KestrelHPCEnvCoalloc(gym.Env):
 
         self.r_opportunity_penalty = config.get("r_opportunity_penalty", 0.15)
         self.r_colocation_bonus    = config.get("r_colocation_bonus",    0.35)
+        self.r_half_choice         = config.get("r_half_choice",         0.40)
 
         self.warmup_node_utilization = config.get("warmup_node_utilization", 0.0)
         self.warmup_seed             = config.get("warmup_seed",             None)
@@ -348,6 +352,16 @@ class KestrelHPCEnvCoalloc(gym.Env):
         self.defer_executed        = 0
         self.defer_forced          = 0
         self.invalid_action_count  = 0
+
+        # Defer-vs-allocate job profile
+        self._defer_wall_sum  = 0.0
+        self._defer_nodes_sum = 0.0
+        self._defer_mem_sum   = 0.0
+        self._defer_n         = 0
+        self._alloc_wall_sum  = 0.0
+        self._alloc_nodes_sum = 0.0
+        self._alloc_mem_sum   = 0.0
+        self._alloc_n         = 0
 
         # ── Co-allocation node state ────────
         # Invariant: full_free + mixed + occupied = pool_capacity (always)
@@ -1114,6 +1128,51 @@ class KestrelHPCEnvCoalloc(gym.Env):
         if self.pool_nodes_mixed[pool] <= 0:
             return 0.0
         return self.r_colocation_bonus
+    
+    def _half_choice_shaping(self, job: Dict, pool: str, slot_config: str,
+                             mask: Optional[np.ndarray] = None) -> float:
+        """
+        Symmetric shaping for the half-vs-full decision.
+
+        The waste ratio alone provides only a weak learning signal for small jobs. 
+        This term rewards selecting a half slot when appropriate and penalizes 
+        unnecessary full-node allocations, 
+        with the reward increasing under higher queue pressure and node scarcity. 
+        It returns 0 when co-allocation is not applicable.
+        """
+        if job["nodes_req"] != 1:
+            return 0.0
+
+        mem_gb = job["mem_req_mb"] / 1024.0
+        gpus   = job["gpus_req"]
+
+        if mask is None:
+            mask   = self._eligible_actions_mask(job)
+
+        candidates = ([p for p in POOL_MEM_ORDER if POOL_SPECS[p]["gpus"] > 0]
+                      if gpus > 0 else list(POOL_MEM_ORDER))
+
+        half_action = None
+        for p in candidates:
+            if job["cores_req"] > CORES_PER_SOCKET[p]:
+                continue
+            if mem_gb > HALF_MEM_GB[p]:
+                continue
+            if gpus > HALF_GPUS[p]:
+                continue
+            a = POOL_TO_HALF_ACTION[p]
+            if mask[a]:
+                half_action = a
+                break
+
+        if half_action is None:
+            return 0.0   
+
+        pressure = min(len(self.pending_jobs) / 2000.0, 1.0)
+        scarcity = 1.0 - (self.pool_nodes_full_free[pool]
+                          / max(POOL_SPECS[pool]["nodes"], 1))
+        w = self.r_half_choice * (0.5 + 0.5 * max(pressure, scarcity))
+        return w if slot_config == "half" else -w
 
     # ── Observation ───────────────────────────────────────────────────────────
 
@@ -1318,6 +1377,7 @@ class KestrelHPCEnvCoalloc(gym.Env):
         Final normalisation: reward / 10.0, clipped to [-8, 8].
         """
         reward = 0.0
+        _agent_action = action  
         filled_existing = False
 
         if self._job_to_schedule is not None:
@@ -1366,6 +1426,10 @@ class KestrelHPCEnvCoalloc(gym.Env):
                     # Valid defer: introduce a delay equal to the earliest
                     # release time for the best-fit action.
                     self.defer_executed += 1
+                    self._defer_wall_sum  += j["wallclock_req"]
+                    self._defer_nodes_sum += j["nodes_req"]
+                    self._defer_mem_sum   += j["mem_req_mb"] / 1024.0
+                    self._defer_n         += 1
                     delay = self._next_release_time_for_action(best_action)
                     target_pool, _ = ACTION_TO_POOL_SLOT[best_action]
 
@@ -1442,6 +1506,12 @@ class KestrelHPCEnvCoalloc(gym.Env):
                 pool, slot_config = ACTION_TO_POOL_SLOT[action]
                 job = self._job_to_schedule
 
+                if _agent_action != DEFER_ACTION:
+                    self._alloc_wall_sum  += job["wallclock_req"]
+                    self._alloc_nodes_sum += job["nodes_req"]
+                    self._alloc_mem_sum   += job["mem_req_mb"] / 1024.0
+                    self._alloc_n         += 1
+
                 # ── Wait penalty ───────────────────────────────────────────────
                 head_job = self.pending_jobs[0] if self.pending_jobs else None
                 head_age = head_job["age"] if head_job else 0.0
@@ -1468,6 +1538,7 @@ class KestrelHPCEnvCoalloc(gym.Env):
                 r_opportunity = 0.0
                 if slot_config == "half":
                     r_opportunity = self._opportunity_penalty(job, pool)
+                r_half = self._half_choice_shaping(job, pool, slot_config, mask)
 
                 # ── Assign job ────────────────────────────────────────────────
                 job_id = job["job_id"]
@@ -1510,7 +1581,7 @@ class KestrelHPCEnvCoalloc(gym.Env):
                 r_scarcity = -POOL_SCARCITY_WEIGHT[pool] * occupancy
 
                 reward += (r_wait + r_core + r_mem + r_gpu_waste + r_look + r_scarcity
-                           + r_gpu_misuse + r_opportunity + r_colocation)
+                           + r_gpu_misuse + r_opportunity + r_colocation + r_half)
 
             else:
                 # Invalid action and no fallback available.
@@ -1576,6 +1647,14 @@ class KestrelHPCEnvCoalloc(gym.Env):
             "defer_forced_rate":    self.defer_forced / max(self.defer_requested, 1) * 100.0,
             "invalid_action_count": self.invalid_action_count,
             "invalid_action_rate":  self.invalid_action_count / n_decisions,
+            "mean_defer_walltime_h": (self._defer_wall_sum / self._defer_n / 3600.0) if self._defer_n else 0.0,
+            "mean_alloc_walltime_h": (self._alloc_wall_sum / self._alloc_n / 3600.0) if self._alloc_n else 0.0,
+            "mean_defer_nodes":      (self._defer_nodes_sum / self._defer_n) if self._defer_n else 0.0,
+            "mean_alloc_nodes":      (self._alloc_nodes_sum / self._alloc_n) if self._alloc_n else 0.0,
+            "mean_defer_mem_gb":     (self._defer_mem_sum / self._defer_n) if self._defer_n else 0.0,
+            "mean_alloc_mem_gb":     (self._alloc_mem_sum / self._alloc_n) if self._alloc_n else 0.0,
+            "n_defer_decisions":     self._defer_n,
+            "n_alloc_decisions":     self._alloc_n,
         }
 
         episode_duration = max(self.current_time, 1.0)

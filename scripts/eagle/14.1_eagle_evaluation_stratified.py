@@ -52,8 +52,8 @@ def parse_args():
     p = argparse.ArgumentParser(
         description="Stratified evaluation of SetTransformer PPO (base) [+ DQN] scheduler on Eagle test set"
     )
-    p.add_argument("--episode-jobs",       type=int,   default=20_000,
-                   help="Jobs per evaluation window (default: 20,000)")
+    p.add_argument("--episode-jobs",       type=int,   default=10_000,
+                   help="Jobs per evaluation window (default: 10,000)")
     p.add_argument("--n-periods",          type=int,   default=5,
                    help="Number of temporal periods to stratify over (default: 3)")
     p.add_argument("--windows-per-period", type=int,   default=5,
@@ -107,10 +107,6 @@ def run_policy_on_window(action_fn, env, render_path=None) -> dict:
     hook, stats = _make_simple_step_hook()
     m = run_episode_with_action_fn(action_fn, env, render_path=render_path, step_hook=hook)
     m["action_counts"] = stats["action_counts"]
-    # m["invalid_action_count"] deliberately not set here - see note above;
-    # env.get_metrics() already provides it. `stats["invalid_count"]` is kept
-    # only for a local print-line fallback in main() if the env's own key is
-    # ever missing.
     m.setdefault("_runner_invalid_count", stats["invalid_count"])
     return m
 
@@ -127,6 +123,9 @@ SCALAR_KEYS = [
     "p95_wait_time_h", "jain_fairness_index",
     "total_inference_time_s", "avg_inference_time_ms",
     "p50_inference_time_ms", "p95_inference_time_ms", "p99_inference_time_ms",
+    "mean_defer_walltime_h", "mean_alloc_walltime_h", 
+    "mean_defer_nodes", "mean_alloc_nodes", "mean_defer_mem_gb", 
+    "mean_alloc_mem_gb", "n_defer_decisions", "n_alloc_decisions",
 ]
 
 
@@ -281,13 +280,13 @@ def main():
         print(f"{'-' * 76}")
 
         env_config = {
-            "data_ref":           data_ref,
-            "window_size":        32,
-            "max_jobs_episode":   args.episode_jobs,
-            "backfill_enabled":   True,
-            "eval_start_idx":     start,
-            "warmup_utilization": args.warmup,
-            "warmup_seed":        42,
+            "data_ref":                data_ref,
+            "window_size":             32,
+            "max_jobs_episode":        args.episode_jobs,
+            "backfill_enabled":        True,
+            "eval_start_idx":          start,
+            "warmup_node_utilization": args.warmup,
+            "warmup_seed":             None,
         }
         window_results = {}
         next_idx = 1
@@ -435,7 +434,6 @@ def main():
     print("\n" + "=" * 76)
     print("STRATIFIED EVALUATION COMPLETE")
     print("=" * 76)
-
 
 if __name__ == "__main__":
     main()

@@ -99,7 +99,7 @@ MAX_CORES         = 91296
 MAX_MEM_MB        = 768 * 1024   # 768 GB in MB
 MAX_WAIT_REF_S    = 24 * 3600.0  # 24 hours
 MAX_GPUS          = 128
-EPISODE_TIMEOUT_S = 14 * 86400.0 # 14 days
+EPISODE_TIMEOUT_S = 45 * 86400.0 # 45 days
 
 JOB_FEATS           = 7
 RUN_FEATS           = 8
@@ -264,6 +264,15 @@ class EagleHPCEnvCoalloc(gym.Env):
         self.total_core_waste = 0.0
         self.total_mem_waste  = 0.0
         self.total_gpu_waste  = 0.0
+
+        self._defer_wall_sum  = 0.0
+        self._defer_nodes_sum = 0.0
+        self._defer_mem_sum   = 0.0
+        self._defer_n         = 0
+        self._alloc_wall_sum  = 0.0
+        self._alloc_nodes_sum = 0.0
+        self._alloc_mem_sum   = 0.0
+        self._alloc_n         = 0
 
         self._half_slot_actions = 0
         self._colocation_fills  = 0
@@ -1310,6 +1319,7 @@ class EagleHPCEnvCoalloc(gym.Env):
             future allocation quality compensates the defer penalty.
         """
         reward = 0.0
+        _agent_action = action  
         filled_existing = False
 
         if self._job_to_schedule is not None:
@@ -1352,6 +1362,10 @@ class EagleHPCEnvCoalloc(gym.Env):
                 # Valid defer
                 # ------------------------------------------------------------
                 else:
+                    self._defer_wall_sum  += j["wallclock_req"]
+                    self._defer_nodes_sum += j["nodes_req"]
+                    self._defer_mem_sum   += j["mem_req_mb"] / 1024.0
+                    self._defer_n         += 1
                     delay = self._next_release_time_for_action(best_action)
 
                     j["n_defers"] = j.get("n_defers", 0) + 1
@@ -1425,6 +1439,12 @@ class EagleHPCEnvCoalloc(gym.Env):
                     reward -= 3.0
 
             if mask[action]:
+                if _agent_action != DEFER_ACTION:
+                    _j = self._job_to_schedule
+                    self._alloc_wall_sum  += _j["wallclock_req"]
+                    self._alloc_nodes_sum += _j["nodes_req"]
+                    self._alloc_mem_sum   += _j["mem_req_mb"] / 1024.0
+                    self._alloc_n         += 1
 
                 job_age = self._job_to_schedule["age"]
 
@@ -1540,6 +1560,14 @@ class EagleHPCEnvCoalloc(gym.Env):
             "half_slot_rate":     self._half_slot_actions / max(self.jobs_started, 1),
             "colocation_rate":    (self._colocation_fills / self._half_slot_actions
                                      if self._half_slot_actions > 0 else 0.0),
+            "mean_defer_walltime_h": (self._defer_wall_sum / self._defer_n / 3600.0) if self._defer_n else 0.0,
+            "mean_alloc_walltime_h": (self._alloc_wall_sum / self._alloc_n / 3600.0) if self._alloc_n else 0.0,
+            "mean_defer_nodes":      (self._defer_nodes_sum / self._defer_n) if self._defer_n else 0.0,
+            "mean_alloc_nodes":      (self._alloc_nodes_sum / self._alloc_n) if self._alloc_n else 0.0,
+            "mean_defer_mem_gb":     (self._defer_mem_sum / self._defer_n) if self._defer_n else 0.0,
+            "mean_alloc_mem_gb":     (self._alloc_mem_sum / self._alloc_n) if self._alloc_n else 0.0,
+            "n_defer_decisions":     self._defer_n,
+            "n_alloc_decisions":     self._alloc_n,
         }
 
     # ── Render ────────────────────────────────────────────────────────────────

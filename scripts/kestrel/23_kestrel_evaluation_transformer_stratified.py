@@ -55,7 +55,7 @@ def parse_args():
     p.add_argument("--episode-jobs",       type=int, default=15_000,
                    help="Jobs per evaluation window (default: 10_000)")
     p.add_argument("--n-periods",          type=int, default=5,
-                   help="Number of temporal periods (default: 3)")
+                   help="Number of temporal periods (default: 5)")
     p.add_argument("--windows-per-period", type=int, default=5,
                    help="Windows sampled per period (default: 3 → 9 total)")
     p.add_argument("--checkpoint",         type=str, default=None,

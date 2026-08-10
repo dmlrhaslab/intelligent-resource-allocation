@@ -6,8 +6,8 @@ Clean separation of concerns:
   - Resource allocation : DRL PPO (agent)
 
 Architecture:
-  The agent is ONLY called when there is a real allocation decision to make.
-  The environment determines WHICH job to allocate next:
+  The agent is only called when there is a real allocation decision to make.
+  The environment determines which job to allocate next:
 
     1. Does head job have eligible pools?
        YES -> present head job to agent
@@ -15,7 +15,7 @@ Architecture:
        YES -> present shortest eligible job that fits within shadow time
     3. No. Advance time to next event (no agent intervention)
 
-  The agent decides WHICH pool to assign the presented job to, or whether
+  The agent decides which pool to assign the presented job to, or whether
   to defer it until a better pool becomes available.
 
   Action space: Discrete(5)
@@ -44,6 +44,7 @@ import numpy as np
 import pandas as pd
 from gymnasium import spaces
 from typing import Dict, List, Optional, Tuple
+from src.utils.envs_warmup import warmup_cluster, is_synthetic
 
 
 # ── Cluster constants ─────────────────────────────────────────────────────────
@@ -91,9 +92,9 @@ MAX_MEM_MB      = 768 * 1024     # max memory per node in MB (huge/gpu pool)
 MAX_WAIT_REF_S  = 24 * 3600.0   # 24h reference for wait time normalisation
 MAX_GPUS        = 128            # upper bound for GPU requests
 
-# Hard episode timeout: if simulated time exceeds 14 days, terminate the episode.
+# Hard episode timeout: if simulated time exceeds EPISODE_TIMEOUT_S days, terminate the episode.
 # Prevents a single worker from blocking indefinitely on pathological windows.
-EPISODE_TIMEOUT_S = 14 * 86400.0
+EPISODE_TIMEOUT_S = 45 * 86400.0
 
 # Observation space dimensions
 JOB_FEATS           = 7    # per pending job: nodes, cores, GPUs, mem, walltime, QoS, age
@@ -157,6 +158,10 @@ class EagleHPCEnv(gym.Env):
         self.delta    = config.get("delta",    0.20)  # GPU waste penalty
         self.eps      = config.get("eps",      0.00)  # throughput bonus per completed job
         self.eps_look = config.get("eps_look", 0.20)  # lookahead bonus when head becomes schedulable
+
+        self.warmup_node_utilization = config.get("warmup_node_utilization", 0.0)
+        self.warmup_seed             = config.get("warmup_seed",             None)
+        self.warmup_verbose          = config.get("warmup_verbose",          False)
 
         # Dataset loading: from Ray object store (training) or parquet file (evaluation).
         data_ref = config.get("data_ref", None)
@@ -301,6 +306,15 @@ class EagleHPCEnv(gym.Env):
         self.total_gpu_waste  = 0.0
         self.total_defers     = 0
 
+        self._defer_wall_sum  = 0.0
+        self._defer_nodes_sum = 0.0
+        self._defer_mem_sum   = 0.0
+        self._defer_n         = 0
+        self._alloc_wall_sum  = 0.0
+        self._alloc_nodes_sum = 0.0
+        self._alloc_mem_sum   = 0.0
+        self._alloc_n         = 0
+
         self._render_job             = None
         self._render_eligible        = None
         self._render_pool_free_nodes = None
@@ -338,6 +352,11 @@ class EagleHPCEnv(gym.Env):
 
         self._job_to_schedule: Optional[Dict] = None
         self._is_backfill: bool = False
+
+        if self.warmup_node_utilization:
+            warmup_cluster(self, self.warmup_node_utilization,
+                           seed=self.warmup_seed,
+                           verbose=self.warmup_verbose)
 
         self._advance_arrivals()
         self._determine_schedulable_job()
@@ -748,6 +767,9 @@ class EagleHPCEnv(gym.Env):
 
             if spec_r["gpus"] > 0:
                 self.free_gpu_slots += job["nodes_req"] * spec_r["gpus"]
+            
+            if is_synthetic(job):
+                continue
 
             self.jobs_completed += 1
 
@@ -982,6 +1004,7 @@ class EagleHPCEnv(gym.Env):
         Final normalisation: reward / 10.0, clipped to [-8, 8].
         """
         reward = 0.0
+        _agent_action = action 
 
         if self._job_to_schedule is not None:
 
@@ -1008,11 +1031,12 @@ class EagleHPCEnv(gym.Env):
                         action = POOL_TO_ACTION[best_pool]
                     else:
                         action = int(np.argmax(self._eligible_pools_mask(j)))
-                else:
-                    # Valid defer: cost is purely the wait introduced.
-                    # The waste gain is implicit: when the job eventually allocates
-                    # to the best pool it will receive a lower r_waste penalty,
-                    # which PPO learns to associate with the defer decision.
+                else: # Valid defer.
+                    self._defer_wall_sum  += j["wallclock_req"]
+                    self._defer_nodes_sum += j["nodes_req"]
+                    self._defer_mem_sum   += j["mem_req_mb"] / 1024.0
+                    self._defer_n         += 1
+
                     delay          = self._next_release_time(best_pool)
                     j["n_defers"] += 1
                     self.total_defers += 1
@@ -1044,7 +1068,7 @@ class EagleHPCEnv(gym.Env):
                     }
                     return self._get_obs(), reward, terminated, False, info
 
-            # -- Pool allocation (actions 0-3) --------------------------------
+            # -- Normal Pool allocation --------------------------------
             if action not in ACTION_TO_POOL:
                 pool_mask = self._eligible_pools_mask(self._job_to_schedule)
                 action    = int(np.argmax(pool_mask))
@@ -1054,6 +1078,14 @@ class EagleHPCEnv(gym.Env):
             job_id      = self._job_to_schedule["job_id"]
 
             if mask[self._pool_idx[target_pool]]:
+                
+                if _agent_action != ACTION_DEFER:
+                    _j = self._job_to_schedule
+                    self._alloc_wall_sum  += _j["wallclock_req"]
+                    self._alloc_nodes_sum += _j["nodes_req"]
+                    self._alloc_mem_sum   += _j["mem_req_mb"] / 1024.0
+                    self._alloc_n         += 1
+
                 head_job = self.pending_jobs[0] if self.pending_jobs else None
                 head_age = head_job["age"] if head_job else 0.0
                 job_age  = self._job_to_schedule["age"]
@@ -1141,6 +1173,14 @@ class EagleHPCEnv(gym.Env):
             "avg_gpu_waste_pct":  self.total_gpu_waste  / n * 100.0,
             "avg_defers_per_job": self.total_defers / n,
             "total_defers":       self.total_defers,
+            "mean_defer_walltime_h": (self._defer_wall_sum / self._defer_n / 3600.0) if self._defer_n else 0.0,
+            "mean_alloc_walltime_h": (self._alloc_wall_sum / self._alloc_n / 3600.0) if self._alloc_n else 0.0,
+            "mean_defer_nodes":      (self._defer_nodes_sum / self._defer_n) if self._defer_n else 0.0,
+            "mean_alloc_nodes":      (self._alloc_nodes_sum / self._alloc_n) if self._alloc_n else 0.0,
+            "mean_defer_mem_gb":     (self._defer_mem_sum / self._defer_n) if self._defer_n else 0.0,
+            "mean_alloc_mem_gb":     (self._alloc_mem_sum / self._alloc_n) if self._alloc_n else 0.0,
+            "n_defer_decisions":     self._defer_n,
+            "n_alloc_decisions":     self._alloc_n,
         }
 
     def render(self, mode="human", last_action=None):

@@ -303,7 +303,7 @@ def print_distribution(all_results: list, methods: list,
               f"|  {min(vals):6.2f} → {max(vals):6.2f}")
 
 
-# ── Aggregation (parametrised by SCALAR_KEYS, each script keeps its own) ──────
+# ── Aggregation ──────
 
 def _merge_action_counts(vals: list) -> dict:
     merged = {}

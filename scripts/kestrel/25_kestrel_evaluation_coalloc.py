@@ -119,7 +119,9 @@ SCALAR_KEYS = [
     "avg_defers_per_job", "total_defers",
     "invalid_action_count", "invalid_action_rate",
     "total_inference_time_s", "avg_inference_time_ms",
-    "p50_inference_time_ms", "p95_inference_time_ms", "p99_inference_time_ms"
+    "p50_inference_time_ms", "p95_inference_time_ms", "p99_inference_time_ms", "mean_defer_walltime_h",
+    "mean_alloc_walltime_h", "mean_defer_nodes", "mean_alloc_nodes", "mean_defer_mem_gb", 
+    "mean_alloc_mem_gb", "n_defer_decisions", "n_alloc_decisions",
 ]
 
 # ── Reporting ─────────────────────────────────────────────────────────────────

@@ -520,9 +520,9 @@ def evaluate_tetris_coalloc(env: KestrelHPCEnvCoalloc) -> Dict:
 SIMPLE_BASELINES = {
     "FirstFit": evaluate_fcfs_firstfit,
     "MemoryFitBest": evaluate_memory_fit_best,
+    "LoadBalance":   evaluate_loadbalance,
     "WorstFit":      evaluate_worst_fit,
     "Random":        evaluate_random,
-    "LoadBalance":   evaluate_loadbalance,
 }
 
 COALLOC_BASELINES = {
@@ -531,6 +531,6 @@ COALLOC_BASELINES = {
     #"WorstFit":      evaluate_worst_fit_coalloc,
     "BestFitCoalloc": evaluate_bestfit_coalloc,
     "GreedyCoalloc": evaluate_greedy_coalloc,
-    "Random":        evaluate_random_coalloc,
     "Tetris":        evaluate_tetris_coalloc,
+    "Random":        evaluate_random_coalloc,
 }

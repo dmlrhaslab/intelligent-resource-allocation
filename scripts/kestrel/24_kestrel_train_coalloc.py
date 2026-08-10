@@ -69,6 +69,7 @@ def main():
     parser.add_argument("--seed", type=int, default=0,
                         help="Random seed for RLlib, torch and the env's "
                              "training-window sampler (default: 0)")
+    parser.add_argument("--r-half-choice", type=float, default=0.40)
     args = parser.parse_args()
 
     n_runners       = args.workers
@@ -101,7 +102,7 @@ def main():
     print(f"\n  Reward weights:   α={args.alpha} β={args.beta} "
           f"γ={args.gamma} δ={args.delta} ε={args.eps} ε_look={args.eps_look}")
     print(f"  Co-alloc shaping: r_opportunity={args.r_opportunity} "
-          f"r_colocation={args.r_colocation}")
+          f"r_colocation={args.r_colocation} r_half_choice={args.r_half_choice}")
     print("=" * 70 + "\n")
 
     # ── Ray init ──────────────────────────────────────────────────────────────
@@ -153,6 +154,7 @@ def main():
         "eps_look":              args.eps_look,
         "r_opportunity_penalty": args.r_opportunity,
         "r_colocation_bonus":    args.r_colocation,
+        "r_half_choice":         args.r_half_choice,
     }
 
     register_env("kestrel-coalloc", lambda cfg: KestrelHPCEnvCoalloc(cfg))
@@ -218,9 +220,11 @@ def main():
             checkpoint_config=tune.CheckpointConfig(
                 checkpoint_frequency=10,
                 num_to_keep=5,
+                checkpoint_score_attribute="env_runners/episode_return_mean",
+                checkpoint_score_order="max",
             ),
             storage_path=str(CHECKPOINT_DIR),
-            name="ppo_kestrel_transformer_coalloc_v4",
+            name="ppo_kestrel_transformer_coalloc_v5",
             verbose=1,
         ),
     )

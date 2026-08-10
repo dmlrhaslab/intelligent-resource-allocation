@@ -3,10 +3,10 @@ Eagle HPC Environment with detailed metrics tracking
 =====================================================================
 """
 
-import bisect
 import numpy as np
 from typing import Dict, List, Optional
 from src.envs.eagle_env import EagleHPCEnv, POOL_NAMES, POOL_SPECS, POOL_TO_ACTION
+from src.utils.envs_warmup import is_synthetic
 
 
 class EagleHPCEnvWithMetrics(EagleHPCEnv):
@@ -19,21 +19,9 @@ class EagleHPCEnvWithMetrics(EagleHPCEnv):
       - Throughput (jobs/hour of simulation time)
       - Jain Fairness Index over wait times
       - Wait time standard deviation and 95th percentile
-      - Optional warm-up: pre-fills the cluster to a target utilization
-        before the first real scheduling decision, simulating a realistic
-        steady-state load rather than an empty-cluster start.
     """
 
-    def __init__(self, config: Optional[Dict] = None):
-        config = config or {}
-        # Warm-up parameters - consumed here, not passed to parent
-        self._warmup_utilization = float(config.pop("warmup_utilization", 0.0))
-        self._warmup_seed        = config.pop("warmup_seed", None)
-        super().__init__(config)
-
     def reset(self, *, seed=None, options=None):
-        obs, info = super().reset(seed=seed, options=options)
-
         self.completed_jobs_history: List[Dict] = []
         self.utilization_snapshots:  List[Dict] = []
         self._last_snapshot_time = 0.0
@@ -50,149 +38,17 @@ class EagleHPCEnvWithMetrics(EagleHPCEnv):
         # Per-job wait times for fairness/distribution metrics
         self._wait_times: List[float] = []
 
-        # Inject synthetic warm-up load if requested
-        if self._warmup_utilization > 0.0:
-            self._inject_warmup_jobs(self._warmup_utilization)
-            obs = self._get_obs()   # rebuild obs with warm-up cluster state
-
+        obs, info = super().reset(seed=seed, options=options)
         return obs, info
-
-    # ── Warm-up ───────────────────────────────────────────────────────────────
-
-    def _inject_warmup_jobs(self, target_utilization: float):
-        """
-        Pre-fill the cluster with synthetic running jobs until total core
-        utilization reaches approximately target_utilization.
-
-        Synthetic jobs are drawn from the first 200 real jobs in the episode
-        to ensure plausible resource footprints. Their remaining time is
-        sampled uniformly between 30 minutes and 8 hours, representing a
-        realistic mid-execution state.
-
-        The warm-up does NOT affect metrics accumulators (total_wait_time,
-        etc.) - synthetic jobs are excluded from all performance measurements.
-        Only real jobs scheduled after reset() count toward metrics.
-        """
-        rng = np.random.default_rng(self._warmup_seed)
-
-        total_cores    = self._total_cores
-        target_used    = target_utilization * total_cores
-        currently_used = total_cores - sum(self.pool_free_cores.values())
-
-        # Sample pool order: try standard first (largest), then others
-        pool_order = ["standard", "large", "huge", "gpu"]
-
-        # Collect candidate job profiles from the first real episode jobs
-        n_candidates = min(200, len(self._episode_indices))
-        candidates   = []
-        for idx in self._episode_indices[:n_candidates]:
-            job = self._row_to_job(int(idx))
-            if not self._is_permanently_infeasible(job):
-                candidates.append(job)
-
-        if not candidates:
-            return
-
-        attempts      = 0
-        max_attempts  = 5000
-        no_fit_streak = 0
-
-        while currently_used < target_used and attempts < max_attempts:
-            attempts += 1
-
-            # Pick a random real job as template - prefer small jobs for packing
-            template = candidates[int(rng.integers(0, len(candidates)))]
-
-            # Find an eligible pool with enough free space
-            mask     = self._eligible_pools_mask(template)
-            eligible = [POOL_NAMES[i] for i in range(len(POOL_NAMES)) if mask[i]]
-            if not eligible:
-                no_fit_streak += 1
-                if no_fit_streak > 200:
-                    break   # cluster is genuinely full, stop trying
-                continue
-            no_fit_streak = 0
-
-            # Prefer least-capable pool (best-fit) to spread load realistically
-            pool = next((p for p in pool_order if p in eligible), eligible[0])
-            spec = POOL_SPECS[pool]
-
-            nodes_used     = template["nodes_req"]
-            cores_consumed = nodes_used * spec["cores_per_node"]
-
-            # Allow slight overshoot (5%) to get close to target
-            if currently_used + cores_consumed > target_used * 1.05:
-                # Try to find a smaller job that fits exactly
-                small = [c for c in candidates
-                         if c["nodes_req"] * spec["cores_per_node"]
-                            <= (target_used - currently_used) * 1.1]
-                if not small:
-                    break   # nothing fits, stop
-                template       = small[int(rng.integers(0, len(small)))]
-                nodes_used     = template["nodes_req"]
-                cores_consumed = nodes_used * spec["cores_per_node"]
-                mask2          = self._eligible_pools_mask(template)
-                eligible2      = [POOL_NAMES[i] for i in range(len(POOL_NAMES)) if mask2[i]]
-                if not eligible2:
-                    continue
-                pool = next((p for p in pool_order if p in eligible2), eligible2[0])
-                spec = POOL_SPECS[pool]
-
-            # Remaining time: uniform between 30 min and 8 hours
-            remaining = float(rng.uniform(1800.0, 28800.0))
-
-            # Build synthetic running job (negative job_id = synthetic)
-            synthetic_job = {
-                **template,
-                "job_id":     -(attempts),          # negative = synthetic
-                "pool":       pool,
-                "start_time": self.current_time - remaining,
-                "remaining":  remaining,
-                # Waste metrics: use actual allocation vs request
-                "core_waste": (cores_consumed - template["cores_req"])
-                               / max(cores_consumed, 1),
-                "mem_waste":  max(0.0,
-                               spec["mem_gb"] * nodes_used
-                               - template["mem_req_mb"] / 1024.0)
-                               / max(spec["mem_gb"] * nodes_used, 1.0),
-                "gpu_waste":  0.0,
-            }
-            if spec["gpus"] > 0:
-                allocated_gpus = nodes_used * spec["gpus"]
-                synthetic_job["gpu_waste"] = (
-                    (allocated_gpus - template["gpus_req"])
-                    / max(allocated_gpus, 1)
-                )
-
-            # Deduct resources
-            self.pool_free_nodes[pool] -= nodes_used
-            self.pool_free_cores[pool] -= cores_consumed
-            pi = self._pool_idx[pool]
-            self._pfn[pi] -= nodes_used
-            self._pfc[pi] -= cores_consumed
-            if spec["gpus"] > 0:
-                self.free_gpu_slots -= nodes_used * spec["gpus"]
-
-            # Insert into running list sorted by remaining time
-            pos = bisect.bisect_right(self._running_keys, remaining)
-            self._running_keys.insert(pos, remaining)
-            self.running_jobs.insert(pos, synthetic_job)
-
-            currently_used += cores_consumed
-
-        achieved = (total_cores - sum(self.pool_free_cores.values())) / total_cores
-        n_synthetic = sum(1 for j in self.running_jobs if j["job_id"] < 0)
-        print(f"  Warm-up: {n_synthetic} synthetic jobs injected "
-              f"→ {achieved*100:.1f}% cluster utilization "
-              f"(target: {target_utilization*100:.0f}%)")
 
     # ── Override _complete_jobs - skip metrics for synthetic jobs ─────────────
 
     def _complete_jobs(self) -> float:
         """
         Pop finished jobs from the front of the sorted running list.
-        Synthetic warm-up jobs (job_id < 0) are released silently without
-        contributing to metrics accumulators.
+        Synthetic warm-up jobs are released silently: their nodes return to the
+        pool (so occupancy stays correct) but they contribute to no per-job
+        metric accumulator.
         """
         throughput_reward = 0.0
 
@@ -212,7 +68,7 @@ class EagleHPCEnvWithMetrics(EagleHPCEnv):
                 self.free_gpu_slots += job["nodes_req"] * spec_r["gpus"]
 
             # Synthetic warm-up jobs do not count toward metrics
-            if job["job_id"] < 0:
+            if is_synthetic(job):
                 continue
 
             self.jobs_completed += 1

@@ -109,7 +109,7 @@ MAX_MEM_MB     = 1536 * 1024   # largest GPU pool: 1536 GB
 MAX_WAIT_REF_S = 24 * 3600.0
 MAX_GPUS       = (108 + 24 + 24) * 4   # 624 total H100 slots
 
-EPISODE_TIMEOUT_S = 14 * 86400.0
+EPISODE_TIMEOUT_S = 45 * 86400.0
 
 # Observation space dimensions
 JOB_FEATS           = 7    # per pending job: nodes, cores, GPUs, mem, walltime, QoS, age
