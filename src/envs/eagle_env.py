@@ -305,6 +305,11 @@ class EagleHPCEnv(gym.Env):
         self.total_mem_waste  = 0.0
         self.total_gpu_waste  = 0.0
         self.total_defers     = 0
+        self.action_counts        = np.zeros(N_ACTIONS, dtype=np.int64)
+        self.defer_requested      = 0
+        self.defer_executed       = 0
+        self.defer_forced         = 0
+        self.invalid_action_count = 0
 
         self._defer_wall_sum  = 0.0
         self._defer_nodes_sum = 0.0
@@ -776,7 +781,8 @@ class EagleHPCEnv(gym.Env):
             # Accumulate episode metrics
             wait_time  = max(0.0, job["start_time"] - job["submit_sec"])
             turnaround = max(0.0, self.current_time - job["submit_sec"])
-            slowdown   = turnaround / max(job["wallclock_req"], 1.0)
+            #slowdown   = turnaround / max(job["wallclock_req"], 1.0)
+            slowdown = 1.0 + wait_time / max(job["run_time"], 10.0)
 
             self.total_wait_time  += wait_time
             self.total_turnaround += turnaround
@@ -1012,9 +1018,11 @@ class EagleHPCEnv(gym.Env):
             self._render_eligible        = self._eligible_pools(self._job_to_schedule)
             self._render_was_backfill    = self._is_backfill
             self._render_pool_free_nodes = dict(self.pool_free_nodes)
+            self.action_counts[action] += 1
 
             # -- Defer action -------------------------------------------------
             if action == ACTION_DEFER:
+                self.defer_requested += 1
                 j           = self._job_to_schedule
                 no_pool_now = not self._eligible_pools_mask(j).any()
                 starvation  = (j["n_defers"] >= MAX_DEFERS or
@@ -1025,6 +1033,7 @@ class EagleHPCEnv(gym.Env):
                                 self.pool_free_nodes[best_pool] < j["nodes_req"])
 
                 if starvation and not no_pool_now:
+                    self.defer_forced += 1
                     # Defer not valid: fall through to allocation.
                     if (best_pool is not None and
                             self._eligible_pools_mask(j)[self._pool_idx[best_pool]]):
@@ -1032,6 +1041,7 @@ class EagleHPCEnv(gym.Env):
                     else:
                         action = int(np.argmax(self._eligible_pools_mask(j)))
                 else: # Valid defer.
+                    self.defer_executed += 1    
                     self._defer_wall_sum  += j["wallclock_req"]
                     self._defer_nodes_sum += j["nodes_req"]
                     self._defer_mem_sum   += j["mem_req_mb"] / 1024.0
@@ -1131,6 +1141,7 @@ class EagleHPCEnv(gym.Env):
                 reward += r_wait + r_waste + r_look
             else:
                 reward -= 3.0  
+                self.invalid_action_count += 1 
 
         has_next, throughput = self._determine_schedulable_job()
         reward += throughput
@@ -1162,6 +1173,7 @@ class EagleHPCEnv(gym.Env):
         completed jobs. Used for evaluation and baseline comparison.
         """
         n = max(self.jobs_completed, 1)
+        n_decisions = max(int(self.action_counts.sum()), 1)
         return {
             "jobs_completed":     self.jobs_completed,
             "jobs_started":       self.jobs_started,
@@ -1181,6 +1193,25 @@ class EagleHPCEnv(gym.Env):
             "mean_alloc_mem_gb":     (self._alloc_mem_sum / self._alloc_n) if self._alloc_n else 0.0,
             "n_defer_decisions":     self._defer_n,
             "n_alloc_decisions":     self._alloc_n,
+
+            "action_counts": {i: int(c) for i, c in enumerate(self.action_counts)},
+
+            "pct_action_standard": float(self.action_counts[ACTION_STANDARD]) / n_decisions * 100.0,
+            "pct_action_large":    float(self.action_counts[ACTION_LARGE])    / n_decisions * 100.0,
+            "pct_action_huge":     float(self.action_counts[ACTION_HUGE])     / n_decisions * 100.0,
+            "pct_action_gpu":      float(self.action_counts[ACTION_GPU])      / n_decisions * 100.0,
+            "pct_action_defer":    float(self.action_counts[ACTION_DEFER])    / n_decisions * 100.0,
+
+            "defer_requested": self.defer_requested,
+            "defer_executed":  self.defer_executed,
+            "defer_forced":    self.defer_forced,
+
+            "defer_request_rate":  self.defer_requested / n_decisions * 100.0,
+            "defer_executed_rate": self.defer_executed  / n_decisions * 100.0,
+            "defer_forced_rate":   self.defer_forced / max(self.defer_requested, 1) * 100.0,
+
+            "invalid_action_count": self.invalid_action_count,
+            "invalid_action_rate":  self.invalid_action_count / n_decisions,
         }
 
     def render(self, mode="human", last_action=None):

@@ -226,7 +226,7 @@ def main():
                 num_to_keep=5,
             ),
             storage_path=str(CHECKPOINT_DIR),
-            name="ppo_kestrel_v6",
+            name="ppo_kestrel_v7",
             verbose=1,
         ),
     )

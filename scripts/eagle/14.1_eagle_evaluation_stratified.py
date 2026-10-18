@@ -126,19 +126,25 @@ SCALAR_KEYS = [
     "mean_defer_walltime_h", "mean_alloc_walltime_h", 
     "mean_defer_nodes", "mean_alloc_nodes", "mean_defer_mem_gb", 
     "mean_alloc_mem_gb", "n_defer_decisions", "n_alloc_decisions",
+    "pct_action_standard", "pct_action_large", 
+    "pct_action_huge", "pct_action_gpu", "pct_action_defer",
+    "defer_requested", "defer_executed", "defer_forced",
+    "defer_request_rate", "defer_executed_rate", "defer_forced_rate",
 ]
 
 
 # ── Reporting ─────────────────────────────────────
 
 def print_results_table(results: dict, title: str = "RESULTS"):
-    print("\n" + "=" * 105)
+    print("\n" + "=" * 138)
     print(title)
-    print("=" * 105)
+    print("=" * 138)
     print(f"{'Method':<20} {'Wait(h)':>8} {'P95Wait':>8} {'Slowdown':>9} "
           f"{'CoreW%':>8} {'MemW%':>7} {'Fairness':>9} "
-          f"{'Std%':>6} {'Lrg%':>6} {'Hug%':>6} {'GPU%':>6}  {'avgInf':>6} {'Jobs':>7}")
-    print("-" * 105)
+          f"{'Std%':>6} {'Lrg%':>6} {'Hug%':>6} {'GPU%':>6}  "
+          f"{'avgInf':>6} {'Jobs':>7} "
+          f"{'DefR':>5} {'DefE':>5} {'DefF':>6}")
+    print("-" * 138)
     for method, m in results.items():
         print(f"{method:<20} "
               f"{m.get('avg_wait_time_h',    0):>8.2f} "
@@ -152,18 +158,21 @@ def print_results_table(results: dict, title: str = "RESULTS"):
               f"{m.get('util_huge',          0)*100:>6.1f} "
               f"{m.get('util_gpu',           0)*100:>6.1f} "
               f"{m.get('avg_inference_time_ms', 0):>6.1f} "
-              f"{int(m.get('jobs_completed', 0)):>7}")
+              f"{int(m.get('jobs_completed', 0)):>7} "
+              f"{int(m.get('defer_requested', 0)):>5} "
+              f"{int(m.get('defer_executed', 0)):>5} "
+              f"{int(m.get('defer_forced', 0)):>6}")
 
 
 def print_vs_fcfs(averaged: dict, method_name: str):
-    """Generalized from print_ppo_vs_fcfs - works for PPO or DQN against FCFS+FirstFit."""
+    """Generalized from print_ppo_vs_fcfs - works for PPO or DQN against First-Fit."""
     if method_name not in averaged:
         return
     print("\n" + "=" * 105)
-    print(f"{method_name} vs FCFS+FirstFit  (averaged across all windows)")
+    print(f"{method_name} vs First-Fit  (averaged across all windows)")
     print("=" * 105)
     m    = averaged[method_name]
-    base = averaged.get("FCFS+FirstFit", {})
+    base = averaged.get("First-Fit", {})
     for metric, label, higher_better in [
         ("avg_wait_time_h",     "Wait time     ", False),
         ("p95_wait_time_h",     "P95 wait time ", False),
@@ -246,7 +255,7 @@ def main():
     if not args.baselines_only:
         try:
             cp_path    = Path(args.checkpoint) if args.checkpoint else CHECKPOINT_DIR
-            checkpoint = find_best_checkpoint(cp_path, "PPO_eagle-scheduler_*", "PPO")
+            checkpoint = find_best_checkpoint(cp_path, "PPO_eagle-scheduler_afc35*", "PPO")
             print("\nLoading PPO policy (once, reused across all windows)...")
             ppo_action_fn, _ = load_ppo_policy(checkpoint)
         except Exception as e:

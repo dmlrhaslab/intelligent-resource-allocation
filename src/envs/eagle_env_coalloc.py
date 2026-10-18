@@ -883,7 +883,8 @@ class EagleHPCEnvCoalloc(gym.Env):
 
             wait_time  = max(0.0, job["start_time"] - job["submit_sec"])
             turnaround = max(0.0, self.current_time  - job["submit_sec"])
-            slowdown   = turnaround / max(job["wallclock_req"], 1.0)
+            #slowdown   = turnaround / max(job["wallclock_req"], 1.0)
+            slowdown = 1.0 + wait_time / max(job["run_time"], 10.0)
 
             self.total_wait_time  += wait_time
             self.total_turnaround += turnaround

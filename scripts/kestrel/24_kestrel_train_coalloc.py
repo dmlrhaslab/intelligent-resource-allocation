@@ -224,7 +224,7 @@ def main():
                 checkpoint_score_order="max",
             ),
             storage_path=str(CHECKPOINT_DIR),
-            name="ppo_kestrel_transformer_coalloc_v5",
+            name="ppo_kestrel_transformer_coalloc_v6",
             verbose=1,
         ),
     )

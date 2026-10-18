@@ -392,7 +392,7 @@ def main():
     if not args.baselines_only:
         try:
             cp_path    = Path(args.checkpoint) if args.checkpoint else CHECKPOINT_DIR
-            checkpoint = find_best_checkpoint(cp_path, "PPO_eagle-coalloc_*", "PPO")
+            checkpoint = find_best_checkpoint(cp_path, "PPO_eagle-coalloc_416d3*", "PPO")
             print("\nLoading PPO policy (once, reused across all windows)...")
             ppo_action_fn, ppo_obs_dim = load_ppo_policy(checkpoint)
             probe_obs_dim(ppo_obs_dim, base_env_config, label="PPO")

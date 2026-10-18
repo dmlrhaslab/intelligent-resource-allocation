@@ -62,7 +62,7 @@ def parse_args():
                    help="Path to checkpoint dir. Auto-detects latest if omitted.")
     p.add_argument("--baselines-only",     action="store_true",
                    help="Skip PPO and run baselines only")
-    p.add_argument("--warmup", type=float, default=0.8,
+    p.add_argument("--warmup", type=float, default=0.0,
                help="Fraction of each pool's nodes pre-filled with synthetic "
                     "running jobs (0 = idle cluster)")
     return p.parse_args()
@@ -204,7 +204,7 @@ def main():
     if not args.baselines_only:
         try:
             cp_path    = Path(args.checkpoint) if args.checkpoint else CHECKPOINT_DIR
-            checkpoint = find_best_checkpoint(cp_path, "PPO_kestrel-scheduler_*")
+            checkpoint = find_best_checkpoint(cp_path, "PPO_kestrel-scheduler_109a3*")
             print("\nLoading PPO policy (once, reused across all windows)...")
             action_fn, _ = load_set_transformer_policy(checkpoint, SetTransformerScheduler, "set_transformer_kestrel")
         except Exception as e:

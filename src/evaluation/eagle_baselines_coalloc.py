@@ -8,7 +8,7 @@ Action space - Discrete(9)
   2 = large/full      3 = large/half
   4 = huge/full       5 = huge/half
   6 = gpu/full        7 = gpu/half
-  8 = defer           (never selected by these baselines)
+  8 = defer           (only by random)
 
 Baselines:
   FirstFit            - first eligible pool, full slot. Slurm-like default and
@@ -173,16 +173,13 @@ def evaluate_worstfit(env: EagleHPCEnvCoalloc) -> Dict:
 # ── Random ────────────────────────────────────────────────────────────────────
 
 def evaluate_random(env: EagleHPCEnvCoalloc, seed: int = 42) -> Dict:
-    """Random valid full-slot action. Absolute lower bound."""
+    """Random valid action, including half-slot and defer. Absolute lower bound."""
     rng = np.random.default_rng(seed)
 
     def policy(env, obs):
         mask = obs["action_mask"]
-        eligible = [POOL_TO_FULL_ACTION[p] for p in FIRSTFIT_ORDER
-                    if mask[POOL_TO_FULL_ACTION[p]] > 0]
-        if not eligible:
-            return _pick_full_action(mask, FIRSTFIT_ORDER)
-        return int(rng.choice(eligible))
+        valid = [i for i in range(N_ACTIONS) if mask[i] > 0]
+        return int(rng.choice(valid)) if valid else 0
 
     return _run_episode(env, policy)
 
