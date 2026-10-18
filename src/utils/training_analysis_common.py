@@ -1,9 +1,7 @@
 """
 training_analysis_common.py
 =============================
-Shared harness for the training-log analysis scripts: 11 (Eagle DQN),
-12 (Eagle PPO), 20 (Kestrel PPO) - and any future one (e.g. a Kestrel DQN
-analysis script, mirroring 11).
+Shared harness for the training-log analysis scripts.
 """
 
 import json

@@ -1,23 +1,21 @@
 """
 Baseline scheduling policies for Eagle HPC environment
 =======================================================================
-Compatible with EagleHPCEnv (4-action space, no defer).
+Compatible with EagleHPCEnv.
 
 Key design:
   - The env presents exactly one job per step (already determined by
-    FCFS + easy backfill). Baselines decide WHICH pool only.
+    FCFS + easy backfill). Baselines decide which pool only.
 
-Action space: Discrete(4) - for baselines
-  0 = standard · 1 = large · 2 = huge · 3 = gpu
+Action space: Discrete(4) for baselines without deferring
 
 Baselines:
-  FirstFit  - first eligible pool (standard→large→huge→gpu)
+  First-Fit      - first eligible pool (standard→large→huge→gpu)
                    Represents real SLURM default behaviour - O(1), no search.
-  MemoryFitBest  - pool with minimum memory waste for this job.
-                   Informed heuristic - upper bound for simple approaches.
+  MemoryFitBest  - pool with minimum memory waste for this job.                 
   Load Balance   - spread load across pools, weighted by how well the job
                    fills a node.
-  WorstFit       - most-capable eligible pool (worst-fit, lower bound)
+  Worst-Fit       - most-capable eligible pool (worst-fit, lower bound)
   Random         - random valid action (absolute lower bound)
 """
 
@@ -103,7 +101,7 @@ def _loadbalance_action(env, mask: np.ndarray, job: Dict,
     shapes, which exist only in the co-allocation env (clean vs mixed node);
     see evaluate_tetris_coalloc.
 
-    Here demand is normalised per node rather than per pool, and availability
+    Here demand is normalized per node rather than per pool, and availability
     is the pool's free fraction, so the score reads as "prefer the emptier
     pool among those the job fills well".
     """
@@ -151,8 +149,7 @@ def _worstfit_action(mask: np.ndarray) -> Optional[int]:
 def _safe_action(action: Optional[int], obs: Dict) -> int:
     """
     Fall back to first valid action from the mask if action is None
-    or points to an ineligible pool. Defensive - should never trigger
-    in practice because the env guarantees at least one eligible pool.
+    or points to an ineligible pool.
     """
     if action is not None:
         mask = obs.get("action_mask", np.ones(4))

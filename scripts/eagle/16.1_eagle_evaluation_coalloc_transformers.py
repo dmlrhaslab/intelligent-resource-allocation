@@ -80,7 +80,7 @@ def parse_args():
 def load_ppo_policy(checkpoint_path: Path):
     return load_set_transformer_policy(
         checkpoint_path, SetTransformerScheduler, "set_transformer_eval_ppo",
-    )  # default output_layer_key="logits_layer.weight", no extra model_kwargs
+    )
 
 
 def load_dqn_policy(checkpoint_path: Path):
@@ -469,7 +469,7 @@ def main():
     by_period = aggregate_by_period(all_window_results, period_ids, args.n_periods, SCALAR_KEYS)
 
     # ── Report ─────────────────────────────────────────────────────────────────
-    print_results(averaged, title=f"AVERAGED RESULTS ({n_windows} windows × "
+    print_results(averaged, title=f"AVERAGED RESULTS ({n_windows} windows x "
                                    f"{args.episode_jobs:,} jobs)")
     print_vs_fcfs(averaged, "PPO")
     print_vs_fcfs(averaged, "DQN")

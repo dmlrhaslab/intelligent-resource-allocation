@@ -7,7 +7,7 @@ import gymnasium as gym
 
 class SetTransformerScheduler(TorchModelV2, nn.Module):
     """
-    Set Transformer para Kestrel HPC Scheduler.
+    Set Transformer for Kestrel HPC Scheduler.
     """
 
     def __init__(self, obs_space, action_space, num_outputs, model_config, name):

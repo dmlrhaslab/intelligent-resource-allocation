@@ -37,11 +37,23 @@ PROJECT_ROOT   = Path(__file__).parent.parent.parent
 CHECKPOINT_DIR = PROJECT_ROOT / "checkpoints"
 RESULTS_DIR    = PROJECT_ROOT / "results" / "eagle" / "training" / f"training_analysis_{timestamp}"
 
-PLOT_TITLE = "Eagle PPO Training Analysis - Detailed Diagnostics"
+PLOT_TITLE = "Eagle Co-allocation PPO Training Analysis"
 
 
 def plot_convergence(df: pd.DataFrame, output_dir: Path):
     output_dir.mkdir(parents=True, exist_ok=True)
+
+    # ── Font sizes ────────────────────────────────────────────────────────────
+    SCALE = 1.6
+    plt.rcParams.update({
+        "font.size":         11 * SCALE,
+        "axes.titlesize":    14 * SCALE,
+        "axes.labelsize":    12 * SCALE,
+        "xtick.labelsize":   11 * SCALE,
+        "ytick.labelsize":   11 * SCALE,
+        "legend.fontsize":    10 * SCALE,
+        "figure.titlesize":  15 * SCALE,
+    })
 
     # ── Identify important columns ────────────────────────────────────────────
     reward_col, len_col = find_reward_and_length_cols(df)
@@ -55,8 +67,8 @@ def plot_convergence(df: pd.DataFrame, output_dir: Path):
 
     x = df["training_iteration"] if "training_iteration" in df.columns else df.index
 
-    fig, axes = plt.subplots(3, 2, figsize=(16, 14))
-    fig.suptitle(PLOT_TITLE, fontsize=16, fontweight="bold")
+    fig, axes = plt.subplots(3, 2, figsize=(14, 11.5))
+    fig.suptitle(PLOT_TITLE, fontweight="bold")
 
     # 1. Episode Return / 2. Episode Length (shared panels)
     plot_episode_return(axes[0, 0], df, x, reward_col)
@@ -111,17 +123,17 @@ def plot_convergence(df: pd.DataFrame, output_dir: Path):
         ax.plot(x, ratio, color="#e67e22", linewidth=1.8)
         ax.axhline(20, color="orange", linestyle="--", alpha=0.5, label="VF starts to dominate")
         ax.axhline(50, color="red",    linestyle="--", alpha=0.5, label="VF dominates strongly")
-        ax.set_title("Policy Stability (VF Loss / Policy Loss ratio)")
+        ax.set_title("Policy Stability")
         ax.set_ylabel("Ratio")
         ax.set_yscale("log")
-        ax.legend(fontsize=8)
+        ax.legend()
         ax.grid(alpha=0.3)
     else:
         ax.text(0.5, 0.5, "Loss data not found", ha="center", va="center")
         ax.axis("off")
 
     plt.tight_layout()
-    path = output_dir / "training_diagnostics.png"
+    path = output_dir / "training_diagnostics.pdf"
     plt.savefig(path, dpi=300, bbox_inches="tight")
     plt.close()
     print(f"  Detailed diagnostics plot saved: {path}")
@@ -134,20 +146,20 @@ def plot_convergence(df: pd.DataFrame, output_dir: Path):
 
     if entropy_col and df[entropy_col].notna().any():
         last_ent = df[entropy_col].iloc[-1]
-        status = "✓ healthy" if last_ent > 0.5 else "LOW - increase entropy_coeff"
+        status = "✓ healthy" if last_ent > 0.5 else "Low: increase entropy_coeff"
         print(f"  entropy (last):      {last_ent:.4f}   {status}")
 
     if vf_exp_col and df[vf_exp_col].notna().any():
         last_vf = df[vf_exp_col].iloc[-1]
-        status = "✓ Good" if last_vf > 0.7 else "Weak - increase batch size or epochs" if last_vf > 0.4 else "✗ Very weak"
+        status = "✓ Good" if last_vf > 0.7 else "Weak: increase batch size or epochs" if last_vf > 0.4 else "Very weak"
         print(f"  vf_explained (last): {last_vf:.3f}   {status}")
 
     if vf_loss_col and policy_loss_col:
         last_vfl = abs(df[vf_loss_col].iloc[-1])
         last_pl  = abs(df[policy_loss_col].iloc[-1])
         ratio    = last_vfl / max(last_pl, 1e-8)
-        status   = "VF dominates strongly - reduce vf_clip_param" if ratio > 50 else \
-                   "VF dominates - reduce vf_clip_param" if ratio > 20 else "✓ Balanced"
+        status   = "VF dominates strongly: reduce vf_clip_param" if ratio > 50 else \
+                   "VF dominates: reduce vf_clip_param" if ratio > 20 else "✓ Balanced"
         print(f"  vf_loss / policy_loss: {ratio:.0f}x   {status}")
 
     if approx_kl_col and df[approx_kl_col].notna().any():
@@ -162,6 +174,7 @@ def main():
     print("EAGLE TRAINING ANALYSIS")
     print("=" * 80 + "\n")
 
+    # PPO_eagle-coalloc and PPO_eagle-scheduler
     exp_dir = find_latest_experiment(CHECKPOINT_DIR, "PPO_eagle-coalloc*", "PPO")
     df      = load_training_results(exp_dir)
 

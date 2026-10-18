@@ -4,7 +4,7 @@
 Stratified evaluation of the PPO co-allocation agent vs baselines on the
 Kestrel test set.
 
-KestrelHPCEnvCoalloc environment (Discrete(11): 5 pools x {full, half} + defer).
+KestrelHPCEnvCoalloc environment (Discrete(11)).
 
 Action space - Discrete(11):
   0  standard / full    1  standard / half

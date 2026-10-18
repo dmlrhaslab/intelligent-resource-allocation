@@ -19,15 +19,15 @@ from matplotlib.patches import Patch
 
 # ── Colour palette ────────────────────────────────────────────────────────────
 METHOD_COLORS = {
-    "PPO":           "#2ecc71",  # verde
-    "DQN":           "#1c6b0c",  # verde escuro
-    "FirstFit":      "#3498db",  # azul
-    "MemoryFitBest": "#f39c12",  # laranja
-    "WorstFit":      "#e74c3c",  # vermelho
-    "Random":        "#95a5a6",  # cinzento
-    "Tetris":        "#d4ac0d",  # dourado
-    "BestFitCoalloc":       "#8e44ad",  # roxo escuro
-    "GreedyCoalloc": "#9b59b6",  # roxo
+    "PPO":           "#2ecc71",  # green
+    "DQN":           "#1c6b0c",  # dark green
+    "FirstFit":      "#3498db",  # blue
+    "MemoryFitBest": "#f39c12",  # orange
+    "WorstFit":      "#e74c3c",  # red
+    "Random":        "#95a5a6",  # grey
+    "Tetris":        "#d4ac0d",  # gold
+    "BestFitCoalloc":       "#8e44ad",  # dark purple
+    "GreedyCoalloc": "#9b59b6",  # purple
     "LoadBalance":   "#16a085",  # teal
 }
 
@@ -151,7 +151,7 @@ def _plot_bar(metrics_dict: Dict[str, Dict], output_dir: Path):
 
 def _plot_radar(metrics_dict: Dict[str, Dict], output_dir: Path):
     """
-    Radar / spider chart. Metrics are normalised so that 1.0 = worst,
+    Radar / spider chart. Metrics are normalized so that 1.0 = worst,
     0.0 = best - so a smaller area means better performance.
     """
     radar_metrics = [

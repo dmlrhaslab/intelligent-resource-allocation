@@ -68,8 +68,7 @@ def main():
     parser.add_argument("--window-size",     type=int,   default=32)
     parser.add_argument("--sample-timeout",  type=float, default=600.0)
     parser.add_argument("--ray-address",     type=str,   default=None)
-    # Standard reward weights (same meaning as 15_eagle_train_coalloc.py -
-    # these configure the ENV, not the algorithm)
+    
     parser.add_argument("--alpha",    type=float, default=0.50)
     parser.add_argument("--beta",     type=float, default=0.05)
     parser.add_argument("--gamma",    type=float, default=0.50)
@@ -150,8 +149,6 @@ def main():
     print("=" * 70 + "\n")
 
     # ── Ray init ──────────────────────────────────────────────────────────────
-    # Registers the custom model in every worker process; without this, remote env_runners may 
-    # not have "eagle_scheduler_dqn" registered when RLlib tries to build the model there.
     def _register_models():
         import sys
         from pathlib import Path

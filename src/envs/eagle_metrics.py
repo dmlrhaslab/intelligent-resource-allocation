@@ -32,7 +32,7 @@ class EagleHPCEnvWithMetrics(EagleHPCEnv):
         self.utilization_snapshots: List[Dict] = []
         self._last_snapshot_time = 0.0
 
-        # Resource-time integral per pool (node·seconds used)
+        # Resource-time integral per pool
         self.pool_node_time: Dict[str, float] = {p: 0.0 for p in POOL_NAMES}
 
         # Per-job wait times for fairness/distribution metrics
@@ -41,7 +41,7 @@ class EagleHPCEnvWithMetrics(EagleHPCEnv):
         obs, info = super().reset(seed=seed, options=options)
         return obs, info
 
-    # ── Override _complete_jobs - collect extra per-job metrics ───────────────
+    # ── Override _complete_jobs  ───────────────────────────────
 
     def _complete_jobs(self) -> float:
         """
@@ -112,7 +112,7 @@ class EagleHPCEnvWithMetrics(EagleHPCEnv):
 
         return throughput_reward
 
-    # ── Override step - capture utilization snapshots + invalid actions ───────
+    # ── Override step ───────────────────────────────────────
 
     def step(self, action: int):
         """

@@ -3,7 +3,7 @@ kestrel_env_coalloc.py
 =======================
 Kestrel HPC Scheduling Environment with Co-allocation Support.
 
-Kestrel hardware (NREL, 2023-2025):
+Kestrel hardware (NREL Kestrel, 2023-2025):
   standard : 2240 nodes, 104 cores (Intel Xeon Sapphire Rapids), 256 GB RAM
   bigmem   :   64 nodes, 104 cores (Intel Xeon Sapphire Rapids), 1024 GB RAM
   gpu_384  :  108 nodes, 128 cores (AMD Genoa), 384 GB RAM,  4x H100 SXM GPUs
@@ -25,12 +25,12 @@ Each physical node has 2 symmetric sockets:
 Node states per pool (explicit counters, never derived from each other):
   pool_nodes_full_free : both slots free
   pool_nodes_mixed     : exactly one slot occupied, one free
-  pool_nodes_occupied  : both slots occupied (derived, for observation only)
+  occupied nodes       : derived as capacity - full_free - mixed
 
 Invariant (checked on every assignment/release):
-  pool_nodes_full_free + pool_nodes_mixed + pool_nodes_occupied = pool_capacity
+  pool_nodes_full_free + pool_nodes_mixed + occupied = pool_capacity
 
-pool_free_nodes (nodes with >= 1 slot free) is always computed as:
+pool_free_nodes (nodes with >= 1 slot free) is:
   pool_nodes_full_free + pool_nodes_mixed
 
 Action space - Discrete(11):
@@ -46,33 +46,6 @@ Action space - Discrete(11):
   9  gpu_1536 / half
   10 defer
 
-Running jobs use absolute finish_time (current_time + run_time) rather than
-a decrementing remaining counter, per kestrel_env.py's design - critical for
-Kestrel where jobs run for days. _advance_time skips directly to the next
-event without iterating over all running jobs. _complete_jobs fires when
-finish_time <= current_time.
-
-Reward structure (Kestrel weights, extended with co-allocation terms):
-  r_wait        = -alpha * weighted (80% head age / 20% job age) * queue factor
-  r_core        = -beta  * core_waste   (meaningful: 104 vs 128 cores/node)
-  r_mem         = -gamma * mem_waste    (primary pool-selection signal)
-  r_look        = +eps_look if FCFS head schedulable after this assignment
-  r_thru        = +eps per job completed during time advance
-  r_scarcity    = -POOL_SCARCITY_WEIGHT[pool] * occupancy_fraction
-  r_gpu_misuse  = -GPU_MISUSE_PENALTY if CPU job placed on GPU pool while a
-                  CPU pool still has capacity (full-slot allocations only)
-  r_opportunity = -r_opportunity_penalty for half-slot allocations that
-                  fragment scarce pools when a cheaper pool / full slot
-                  could satisfy the job, or under queue pressure
-  r_colocation  = +r_colocation_bonus when a half-slot allocation fills an
-                  already-mixed node (completes the pair)
-  r_half_choice = ±r_half_choice * (0.5 + 0.5*max(queue_pressure, node_scarcity))
-                  symmetric half-vs-full incentive; +w for half, -w for full
-                  when a half slot is appropriate and available, 0 otherwise
-  r_defer       = -alpha * delay_norm * saturation/congestion multipliers
-                  (defer path only)
-
-Final normalisation: reward / 10.0, clipped to [-8, 8].
 """
 
 import bisect
@@ -101,7 +74,7 @@ TOTAL_NODES = sum(s["nodes"] for s in POOL_SPECS.values())  # 2460
 GPU_POOL_NAMES = {"gpu_384", "gpu_768", "gpu_1536"}
 CPU_POOL_NAMES = {"standard", "bigmem"}
 
-# Order matters: smallest/cheapest first - used for opportunity penalty.
+# Order matters: smallest/cheapest first.
 POOL_MEM_ORDER = ["standard", "bigmem", "gpu_384", "gpu_768", "gpu_1536"]
 
 # Cores per socket (half-slot) per pool - node cores / 2.
@@ -109,7 +82,7 @@ CORES_PER_SOCKET: Dict[str, int] = {
     p: spec["cores_per_node"] // 2 for p, spec in POOL_SPECS.items()
 }
 
-# Half-slot memory (50% of node memory) per pool.
+# Half-slot GPU allocation (50% of node GPUs).
 HALF_MEM_GB: Dict[str, float] = {
     p: spec["mem_gb"] / 2.0 for p, spec in POOL_SPECS.items()
 }
@@ -151,12 +124,12 @@ EPISODE_TIMEOUT_S = 45 * 86400.0
 
 # Observation space dimensions ------------------------------------------------
 JOB_FEATS           = 7         # per pending job: nodes, cores, GPUs, mem, walltime, QoS, age
-RUN_FEATS           = 8         # per running job: remaining, nodes, cores, one-hot pool (5 bits in 5 slots)
+RUN_FEATS           = 8         # remaining, nodes, cores, one-hot pool (5)
 RUN_WINDOW          = 16        # number of running jobs shown (soonest to complete)
 QUEUE_AGG_FEATS     = 8         # aggregate queue statistics
 POOL_RELEASE_FEATS  = N_POOLS   # 5: min remaining time per pool
 IS_BACKFILL_FEATS   = 1         # 1 if current job is a backfill candidate
-ELIGIBLE_MASK_FEATS = N_ACTIONS   # 11: feasibility bits for the current job (incl. defer)
+ELIGIBLE_MASK_FEATS = N_ACTIONS   # 11: feasibility bits for the current job
 MEM_FIT_FEATS       = N_ACTIONS   # 11: mem_req / alloc_mem per action
 DEFER_FEATS         = 3           # wait_norm, n_defers_norm, defer_cost_norm
 CLUSTER_FEATS       = N_POOLS * 4 + 6   # per-pool: free_cores, free_nodes, half_slots_free,
@@ -171,8 +144,7 @@ POOL_SCARCITY_WEIGHT: Dict[str, float] = {
     "gpu_1536": 0.60,
 }
 
-# GPU misuse penalty - applied when a CPU job is placed on a GPU pool (full
-# slot) while standard/bigmem (full) still has capacity.
+# GPU misuse penalty
 GPU_MISUSE_PENALTY = 0.75
 
 
@@ -196,8 +168,8 @@ class KestrelHPCEnvCoalloc(gym.Env):
         self.alpha    = config.get("alpha",    0.50)   # wait time penalty weight
         self.beta     = config.get("beta",     0.15)   # core waste penalty weight
         self.gamma    = config.get("gamma",    0.45)   # memory waste penalty weight
-        self.delta    = config.get("delta",    0.20)   # GPU waste penalty weight (unused in reward, kept for API compat)
-        self.eps      = config.get("eps",      0.00)   # throughput bonus per completed job
+        self.delta    = config.get("delta",    0.20)   # GPU waste penalty weight
+        self.eps      = config.get("eps",      0.00)   # throughput bonus per completed job (not used)
         self.eps_look = config.get("eps_look", 0.20)   # lookahead bonus
 
         self.r_opportunity_penalty = config.get("r_opportunity_penalty", 0.15)
@@ -224,7 +196,7 @@ class KestrelHPCEnvCoalloc(gym.Env):
 
         self._build_spaces()
 
-        # Pre-compute pool capacity arrays (constant throughout training).
+        # Pre-compute pool capacity arrays that are constant throughout training.
         self._pool_nodes_cap     = np.array([POOL_SPECS[p]["nodes"]
                                              for p in POOL_NAMES], dtype=np.int32)
         self._pool_cores_cap     = np.array([POOL_SPECS[p]["nodes"] * POOL_SPECS[p]["cores_per_node"]
@@ -302,7 +274,7 @@ class KestrelHPCEnvCoalloc(gym.Env):
         })
         self.action_space = spaces.Discrete(N_ACTIONS)
 
-    # ── State helpers (always derived, never stored independently) ────────────
+    # ── State helpers ─────────────────────────────────────────────
 
     def _free_nodes(self, pool: str) -> int:
         """Nodes with at least one slot free = full_free + mixed."""
@@ -332,7 +304,7 @@ class KestrelHPCEnvCoalloc(gym.Env):
         self._pending_keys: List[float] = []
         self.pending_jobs:  List[Dict]  = []
 
-        # Running list: sorted by finish_time (absolute) via bisect.
+        # Running list: sorted by finish_time via bisect.
         self._running_keys: List[float] = []
         self.running_jobs:  List[Dict]  = []
 
@@ -344,7 +316,7 @@ class KestrelHPCEnvCoalloc(gym.Env):
         self.total_gpu_waste  = 0.0
         self.total_defers     = 0
 
-        # ── Co-allocation behaviour counters (additive metrics only) ───────
+        # ── Co-allocation behaviour counters ───────
         self._half_slot_actions  = 0   # number of half-slot allocations made
         self._colocation_fills   = 0   # half-slot allocations that filled an already-mixed node 
         self.action_counts        = np.zeros(N_ACTIONS, dtype=np.int64)
@@ -364,7 +336,7 @@ class KestrelHPCEnvCoalloc(gym.Env):
         self._alloc_n         = 0
 
         # ── Co-allocation node state ────────
-        # Invariant: full_free + mixed + occupied = pool_capacity (always)
+        # Invariant: full_free + mixed + occupied = pool_capacity
         # pool_free_nodes = full_free + mixed  (derived, never stored)
         self.pool_nodes_full_free: Dict[str, int] = {
             n: s["nodes"] for n, s in POOL_SPECS.items()
@@ -387,8 +359,7 @@ class KestrelHPCEnvCoalloc(gym.Env):
             for p in GPU_POOL_NAMES
         )
 
-        # NumPy mirrors of free full-nodes and free cores - used in eligibility checks.
-        self._pfn = np.array([self.pool_nodes_full_free[p] for p in POOL_NAMES], dtype=np.int32)
+# NumPy mirrors of free full-nodes and free cores. Used in eligibility checks.        self._pfn = np.array([self.pool_nodes_full_free[p] for p in POOL_NAMES], dtype=np.int32)
         self._pfc = np.array([self.pool_free_cores[p] for p in POOL_NAMES], dtype=np.int32)
 
         if self.eval_start_idx is not None:
@@ -435,20 +406,18 @@ class KestrelHPCEnvCoalloc(gym.Env):
         this job.
 
         CPU jobs (gpus_req == 0):
-          Eligible for ALL pools (including GPU pools), full or half slot,
-          subject to node/core/memory fit. The agent learns to prefer CPU
-          pools via the GPU misuse penalty in step().
+          Eligible for all pools (including GPU pools), full or half slot,
+          subject to node/core/memory fit.
 
         GPU jobs (gpus_req > 0):
           Only eligible for GPU pools with sufficient free GPU slots.
-          Standard and bigmem are excluded (no GPU hardware). Half-slot GPU
-          allocations require gpus_req <= HALF_GPUS[pool].
+          Half-slot GPU allocations require gpus_req <= HALF_GPUS[pool].
 
         Parameters
         ----------
         against_capacity : bool
             False (default): check current free resources.
-            True: check pool maximum capacity - used by
+            True: check pool maximum capacity, used by
             _is_permanently_infeasible and _best_eligible_action.
         """
         nodes  = job["nodes_req"]
@@ -533,7 +502,7 @@ class KestrelHPCEnvCoalloc(gym.Env):
         return not self._eligible_actions_mask(job, against_capacity=True).any()
 
     def _eligible_pools(self, job: Dict) -> List[str]:
-        """Return 'pool/slot' labels currently eligible for this job (for external use / render)."""
+        """Return labels for currently eligible pool/slot actions and defer."""
         mask = self._eligible_actions_mask(job)
         result = [f"{ACTION_TO_POOL_SLOT[i][0]}/{ACTION_TO_POOL_SLOT[i][1]}"
                   for i in range(N_ACTIONS - 1) if mask[i]]
@@ -589,9 +558,9 @@ class KestrelHPCEnvCoalloc(gym.Env):
 
     def _next_release_time_for_action(self, target_action: int) -> float:
         """
-        Return the time until the earliest running job in the target action's
-        pool completes (frees either a full node or a half-slot).
-        remaining = finish_time - current_time (finish_time design).
+        Return the time until the earliest running job in the target pool
+        completes. The returned value is used as an estimate of when resources
+        may become available for the deferred job.
         Falls back to 300 s if the pool has no running jobs.
         """
         pool, _ = ACTION_TO_POOL_SLOT[target_action]
@@ -646,7 +615,7 @@ class KestrelHPCEnvCoalloc(gym.Env):
             nid: dict(st) for nid, st in self._mixed_node_slots.items()
         }
 
-        # running_jobs is sorted by finish_time - simulate completions in order.
+        # running_jobs is sorted by finish_time.
         for job in self.running_jobs:
             pool = job["pool"]
             spec = POOL_SPECS[pool]
@@ -737,10 +706,8 @@ class KestrelHPCEnvCoalloc(gym.Env):
 
     def _determine_schedulable_job(self) -> bool:
         """
-        Find the next job to present to the agent using FCFS + easy
-        backfill. See kestrel_env.py for the original algorithm description;
-        eligibility here uses _eligible_actions_mask (action-based, covering
-        both full and half slots).
+        Find the next job to present to the agent using FCFS + easy backfill.
+
         """
         _last_completed = self.jobs_completed
         _last_arrived   = self.job_idx
@@ -856,7 +823,7 @@ class KestrelHPCEnvCoalloc(gym.Env):
 
         spec = POOL_SPECS[pool]
         pi   = self._pool_idx[pool]
-        running_node_id = None  # only set for half-slot jobs
+        running_node_id = None
 
         if slot_config == "full":
             nodes_used      = job["nodes_req"]
@@ -1136,9 +1103,8 @@ class KestrelHPCEnvCoalloc(gym.Env):
 
         The waste ratio alone provides only a weak learning signal for small jobs. 
         This term rewards selecting a half slot when appropriate and penalizes 
-        unnecessary full-node allocations, 
-        with the reward increasing under higher queue pressure and node scarcity. 
-        It returns 0 when co-allocation is not applicable.
+        unnecessary full-node allocations, with the reward increasing under higher 
+        queue pressure and node scarcity. It returns 0 when co-allocation is not applicable.
         """
         if job["nodes_req"] != 1:
             return 0.0
@@ -1268,7 +1234,7 @@ class KestrelHPCEnvCoalloc(gym.Env):
         # ── 5. Backfill flag ───────────────────────────────────────────────────
         buf[self._rel_end] = 1.0 if self._is_backfill else 0.0
 
-        # ── 6. Eligible action mask (incl. defer bit) ──────────────────────────
+        # ── 6. Eligible action mask ────────────────────────────────────────────
         if self._job_to_schedule is not None:
             elig = self._eligible_actions_mask(self._job_to_schedule).copy()
             elig[DEFER_ACTION] = float(self._can_defer(self._job_to_schedule))
@@ -1288,8 +1254,8 @@ class KestrelHPCEnvCoalloc(gym.Env):
                               else spec["mem_gb"] * 0.5)
                 if alloc_mem > 0 and mem_req_gb <= alloc_mem:
                     buf[off + action] = mem_req_gb / alloc_mem
-                # else: 0.0 - doesn't fit or zero memory request
-            # buf[off + DEFER_ACTION] stays 0.0 (no allocation for defer)
+                # else: 0.0
+            # buf[off + DEFER_ACTION] stays 0.0
 
         # ── 8. Defer features ──────────────────────────────────────────────────
         off = self._mf_end
@@ -1353,28 +1319,34 @@ class KestrelHPCEnvCoalloc(gym.Env):
 
     def step(self, action: int) -> Tuple:
         """
-        Execute one scheduling decision and advance the simulation.
+         Execute one scheduling decision and advance the simulation.
 
         Reward components:
-          r_wait        = -alpha * weighted (80% head age / 20% job age), normalised,
-                          amplified by queue pressure.
-          r_core        = -beta  * core_waste.
-          r_mem         = -gamma * mem_waste (skipped under standard-pool
-                          spillover, as in kestrel_env.py).
-          r_gpu_waste   = -GPU_WASTE_PENALTY * (wasted_gpus / allocated_gpus)
-          r_look        = +eps_look if FCFS head schedulable after this assignment.
-          r_thru        = +eps per job completed during time advance.
-          r_scarcity    = -POOL_SCARCITY_WEIGHT[pool] * occupancy_fraction.
-          r_gpu_misuse  = -GPU_MISUSE_PENALTY if a CPU job is placed
-                          on a GPU pool full or half.
-          r_opportunity = penalty for fragmenting half-slot allocations
-                          (half-slot actions only).
-          r_colocation  = bonus for filling an already-mixed node
-                          (half-slot actions only).
-          r_defer       = -alpha * delay_norm * saturation/congestion
-                          multipliers (defer path only).
+        r_wait        = -alpha * weighted head/job age, amplified by queue pressure.
+        r_core        = -beta * core_waste.
+        r_mem         = -gamma * mem_waste, except for secondary-pool spillover
+                        when the standard pool is above 90% occupancy.
+        r_gpu_waste   = -delta * gpu_waste.
+        r_look        = +eps_look if the FCFS head becomes schedulable after
+                        the current allocation.
+        r_thru        = +eps per job completed during time advancement.
+        r_scarcity    = -POOL_SCARCITY_WEIGHT[pool] * pool occupancy.
+        r_gpu_misuse  = -GPU_MISUSE_PENALTY when a CPU job is placed on a GPU
+                        pool while a CPU pool still has full-slot capacity.
+        r_opportunity = penalty for half-slot allocations that fragment scarce
+                        resources when a cheaper pool could satisfy the job or
+                        when higher-pool queue pressure exists.
+        r_colocation  = +r_colocation_bonus when a half-slot allocation fills
+                        an already-mixed node.
+        r_half_choice = symmetric incentive for choosing half vs. full allocation
+                        when a suitable half-slot is available.
+        r_defer       = penalty based on estimated delay, pool saturation, and
+                        queue congestion for valid defer actions.
 
-        Final normalisation: reward / 10.0, clipped to [-8, 8].
+        Invalid actions fall back to the first currently feasible allocation;
+        if no feasible allocation exists, a fixed penalty is applied.
+
+        The final reward is divided by 10 and clipped to [-8, 8].
         """
         reward = 0.0
         _agent_action = action  
@@ -1497,7 +1469,7 @@ class KestrelHPCEnvCoalloc(gym.Env):
             mask = self._eligible_actions_mask(self._job_to_schedule)
 
             if not mask[action]:
-                # Invalid action: fall back to best available action.
+                # Invalid action: fall back to the first feasible action.
                 valid_actions = np.where(mask > 0)[0]
                 if len(valid_actions) > 0:
                     action = int(valid_actions[0])
@@ -1525,7 +1497,7 @@ class KestrelHPCEnvCoalloc(gym.Env):
                     0.2 * min(job_age  / MAX_WAIT_REF_S, 1.0)
                 ) * (1.0 + queue_factor)
 
-                # ── GPU misuse penalty (full-slot only) ─────────────────────────
+                # ── GPU misuse penalty ─────────────────────────
                 r_gpu_misuse = 0.0
                 if (job["gpus_req"] == 0 and pool in GPU_POOL_NAMES):
                     cpu_pool_available = any(
@@ -1547,9 +1519,6 @@ class KestrelHPCEnvCoalloc(gym.Env):
                 r_colocation = 0.0
                 if slot_config == "half" and filled_existing:
                     r_colocation = self._colocation_bonus(pool)
-                    # _assign_job already consumed the mixed slot, so
-                    # pool_nodes_mixed[pool] was decremented; bonus reflects
-                    # the state *before* this assignment via filled_existing.
 
                 running = next(
                     (j for j in self.running_jobs if j["job_id"] == job_id), None
@@ -1560,9 +1529,8 @@ class KestrelHPCEnvCoalloc(gym.Env):
                     r_core = -self.beta * running["core_waste"]
                     r_gpu_waste = -self.delta * running["gpu_waste"]
 
-                    # SPILLOVER IMMUNITY: if standard is saturated (>90%) and
-                    # we use a secondary pool, don't penalize memory waste -
-                    # it's the cost of draining the queue.
+                    # If standard is saturated (>90%) and we use a secondary pool, 
+                    # don't penalize memory waste - it's the cost of draining the queue.
                     standard_occ = 1.0 - (self._free_nodes("standard") / POOL_SPECS["standard"]["nodes"])
                     is_spillover = (standard_occ > 0.90) and (pool != "standard")
 

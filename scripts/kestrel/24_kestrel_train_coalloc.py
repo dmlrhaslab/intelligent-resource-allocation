@@ -25,7 +25,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
 from src.models.set_transformer_kestrel_ppo import SetTransformerScheduler
 from src.envs.kestrel_env_coalloc import KestrelHPCEnvCoalloc
-from src.utils.curriculum_callback import CurriculumCallback
+#from src.utils.curriculum_callback import CurriculumCallback
 
 ModelCatalog.register_custom_model("set_transformer_kestrel", SetTransformerScheduler)
 

@@ -60,10 +60,10 @@ def create_temporal_split(
     df = pd.read_parquet(RAW_PARQUET)
     print(f"  Total jobs: {len(df):,}")
 
-    # Sort by submit_time — critical for temporal split integrity
+    # Sort by submit_time 
     df = df.sort_values("submit_time").reset_index(drop=True)
 
-    # Temporal cutoff: last test_ratio of the timeline
+    # Temporal cutoff
     t_min = df["submit_time"].min()
     t_max = df["submit_time"].max()
     timeline_duration = t_max - t_min
@@ -91,7 +91,7 @@ def create_temporal_split(
     print(f"  Approx train episodes: {n_train_episodes:,}")
     print(f"  Approx test episodes:  {n_test_episodes:,}")
 
-    # State distribution across splits (sanity check)
+    # State distribution across splits
     for split_name, split_df in [("Train", train_df), ("Test", test_df)]:
         state_dist = split_df["state"].value_counts(normalize=True) * 100
         print(f"\n  {split_name} state distribution:")
@@ -152,7 +152,7 @@ def main():
     print(f"  Train: {info['n_train']:,} jobs")
     print(f"  Test:  {info['n_test']:,} jobs")
     print()
-    print("Next step: python scripts/19_kestrel_train.py")
+    print("Next step: Train Kestrel scheduler")
     print("=" * 70)
 
 

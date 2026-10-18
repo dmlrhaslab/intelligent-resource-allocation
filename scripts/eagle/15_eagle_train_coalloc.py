@@ -2,9 +2,9 @@
 15_eagle_train_coalloc.py
 =========================
 PPO training script for the Eagle HPC scheduler with co-allocation support.
-
-Uses EagleHPCEnvCoalloc with a standard MLP policy. 
 The co-allocation environment adds half-slot actions for intra-node job sharing.
+
+Uses RLlib with event-driven EagleHPCEnvCoalloc. 
 
 """
 
@@ -29,7 +29,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
 from src.envs.eagle_env_coalloc import EagleHPCEnvCoalloc
 from src.models.set_transformer_eagle_ppo import SetTransformerScheduler as EagleScheduler
-from src.utils.curriculum_callback import CurriculumCallback
+#from src.utils.curriculum_callback import CurriculumCallback
 ModelCatalog.register_custom_model("eagle_scheduler", EagleScheduler)
 
 # ── Paths ─────────────────────────────────────────────────────────────────────
@@ -87,7 +87,7 @@ def main():
     rollout_fragment = episode_steps
 
     print("\n" + "=" * 70)
-    print("EAGLE PPO TRAINING - Co-allocation")
+    print("EAGLE PPO TRAINING with Co-allocation")
     print("=" * 70)
 
     info         = load_split_info()
@@ -262,7 +262,7 @@ def main():
           else "  Best reward:    N/A")
     print(f"  Checkpoint:     {best.checkpoint}")
     print()
-    print("Next step: python scripts/16_eagle_evaluation_coalloc.py")
+    print("Next step: python scripts/16_eagle_coalloc_evaluation.py")
     print("=" * 70)
 
     ray.shutdown()

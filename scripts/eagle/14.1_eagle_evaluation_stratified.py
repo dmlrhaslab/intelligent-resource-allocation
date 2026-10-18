@@ -78,7 +78,7 @@ def parse_args():
 def load_ppo_policy(checkpoint_path: Path):
     return load_set_transformer_policy(
         checkpoint_path, EagleSchedulerPPO, "set_transformer_eagle_ppo",
-    )  # default output_layer_key="logits_layer.weight", no extra model_kwargs
+    )
 
 
 def load_dqn_policy(checkpoint_path: Path):
@@ -165,7 +165,7 @@ def print_results_table(results: dict, title: str = "RESULTS"):
 
 
 def print_vs_fcfs(averaged: dict, method_name: str):
-    """Generalized from print_ppo_vs_fcfs - works for PPO or DQN against First-Fit."""
+    """Generalized from print_ppo_vs_fcfs. Works for PPO or DQN against First-Fit."""
     if method_name not in averaged:
         return
     print("\n" + "=" * 105)
@@ -217,7 +217,7 @@ def main():
     args = parse_args()
 
     print("\n" + "=" * 76)
-    print("EAGLE SETTRANSFORMER - STRATIFIED EVALUATION")
+    print("EAGLE STRATIFIED EVALUATION")
     print("=" * 76 + "\n")
 
     info      = load_split_info(SPLIT_INFO)
@@ -250,7 +250,7 @@ def main():
     print("\nLoading test dataset...")
     data_ref, _ = load_dataset(test_path)
 
-    # PPO - the base model, loaded unless --baselines-only
+    # PPO
     ppo_action_fn = None
     if not args.baselines_only:
         try:
@@ -261,7 +261,7 @@ def main():
         except Exception as e:
             print(f"WARNING: Could not load PPO - {e}\n")
 
-    # DQN - opt-in via --dqn, evaluated in the same windows as PPO
+    # DQN - opt-in via --dqn
     dqn_action_fn = None
     if args.dqn and not args.baselines_only:
         try:
@@ -300,7 +300,7 @@ def main():
         window_results = {}
         next_idx = 1
 
-        # PPO always first (base), DQN second if enabled
+        # PPO always first, DQN second if enabled
         for method_name, action_fn in [("PPO", ppo_action_fn), ("DQN", dqn_action_fn)]:
             if action_fn is None:
                 continue

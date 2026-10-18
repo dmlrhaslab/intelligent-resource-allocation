@@ -3,10 +3,10 @@ Baseline scheduling policies for Kestrel HPC environments
 =======================================================================
 Shared module for both Kestrel evaluation scripts:
 
-  - "simple"  baselines -> KestrelHPCEnv        (script 23, Discrete(6):
-                            5 pools + defer, full-slot only)
-  - "coalloc" baselines -> KestrelHPCEnvCoalloc  (script 25, Discrete(11):
-                            5 pools x {full, half} + defer)
+  - "base"  baselines -> KestrelHPCEnv (Discrete(6): 5 pools 
+                                            + defer, full-slot only)
+  - "coalloc" baselines -> KestrelHPCEnvCoalloc  (Discrete(11):
+                                            5 pools x {full, half} + defer)
 
 Both environments share the same 5-pool physical layout (standard, bigmem,
 gpu_384, gpu_768, gpu_1536), so the pool-ordering tables and the shared
@@ -14,15 +14,15 @@ runner/latency utilities below are common to both families. The action
 encodings differ (plain pool index vs pool+slot pair), so the per-family
 functions are kept separate rather than unified behind one signature.
 
-Baselines (simple / KestrelHPCEnv):
+Baselines (base / KestrelHPCEnv):
   evaluate_fcfs_firstfit  - first eligible pool (standard->bigmem->gpu tiers)
-  evaluate_memory_fit_best- pool with minimum normalised memory waste
+  evaluate_memory_fit_best- pool with minimum normalized memory waste
   evaluate_worst_fit      - most-capable eligible pool (lower bound)
   evaluate_random         - random valid action (absolute lower bound)
 
 Baselines (coalloc / KestrelHPCEnvCoalloc):
   evaluate_fcfs_firstfit_coalloc  - first eligible pool, always full slot
-  evaluate_memory_fit_best_coalloc - min normalised memory waste, full slot
+  evaluate_memory_fit_best_coalloc - min normalized memory waste, full slot
   evaluate_worst_fit_coalloc      - most-capable eligible pool, full slot
   evaluate_random_coalloc         - random valid action (incl. half/defer)
   evaluate_greedy_coalloc         - prefers half slot on a mixed node first,
@@ -55,11 +55,11 @@ from src.envs.kestrel_env_coalloc import (
     GPU_POOL_NAMES,
 )
 
-# Pool order, cheapest/smallest first - used by FirstFit in both families.
+# Pool order, cheapest/smallest first: used by FirstFit in both families.
 # Same physical pools in both envs (standard, bigmem, gpu_384, gpu_768, gpu_1536).
 FIRSTFIT_ORDER = ["standard", "bigmem", "gpu_384", "gpu_768", "gpu_1536"]
 
-# Pool order, most-capable first - used by WorstFit in both families.
+# Pool order, most-capable first: used by WorstFit in both families.
 WORSTFIT_ORDER = ["gpu_1536", "gpu_768", "gpu_384", "bigmem", "standard"]
 
 
@@ -117,7 +117,7 @@ def _run_episode(env, policy_fn) -> Dict:
 def _memoryfit_action(mask: np.ndarray, job: Dict, pool_names, pool_specs,
                        pool_to_action: Dict[str, int]) -> Optional[int]:
     """
-    Pool where memory waste is minimised, normalised by pool capacity
+    Pool where memory waste is minimised, normalized by pool capacity
     """
     mem_req_gb = job["mem_req_mb"] / 1024.0
     nodes      = max(job["nodes_req"], 1)
@@ -136,12 +136,11 @@ def _memoryfit_action(mask: np.ndarray, job: Dict, pool_names, pool_specs,
 
 
 # ===============================================================================
-# SIMPLE family - KestrelHPCEnv, Discrete(6): 5 pools + defer
+# BASE family - KestrelHPCEnv, Discrete(6): 5 pools + defer
 # ===============================================================================
 
-def _pick_pool_action_simple(mask: np.ndarray, pool_order: list) -> Optional[int]:
-    """First eligible pool in a named order. Never selects defer directly -
-    defer (index 5) is only reached via the _safe_action fallback below."""
+def _pick_pool_action_base(mask: np.ndarray, pool_order: list) -> Optional[int]:
+    """First eligible pool in a named order. """
     for pool in pool_order:
         action = POOL_TO_ACTION[pool]
         if mask[action] > 0:
@@ -149,8 +148,8 @@ def _pick_pool_action_simple(mask: np.ndarray, pool_order: list) -> Optional[int
     return None
 
 
-def _safe_action_simple(action: Optional[int], obs: Dict) -> int:
-    """Fall back to the first valid action from the mask (may be defer)
+def _safe_action_base(action: Optional[int], obs: Dict) -> int:
+    """Fall back to the first valid action from the mask
     if action is None or ineligible."""
     mask = obs.get("action_mask", np.ones(SIMPLE_N_ACTIONS))
     if action is not None and mask[action] > 0:
@@ -161,23 +160,23 @@ def _safe_action_simple(action: Optional[int], obs: Dict) -> int:
 
 def evaluate_fcfs_firstfit(env: KestrelHPCEnv) -> Dict:
     """FCFS + FirstFit: first eligible pool, standard->bigmem->gpu tiers.
-    Represents SLURM default behaviour - primary baseline."""
+    Represents SLURM default behaviour, the primary baseline."""
     def policy(env, obs):
-        action = _pick_pool_action_simple(obs["action_mask"], FIRSTFIT_ORDER)
-        return _safe_action_simple(action, obs)
+        action = _pick_pool_action_base(obs["action_mask"], FIRSTFIT_ORDER)
+        return _safe_action_base(action, obs)
     return _run_episode(env, policy)
 
 
 def evaluate_memory_fit_best(env: KestrelHPCEnv) -> Dict:
-    """Pool with minimum normalised memory waste. Informed upper bound."""
+    """Pool with minimum normalized memory waste. Informed upper bound."""
     def policy(env, obs):
         job = env._job_to_schedule
         if job is None:
-            return _safe_action_simple(None, obs)
+            return _safe_action_base(None, obs)
         action = _memoryfit_action(obs["action_mask"], job,
                                     SIMPLE_POOL_NAMES, SIMPLE_POOL_SPECS,
                                     POOL_TO_ACTION)
-        return _safe_action_simple(action, obs)
+        return _safe_action_base(action, obs)
     return _run_episode(env, policy)
 
 
@@ -188,13 +187,13 @@ def evaluate_worst_fit(env: KestrelHPCEnv) -> Dict:
     instead of reversed(range(N_ACTIONS)), which used to hit ACTION_DEFER
     (index 5) before any real pool whenever defer was eligible."""
     def policy(env, obs):
-        action = _pick_pool_action_simple(obs["action_mask"], WORSTFIT_ORDER)
-        return _safe_action_simple(action, obs)
+        action = _pick_pool_action_base(obs["action_mask"], WORSTFIT_ORDER)
+        return _safe_action_base(action, obs)
     return _run_episode(env, policy)
 
 
 def evaluate_random(env: KestrelHPCEnv, seed: int = 42) -> Dict:
-    """Random valid action (may include defer). Absolute lower bound."""
+    """Random valid action (include defer). Absolute lower bound."""
     rng = np.random.default_rng(seed)
 
     def policy(env, obs):
@@ -217,7 +216,7 @@ def _loadbalance_action(env, mask: np.ndarray, job: Dict,
     emptiness - with a 1/cap_nodes^2 term that overwhelmingly favours the
     smallest pool.
 
-    Here demand is normalised per node rather than per pool, and availability
+    Here demand is normalized per node rather than per pool, and availability
     is the pool's free fraction, so the score reads as "prefer the emptier
     pool among those the job fills well".
     """
@@ -258,8 +257,8 @@ def evaluate_loadbalance(env) -> Dict:
     def policy(env, obs):
         job = env._job_to_schedule
         if job is None:
-            return _safe_action_simple(None, obs)
-        return _safe_action_simple(
+            return _safe_action_base(None, obs)
+        return _safe_action_base(
             _loadbalance_action(env, obs["action_mask"], job, SIMPLE_POOL_NAMES, SIMPLE_POOL_SPECS, POOL_TO_ACTION), obs)
     return _run_episode(env, policy)
 
@@ -297,7 +296,7 @@ def evaluate_fcfs_firstfit_coalloc(env: KestrelHPCEnvCoalloc) -> Dict:
 
 
 def evaluate_memory_fit_best_coalloc(env: KestrelHPCEnvCoalloc) -> Dict:
-    """Full-slot pool with minimum normalised memory waste."""
+    """Full-slot pool with minimum normalized memory waste."""
     action_counts = _coalloc_action_counts()
 
     def policy(env, obs):
@@ -316,10 +315,7 @@ def evaluate_memory_fit_best_coalloc(env: KestrelHPCEnvCoalloc) -> Dict:
 
 def evaluate_worst_fit_coalloc(env: KestrelHPCEnvCoalloc) -> Dict:
     """Most-capable eligible pool, always full slot. Lower bound.
-
-    (This one was already correct in script 25 - _pick_full_action already
-    excluded defer explicitly. Kept here unchanged for parity with the
-    simple family's naming.)"""
+    """
     action_counts = _coalloc_action_counts()
 
     def policy(env, obs):
@@ -349,8 +345,7 @@ def evaluate_greedy_coalloc(env: KestrelHPCEnvCoalloc) -> Dict:
     (fills the pair immediately, generating the colocation bonus). Falls
     back to half-slot on a fresh node, then to FirstFit full-slot.
 
-    Co-allocation-aware heuristic - directly comparable to the learned
-    PPO policy's half-slot decisions.
+    Co-allocation-aware heuristic.
     """
     action_counts = _coalloc_action_counts()
     counters = {"half": 0, "coloc": 0}
@@ -359,7 +354,7 @@ def evaluate_greedy_coalloc(env: KestrelHPCEnvCoalloc) -> Dict:
         mask   = obs["action_mask"]
         action = None
 
-        # 1. Prefer half-slot on a mixed node (co-location bonus target)
+        # 1. Prefer half-slot on a mixed node
         for pool in FIRSTFIT_ORDER:
             half_a = POOL_TO_HALF_ACTION.get(pool)
             if half_a is None or mask[half_a] == 0:
@@ -460,7 +455,7 @@ def _target_residual(env, pool: str, slot: str, gpus_req: int):
     """
     spec = COALLOC_POOL_SPECS[pool]
     if slot == "full":
-        return 1.0, 1.0, 1.0                      # whole clean node
+        return 1.0, 1.0, 1.0
 
     open_nodes = env._open_half_slots[pool]
     node_id = None
@@ -474,7 +469,7 @@ def _target_residual(env, pool: str, slot: str, gpus_req: int):
                     break
 
     if node_id is None:
-        return 1.0, 1.0, 1.0                      # allocator will open a clean node
+        return 1.0, 1.0, 1.0
 
     gpu_used = env._mixed_node_slots[node_id]["gpu_used"]
     gpu_free = (spec["gpus"] - gpu_used) / spec["gpus"] if spec["gpus"] else 0.0

@@ -5,9 +5,7 @@ PPO training script for the Kestrel HPC scheduler.
 
 Uses RLlib with event-driven KestrelHPCEnv.
 Episodes are defined by a fixed number of jobs (default: 2000),
-sampled randomly from the training set to ensure diverse coverage
-of the 2018-2022 workload patterns.
-
+sampled randomly from the training set to ensure diverse coverage.
 """
 
 import os
@@ -28,7 +26,7 @@ from src.models.set_transformer_kestrel_ppo import SetTransformerScheduler
 from src.envs.kestrel_env import KestrelHPCEnv
 
 ModelCatalog.register_custom_model("set_transformer_kestrel", SetTransformerScheduler)
-from src.utils.curriculum_callback import CurriculumCallback
+#from src.utils.curriculum_callback import CurriculumCallback
 
 # ── Paths ─────────────────────────────────────────────────────────────────────
 DATA_DIR       = Path("./data/Kestrel/processed")
@@ -114,12 +112,12 @@ def main():
 
     print(f"Ray cluster resources: {ray.cluster_resources()}\n")
 
-    # Load dataset ONCE in driver; workers receive a zero-copy reference.
+    # Load dataset once in driver; workers receive a zero-copy reference.
     print("Loading dataset into Ray object store (once)...")
     import pandas as pd
     import numpy as np
 
-    # Only job-intrinsic features - no user/account/partition to avoid leakage.
+    # Only job-intrinsic features.
     NEEDED_COLS = [
         "submit_time", "wallclock_req", "nodes_req", "processors_req",
         "gpus_req", "mem_req", "qos_enc", "run_time",
@@ -206,7 +204,6 @@ def main():
         #.callbacks(CurriculumCallback)
         .debugging(log_level="WARN", seed=args.seed)
         .reporting(
-            # Must be >= train_batch to avoid empty iterations.
             min_sample_timesteps_per_iteration=train_batch * 2,
         )
     )

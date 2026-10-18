@@ -112,12 +112,12 @@ def main():
 
     print(f"Ray cluster resources: {ray.cluster_resources()}\n")
 
-    # Load dataset ONCE in driver; workers receive a zero-copy reference.
+    # Load dataset once in driver; workers receive a zero-copy reference.
     print("Loading dataset into Ray object store (once)...")
     import pandas as pd
     import numpy as np
 
-    # Only job-intrinsic features - no user/account/partition to avoid leakage.
+    # Only job-intrinsic features.
     NEEDED_COLS = [
         "submit_time", "wallclock_req", "nodes_req", "processors_req",
         "gpus_req", "mem_req", "qos", "run_time",
@@ -141,7 +141,6 @@ def main():
     col_index  = {c: i for i, c in enumerate(df.columns)}
     data_array = df.to_numpy(dtype="float32")
 
-    # Note: n_partitions removed - partition_enc no longer in observation space.
     data_ref = ray.put({"data": data_array, "col_index": col_index})
     print(f"  Dataset in object store: {data_array.nbytes / 1e9:.2f} GB "
           f"({len(data_array):,} jobs, shared across all workers)")
@@ -209,7 +208,6 @@ def main():
         )
         .debugging(log_level="WARN", seed=args.seed)
         .reporting(
-            # Must be >= train_batch to avoid empty iterations.
             min_sample_timesteps_per_iteration=train_batch * 2,
         )
     )
@@ -257,7 +255,7 @@ def main():
           else "  Best reward:    N/A")
     print(f"  Checkpoint:     {best.checkpoint}")
     print()
-    print("Next step: python scripts/14_eagle_evaluation_transformer.py or 14.1_eagle_evaluate_stratified.py")
+    print("Next step: python scripts/14.1_eagle_evaluation_stratified.py")
     print("=" * 70)
 
     ray.shutdown()

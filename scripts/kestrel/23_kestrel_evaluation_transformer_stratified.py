@@ -166,7 +166,7 @@ def main():
     args = parse_args()
 
     print("\n" + "=" * 76)
-    print("KESTREL STRATIFIED EVALUATION - PPO / DQN vs Baselines")
+    print("KESTREL STRATIFIED EVALUATION")
     print("=" * 76 + "\n")
 
     info      = load_split_info(SPLIT_INFO)
@@ -369,7 +369,7 @@ def main():
     total_time = time.time() - t_start_total
     print(f"\n  Total time  : {total_time/60:.1f} min")
     print("\n" + "=" * 76)
-    print("STRATIFIED EVALUATION COMPLETE - PPO / DQN vs Baselines")
+    print("STRATIFIED EVALUATION COMPLETE - PPO vs Baselines")
     print("=" * 76)
 
 
