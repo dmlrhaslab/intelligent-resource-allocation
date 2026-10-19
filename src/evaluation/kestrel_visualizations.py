@@ -4,16 +4,14 @@ kestrel_visualizations.py
 Shared visualization and metrics-saving utilities for both Kestrel
 evaluation scripts.
 
-Kestrel has 5 pools: standard, bigmem, gpu_384, gpu_768, gpu_1536 (NOT the
-3-pool standard/bigmem/gpu layout this file assumed before - that was stale
-relative to kestrel_env.py / kestrel_env_coalloc.py's actual POOL_SPECS).
+Kestrel has 5 pools: standard, bigmem, gpu_384, gpu_768, gpu_1536.
 
 Design for "one file, two callers":
   - Panels that only need scalar metrics work unmodified, since
     both KestrelHPCEnv.get_metrics() and KestrelHPCEnvCoalloc.get_metrics()
     populate the same util_<pool> / avg_*_pct / jain_fairness_index keys.
-  - Co-allocation-only panel is auto-detected: it only renders if at least 
-    one method's metrics dict actually hasthese keys.
+  - Co-allocation-only panel is auto-detected, so it only renders if at least 
+    one method's metrics dict actually has these keys.
   - Action distribution needs an action_labels map ({int: str}) since the
     two envs use different action encodings (6 actions: pool+defer vs 11
     actions: pool+slot+defer).
@@ -27,7 +25,7 @@ from typing import Dict, Optional
 from matplotlib.patches import Patch
 
 
-# -- Pool layout (canonical, 5 pools) --------------------------------------------
+# -- Pool layout -----------------------------------------------------------------
 
 POOL_NAMES = ["standard", "bigmem", "gpu_384", "gpu_768", "gpu_1536"]
 
@@ -43,16 +41,16 @@ POOL_DISPLAY = {
 # -- Colour palette ---------------------------------------------------------------
 
 METHOD_COLORS = {
-"PPO":                  "#2ecc71",  # verde
-"DQN":                  "#1c6b0c",  # verde escuro
-"FirstFit":             "#3498db",  # azul
-"MemoryFitBest":        "#f39c12",  # laranja
-"WorstFit":             "#e74c3c",  # vermelho
-"Random":               "#95a5a6",  # cinzento
-"GreedyCoalloc":        "#9b59b6",  # roxo
-"BestFitCoalloc":       "#8e44ad",  # roxo escuro
-"Tetris":               "#d4ac0d",  # amarelo dourado
-"LoadBalance":          "#16a085",
+    "PPO":                  "#2ecc71",  # green
+    "DQN":                  "#1c6b0c",  # dark green
+    "FirstFit":             "#3498db",  # blue
+    "MemoryFitBest":        "#f39c12",  # orange
+    "WorstFit":             "#e74c3c",  # red
+    "Random":               "#95a5a6",  # grey
+    "GreedyCoalloc":        "#9b59b6",  # purple
+    "BestFitCoalloc":       "#8e44ad",  # dark purple
+    "Tetris":               "#d4ac0d",  # golden yellow
+    "LoadBalance":          "#16a085",  # teal
 }
 
 LEGEND_NAMES = {
@@ -101,7 +99,7 @@ def plot_comparison(metrics_dict: Dict[str, Dict], output_dir,
       2. comparison_radar.png  - radar chart (+ half_slot_rate arm if present)
       3. utilization.png       - 5-pool utilization breakdown
       4. action_dist.png       - action distribution (only if action_labels
-                                  given AND at least one method has a
+                                  given and at least one method has a
                                   non-all-zero action_counts)
       5. fairness_bar.png      - Jain Fairness Index + wait time distribution
       6. coalloc_metrics.png   - half-slot/colocation/defers (auto-detected,
@@ -436,7 +434,7 @@ def _plot_coalloc_metrics(metrics_dict: Dict[str, Dict], output_dir: Path):
     print(f"  Co-alloc:    {path.name}")
 
 
-# -- Utilization time series (single method) ---------------------------------------------
+# -- Utilization time series --------------------------------------------
 
 def plot_utilization_timeseries(snapshots: list, method: str, output_dir) -> None:
     if not snapshots:

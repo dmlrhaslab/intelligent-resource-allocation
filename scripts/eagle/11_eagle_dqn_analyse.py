@@ -3,8 +3,6 @@
 ==================================
 Analyse DQN (Rainbow-lite) training convergence from Ray Tune logs.
 
-Reads progress.csv from the LATEST DQN experiment across all subdirs
-of checkpoints/
 
 Produces diagnostics specific to DQN:
   - Episode return and length
@@ -13,12 +11,6 @@ Produces diagnostics specific to DQN:
   - Gradient norm
   - Estimated epsilon-greedy exploration decay (from schedule config,
     since epsilon itself isn't logged by RLlib in progress.csv)
-
-Console output includes convergence assessment and a DQN health check,
-including an explicit warning if epsilon hasn't decayed enough by the
-last logged iteration (the exact miscalibration issue we've been
-tracking - training conclusions aren't meaningful while epsilon is
-still high).
 """
 
 import argparse
@@ -43,7 +35,7 @@ PROJECT_ROOT   = Path(__file__).parent.parent.parent
 CHECKPOINT_DIR = PROJECT_ROOT / "checkpoints"
 RESULTS_DIR    = PROJECT_ROOT / "results" / "eagle" / "training" / f"training_analysis_dqn_{timestamp}"
 
-PLOT_TITLE = "Eagle DQN Training Analysis - Detailed Diagnostics"
+PLOT_TITLE = "Eagle DQN Training Analysis"
 
 
 def estimate_epsilon(env_steps: pd.Series, initial_epsilon: float,
@@ -80,7 +72,7 @@ def plot_dqn_diagnostics(df: pd.DataFrame, output_dir: Path,
     fig, axes = plt.subplots(3, 2, figsize=(16, 14))
     fig.suptitle(PLOT_TITLE, fontsize=16, fontweight="bold")
 
-    # 1. Episode Return / 2. Episode Length (shared panels)
+    # 1. Episode Return / 2. Episode Length
     plot_episode_return(axes[0, 0], df, x, reward_col)
     plot_episode_length(axes[0, 1], df, x, len_col)
 
@@ -161,7 +153,7 @@ def plot_dqn_diagnostics(df: pd.DataFrame, output_dir: Path,
         last_min_q  = df[min_q_col].iloc[-1] if min_q_col else float("nan")
         last_max_q  = df[max_q_col].iloc[-1] if max_q_col else float("nan")
         status = "✓ bounded" if abs(last_mean_q) < 1e3 and abs(last_min_q) < 1e6 else \
-                 "✗ EXPLODING - check mask sentinel vs FLOAT_MIN"
+                 "X EXPLODING - check mask sentinel vs FLOAT_MIN"
         print(f"  mean_q (last):       {last_mean_q:.4f}   [{last_min_q:.3f}, {last_max_q:.3f}]   {status}")
 
     if td_col and df[td_col].notna().any():
@@ -175,8 +167,8 @@ def plot_dqn_diagnostics(df: pd.DataFrame, output_dir: Path,
         last_eps   = estimate_epsilon(pd.Series([last_steps]), initial_epsilon,
                                        final_epsilon, epsilon_timesteps).iloc[0]
         frac_done  = min(last_steps / epsilon_timesteps, 1.0)
-        status = "✓ near final_epsilon - results are exploitation-representative" if last_eps < final_epsilon * 3 else \
-                 "⚠ STILL EXPLORING HEAVILY - episode_return_mean at this point is NOT representative of the exploited policy"
+        status = "Near final_epsilon: results are exploitation-representative" if last_eps < final_epsilon * 3 else \
+                 "STILL EXPLORING HEAVILY: episode_return_mean at this point is not representative of the exploited policy"
         print(f"  env_steps_sampled:   {last_steps:,.0f}   ({frac_done:.0%} of epsilon_timesteps={epsilon_timesteps:,})")
         print(f"  estimated epsilon:   {last_eps:.3f}   {status}")
 

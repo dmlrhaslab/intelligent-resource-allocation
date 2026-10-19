@@ -2,74 +2,61 @@
 envs_warmup.py
 ==============
 Shared synthetic cluster warm-up for the Eagle / Kestrel scheduling
-environments (plain and co-allocation variants).
+environments (base and co-allocation variants).
  
-Motivation
-----------
-An evaluation window that starts on a completely idle cluster is trivially
-easy. For the first few hundred jobs *every* scheduler - FCFS, first-fit,
+Motivation: An evaluation window that starts on a completely idle cluster is trivially
+easy. For the first few hundred jobs every scheduler - FCFS, first-fit,
 greedy best-fit, PPO - simply drops jobs onto idle nodes, so wait time is
 ~0 and the policies are indistinguishable. Whatever difference the window
 finally reports comes almost entirely from its tail, where contention
 appears. Heuristics look artificially strong under that regime.
  
-`warmup_cluster()` pre-loads the cluster with synthetic *running* jobs
-until a target fraction of the nodes of EACH pool is occupied, so every
+warmup_cluster() pre-loads the cluster with synthetic running jobs
+until a target fraction of the nodes of each pool is occupied, so every
 method starts the window under identical, realistic contention.
  
 Design decisions
 ----------------
-1. **Whole nodes only.** Warm-up never places half slots, even in the
+1. Whole nodes only. Warm-up never places half slots, even in the
    co-allocation environments. Two reasons:
      - The resulting state ("X% of nodes busy, the rest completely free")
-       is expressible in *both* env families, so `eagle` and
-       `eagle_coalloc` can be started from the identical node state. Any
-       state containing mixed nodes cannot be reproduced in the plain env,
+       is expressible in both env families, so eagle and
+       eagle_coalloc can be started from the identical node state. Any
+       state containing mixed nodes cannot be reproduced in the base envs,
        which would confound the central comparison of the work.
      - It is neutral. A pre-fragmented cluster penalises full jobs and
        hands free co-allocation partners to half jobs; whole nodes favour
        neither.
-   Consequence: at t=0, `pool_nodes_mixed == 0` for every pool. All
+   Consequence: at t=0, pool_nodes_mixed == 0 for every pool. All
    fragmentation observed during the window is produced by the scheduler
    under test, which is exactly what we want to measure.
  
-2. **The target is per pool, not global.** A global target would be met
-   almost entirely inside `standard` (1728 nodes), leaving `huge` (48) and
-   `gpu` (50) idle - and those small pools are where the interesting
+2. The target is per pool, not global. A global target would be met
+   almost entirely inside standard (1728 nodes), leaving huge (48) and
+   gpu (50) idle, and those small pools are where the interesting
    decisions live (GPU waste, fragmentation of scarce memory). Each pool is
    filled to the same fraction of its own capacity.
  
-3. **The target is in NODES.** What gates scheduling in these envs is
-   `pool_nodes_full_free`, not free cores. With whole-node placement a job
-   consumes the node's full core count regardless of `cores_req`, so node
-   utilization and core utilization coincide anyway when `cores_per_node`
-   is uniform across pools (Eagle). Targeting nodes controls the binding
-   constraint directly.
+3. The target is in nodes. What gates scheduling in these envs is
+   pool_nodes_full_free, not free cores. With whole-node placement a job
+   consumes the node's full core count regardless of cores_req, so node
+   utilization and core utilization coincide anyway when cores_per_node
+   is uniform across pools (Eagle base env). Targeting nodes controls 
+   the binding constraint directly.
  
-4. **No duplicated bookkeeping.** Placement goes through the environment's
-   own `_assign_job()`, the only code that knows how to maintain the
-   node-state invariants and the numpy mirrors `_pfn` / `_pfc`.
+4. No duplicated bookkeeping. Placement goes through the environment's
+   own _assign_job(), the only code that knows how to maintain the
+   node-state invariants and the numpy mirrors _pfn / _pfc.
  
-5. **Synthetic jobs carry a negative `job_id`.** Environments must skip
-   them in the metric accumulators of `_complete_jobs()` - see
-   `is_synthetic()` and the integration notes at the bottom of this file.
-   `jobs_started` is decremented here so episode length is unaffected.
+5. Synthetic jobs carry a negative job_id. Environments skip
+   them in the metric accumulators of _complete_jobs() with 
+   the is_synthetic() check.
  
-6. **Determinism per window, not per run.** The RNG is seeded from the
+6. Determinism per window, not per run. The RNG is seeded from the
    episode start index and the target, never from the env seed. PPO, DQN
    and every baseline evaluated on the same window therefore see a
    byte-identical initial cluster. That is what makes the comparison fair.
  
-Usage
------
-    from src.utils.envs_warmup import warmup_cluster, is_synthetic
- 
-    # in reset(), after the episode window is set up, before
-    # _advance_arrivals():
-    if self.warmup_node_utilization:
-        warmup_cluster(self, self.warmup_node_utilization,
-                       seed=self.warmup_seed,
-                       verbose=self.warmup_verbose)
 """
  
 from __future__ import annotations
@@ -87,7 +74,7 @@ __all__ = ["warmup_cluster", "is_synthetic", "WARMUP_ID_BASE"]
 # parquet row index, so the two ranges can never collide.
 WARMUP_ID_BASE = -1
  
-MIN_REMAINING_S = 600.0                 # 10 min - avoid instant-completion storms
+MIN_REMAINING_S = 600.0                 # 10 min to avoid instant-completion storms
 DEFAULT_MAX_REMAINING_S = 8 * 3600.0    # warm-up load must drain during the window
 DEFAULT_N_CANDIDATES = 500
  
@@ -146,7 +133,7 @@ def _collect_candidates(env, n: int) -> List[Dict]:
     """
     Real jobs used as templates for the synthetic warm-up load.
  
-    Drawn from the jobs submitted immediately BEFORE the window: those are
+    Drawn from the jobs submitted immediately before the window: those are
     physically the jobs that would still be running when the window opens.
     Falls back to the head of the window when the window starts at index 0.
     """
@@ -192,7 +179,7 @@ def _requires_pool(job: Dict, pool: str, ad: _Adapter) -> bool:
 def _shape_to_budget(template: Dict, pool: str, max_nodes: int,
                      POOL_SPECS: Dict) -> Dict:
     """
-    Build a synthetic job from `template`, truncated to `max_nodes`.
+    Build a synthetic job from template, truncated to max_nodes.
  
     Per-node demand (memory, GPUs, cores) is preserved when the node count is
     truncated, so the shaped job stays a plausible member of the trace and
@@ -229,12 +216,12 @@ def warmup_cluster(env,
                    n_candidates: int = DEFAULT_N_CANDIDATES,
                    verbose: bool = False) -> Optional[Dict]:
     """
-    Occupy `target_node_utilization` of the nodes of every pool with synthetic
+    Occupy target_node_utilization of the nodes of every pool with synthetic
     running jobs, using whole nodes only.
  
-    Must be called from `reset()` AFTER the episode window (`_episode_indices`,
-    `_episode_time_offset`) is established and BEFORE `_advance_arrivals()` /
-    `_determine_schedulable_job()`.
+    Must be called from reset() after the episode window (_episode_indices,
+    _episode_time_offset) is established and before _advance_arrivals() /
+    _determine_schedulable_job().
  
     Parameters
     ----------
@@ -248,8 +235,8 @@ def warmup_cluster(env,
  
     Returns
     -------
-    dict of statistics (also stored on `env.warmup_stats`), or None when the
-    warm-up was disabled or no usable templates exist.
+    dict of statistics, or None when the warm-up was disabled or no usable 
+    templates exist.
     """
     if not target_node_utilization:
         env.warmup_stats = None
@@ -295,8 +282,7 @@ def warmup_cluster(env,
  
         # Templates that physically fit this pool. Prefer the ones that could
         # not run anywhere cheaper, so each pool is warmed with the kind of job
-        # it exists for; fall back to any fitting job when the trace slice does
-        # not contain enough of them (typical for `huge` and `gpu`).
+        # it exists for.
         fitting = [c for c in candidates if _fits_pool(c, pool, POOL_SPECS)]
         native = [c for c in fitting if _requires_pool(c, pool, ad)]
         preferred = native if len(native) >= 5 else fitting
@@ -322,7 +308,7 @@ def warmup_cluster(env,
             rem = float(np.clip(frac * template["wallclock_req"],
                                 MIN_REMAINING_S, max_remaining_s))
  
-            # _assign_job uses job["run_time"] both as `remaining` and as the
+            # _assign_job uses job["run_time"] both as remaining and as the
             # sort key for _running_keys, so setting it here avoids a re-sort.
             job["job_id"] = WARMUP_ID_BASE - n_placed
             job["run_time"] = rem
@@ -334,7 +320,7 @@ def warmup_cluster(env,
             env.jobs_started -= 1
  
             # Back-date the start so the job looks mid-execution. Only affects
-            # rendering - synthetic jobs never reach the metrics.
+            # rendering.
             for rj in reversed(env.running_jobs):
                 if rj["job_id"] == job["job_id"]:
                     elapsed = max(0.0, template["wallclock_req"] - rem)

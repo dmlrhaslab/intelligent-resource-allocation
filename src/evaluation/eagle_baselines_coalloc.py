@@ -11,22 +11,18 @@ Action space - Discrete(9)
   8 = defer           (never selected by these baselines)
 
 Baselines:
-  FirstFit            - first eligible pool, full slot. Slurm-like default and
+  First-Fit           - first eligible pool, full slot. Slurm-like default and
                         the "no co-allocation" control.
   MemoryFitBest       - full-slot pool with minimum memory waste.
-  WorstFit            - most-capable eligible pool, full slot (upper bound on
-                        waste).
+  Worst-Fit           - most-capable eligible pool, full slot (upper bound on waste).
   BestFitCoalloc      - greedy one-step minimiser of the environment's own
                         placement cost over all (pool, slot) pairs.
   GreedyCoalloc       - half slot whenever eligible, preferring a pool that
                         already has an idle socket.
   Tetris              - alignment against the residual shape of the node the
                         allocator will actually use.
-  Random              - random valid full-slot action (lower bound).
+  Random              - random valid full-slot action.
 
-Co-allocation metrics (half_slot_rate, colocation_rate) come from the
-environment's get_metrics(), which counts what the allocator actually did.
-They must never be overwritten here with policy intent.
 """
 
 import time
@@ -36,7 +32,7 @@ from typing import Dict, Optional
 from src.envs.eagle_env_coalloc import (
     EagleHPCEnvCoalloc,
     POOL_SPECS,
-    POOL_NAMES,
+    #POOL_NAMES,
     ACTION_TO_POOL_SLOT,
     POOL_TO_FULL_ACTION,
     POOL_TO_HALF_ACTION,
@@ -46,10 +42,10 @@ from src.envs.eagle_env_coalloc import (
     N_ACTIONS,
 )
 
-# Cheapest / smallest pool first - used by FirstFit and as a fallback order.
+# Cheapest / smallest pool first: used by FirstFit and as a fallback order.
 FIRSTFIT_ORDER = ["standard", "large", "huge", "gpu"]
 
-# Most-capable pool first - used by WorstFit.
+# Most-capable pool first: used by WorstFit.
 WORSTFIT_ORDER = ["gpu", "huge", "large", "standard"]
 
 
@@ -115,7 +111,7 @@ def _pick_full_action(mask: np.ndarray, pool_order: list) -> int:
         a = POOL_TO_FULL_ACTION[pool]
         if mask[a] > 0:
             return a
-    for i in range(DEFER_ACTION):          # any valid non-defer action
+    for i in range(DEFER_ACTION):
         if mask[i] > 0:
             return i
     return int(np.argmax(mask))
@@ -137,7 +133,7 @@ def evaluate_fcfs_firstfit(env: EagleHPCEnvCoalloc) -> Dict:
 # ── MemoryFitBest ─────────────────────────────────────────────────────────────
 
 def evaluate_memory_fit_best(env: EagleHPCEnvCoalloc) -> Dict:
-    """Full-slot pool with minimum normalised memory waste."""
+    """Full-slot pool with minimum normalized memory waste."""
     def policy(env, obs):
         mask, job = obs["action_mask"], env._job_to_schedule
         if job is None:
@@ -173,16 +169,13 @@ def evaluate_worstfit(env: EagleHPCEnvCoalloc) -> Dict:
 # ── Random ────────────────────────────────────────────────────────────────────
 
 def evaluate_random(env: EagleHPCEnvCoalloc, seed: int = 42) -> Dict:
-    """Random valid full-slot action. Absolute lower bound."""
+    """Random valid action, including half-slot and defer. Absolute lower bound."""
     rng = np.random.default_rng(seed)
 
     def policy(env, obs):
         mask = obs["action_mask"]
-        eligible = [POOL_TO_FULL_ACTION[p] for p in FIRSTFIT_ORDER
-                    if mask[POOL_TO_FULL_ACTION[p]] > 0]
-        if not eligible:
-            return _pick_full_action(mask, FIRSTFIT_ORDER)
-        return int(rng.choice(eligible))
+        valid = [i for i in range(N_ACTIONS) if mask[i] > 0]
+        return int(rng.choice(valid)) if valid else 0
 
     return _run_episode(env, policy)
 
@@ -310,7 +303,7 @@ def _target_residual(env: EagleHPCEnvCoalloc, pool: str, slot: str, gpus_req: in
                     break
 
     if node_id is None:
-        return 1.0, 1.0, 1.0                      # allocator will open a clean node
+        return 1.0, 1.0, 1.0
 
     gpu_used = env._mixed_node_slots[node_id]["gpu_used"]
     gpu_free = (spec["gpus"] - gpu_used) / spec["gpus"] if spec["gpus"] else 0.0
@@ -319,10 +312,10 @@ def _target_residual(env: EagleHPCEnvCoalloc, pool: str, slot: str, gpus_req: in
 
 def evaluate_tetris_coalloc(env: EagleHPCEnvCoalloc) -> Dict:
     """
-    Tetris-style alignment (Grandl et al., SIGCOMM'14) adapted to the
+    Tetris-style alignment (Grandl et al.) adapted to the
     co-allocation env: the dot product between the job's per-node demand
     vector and the residual capacity vector of the node the allocator will
-    actually use, both normalised by node capacity.
+    actually use, both normalized by node capacity.
 
     Note that the raw dot product retains a magnitude bias towards emptier
     targets, so this policy co-allocates conservatively. That is a property

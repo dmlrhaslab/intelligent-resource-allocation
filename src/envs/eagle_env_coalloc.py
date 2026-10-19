@@ -1,25 +1,25 @@
 """
 eagle_env_coalloc.py
 =======================
-Eagle HPC Scheduling Environment - with Co-allocation Support.
+Eagle HPC Scheduling Environment with Co-allocation Support.
 
 Co-allocation model
 -------------------
 Each physical node has 2 sockets x 18 cores (Skylake):
-  - "full" job : all 36 cores + 100% node memory (any nodes_req)
-  - "half" job : 18 cores + 50% node memory (nodes_req == 1 only)
+  - "full" job : reserves all 36 cores + 100% node memory per allocated node
+  - "half" job : reserves 18 cores + 50% node memory on one node
   - GPU "half" jobs will require 1/2 gpus
 
 Node states per pool (explicit counters, never derived from each other):
   pool_nodes_full_free : both slots free
   pool_nodes_mixed     : exactly one slot occupied, one free
-  pool_nodes_occupied  : both slots occupied (derived for observation only)
+  pool_nodes_occupied  : nodes with both slots occupied
 
-Invariant (checked on every assignment/release):
-  pool_nodes_full_free + pool_nodes_mixed ≤ pool_capacity
+Invariant:
+  pool_nodes_full_free + pool_nodes_mixed <= pool_capacity
 
-pool_free_nodes is always computed as:
-  pool_nodes_full_free + pool_nodes_mixed   (nodes with ≥ 1 slot free)
+pool_free_nodes is:
+  pool_nodes_full_free + pool_nodes_mixed
 
 Action space - Discrete(9)
   0  standard / full
@@ -30,7 +30,9 @@ Action space - Discrete(9)
   5  huge     / half
   6  gpu      / full
   7  gpu      / half
-  8  defer (if a job do not fit in any optimal pool, defer)
+  8  defer (when the preferred placement is currently unavailable
+            and deferral limits are not reached)
+
 
 """
 
@@ -57,7 +59,7 @@ POOL_NAMES  = list(POOL_SPECS.keys())
 N_POOLS     = len(POOL_NAMES)
 TOTAL_NODES = sum(s["nodes"] for s in POOL_SPECS.values())
 
-# Minimum pool required to fit a job by memory (used for opportunity penalty)
+# Minimum pool required to fit a job by memory
 # Order matters: smallest first
 POOL_MEM_ORDER = ["standard", "large", "huge", "gpu"]
 
@@ -115,9 +117,9 @@ DEFER_FEATS         = 3
 
 class EagleHPCEnvCoalloc(gym.Env):
     """
-    Eagle HPC scheduling environment with co-allocation (half-slot) support.
+    Eagle HPC scheduling environment with co-allocation support.
 
-    Key design principle: pool_free_nodes is NEVER stored independently.
+    Key design principle: pool_free_nodes is never stored independently.
     It is always computed as pool_nodes_full_free + pool_nodes_mixed.
     This guarantees that the node-state invariant is maintained by construction.
     """
@@ -133,20 +135,18 @@ class EagleHPCEnvCoalloc(gym.Env):
         self.backfill_enabled = config.get("backfill_enabled", True)
         self.eval_start_idx   = config.get("eval_start_idx", None)
 
-        self.alpha    = config.get("alpha",    0.50)
-        self.beta     = config.get("beta",     0.05)
-        self.gamma    = config.get("gamma",    0.50)
-        self.delta    = config.get("delta",    0.60)  
-        self.eps      = config.get("eps",      0.00)
-        self.eps_look = config.get("eps_look", 0.15)
+        self.alpha    = config.get("alpha",    0.50) # wait time penalty
+        self.beta     = config.get("beta",     0.05) # core waste 
+        self.gamma    = config.get("gamma",    0.50) # memory waste penalty
+        self.delta    = config.get("delta",    0.60) # GPU waste penalty   
+        self.eps      = config.get("eps",      0.00) # throughput bonus per completed job (not used)
+        self.eps_look = config.get("eps_look", 0.15) # lookahead bonus when head becomes schedulable
 
         self.r_opportunity_penalty = config.get("r_opportunity_penalty", 0.50)
         self.r_colocation_bonus    = config.get("r_colocation_bonus",    0.15)
         self.r_half_choice         = config.get("r_half_choice",         0.40)
         self.wait_cost_norm        = config.get("wait_cost_norm",        50.0)
 
-        # Trace recording (for replay visualisation / GIF generation).
-        # Zero cost when disabled (default). Enable per-window in evaluation.
         self.record_trace = config.get("record_trace", False)
 
         self.warmup_node_utilization = config.get("warmup_node_utilization", None)
@@ -225,6 +225,7 @@ class EagleHPCEnvCoalloc(gym.Env):
                          + CLUSTER_FEATS # 22
                          + DEFER_FEATS # 3
                          )
+        # 224 + 128 + 8 + 4 + 1 + 9 + 9 + 22 + 3 = 408                 
         print(f"[EagleCoallocV2] obs_dim = {self._obs_dim}")
         self.observation_space = spaces.Dict({
             "obs":         spaces.Box(0.0, 1.0, (self._obs_dim,), dtype=np.float32),
@@ -232,7 +233,7 @@ class EagleHPCEnvCoalloc(gym.Env):
         })
         self.action_space = spaces.Discrete(N_ACTIONS)
 
-    # ── State helpers (always derived, never stored independently) ────────────
+    # ── State helpers  ──────────────────────────────────────────
 
     def _free_nodes(self, pool: str) -> int:
         """Nodes with at least one slot free = full_free + mixed."""
@@ -283,7 +284,7 @@ class EagleHPCEnvCoalloc(gym.Env):
 
         # ── Co-allocation node state (three explicit counters per pool) ────────
         # Invariant: full_free + mixed + occupied = pool_capacity (always)
-        # pool_free_nodes = full_free + mixed  (derived, never stored)
+        # pool_free_nodes = full_free + mixed
         self.pool_nodes_full_free: Dict[str, int] = {
             n: s["nodes"] for n, s in POOL_SPECS.items()
         }
@@ -366,7 +367,7 @@ class EagleHPCEnvCoalloc(gym.Env):
 
             if slot == "full":
                 if not against_capacity:
-                    # Full jobs need whole unoccupied nodes - only full_free nodes qualify.
+                    # Full jobs need whole unoccupied nodes. Only full_free nodes qualify.
                     # Mixed nodes have one slot taken and cannot host a full job.
                     if self.pool_nodes_full_free[pool] < nodes:
                         continue
@@ -405,7 +406,7 @@ class EagleHPCEnvCoalloc(gym.Env):
                 if not against_capacity:
                     if spec["gpus"] > 0 and gpus > 0:
                         feasible = False
-                        # mixed node with GPU room - tried first by _assign_job
+                        # mixed node with GPU room, tried first by _assign_job
                         for nid in self._open_half_slots[pool]:
                             if (self._mixed_node_slots[nid]["gpu_used"]
                                     + gpus <= spec["gpus"]):
@@ -552,11 +553,6 @@ class EagleHPCEnvCoalloc(gym.Env):
     def _determine_schedulable_job(self) -> Tuple[bool, float]:
         """
         Advance arrivals / completions / time until a schedulable job is found.
-
-        Returns (has_next, throughput_reward), where throughput_reward is the SUM
-        of all completion bonuses (eps per completed job) accrued while advancing
-        the clock to the next decision point. Previously these completions
-        happened here and their reward was silently discarded by the caller.
         """
         _last_completed = self.jobs_completed
         _last_arrived   = self.job_idx
@@ -641,7 +637,7 @@ class EagleHPCEnvCoalloc(gym.Env):
 
         self.current_time += dt
         if dt > 0.0:
-            # causal wait cost - integral of queue length over time
+            # causal wait cost, integral of queue length over time
             self._accrued_wait_cost += (dt / 3600.0) * len(self.pending_jobs)
             for j in self.pending_jobs:
                 j["age"] += dt
@@ -653,7 +649,7 @@ class EagleHPCEnvCoalloc(gym.Env):
         return dt
 
     def _trace_event(self, etype: str, **extra):
-        """Append a snapshot event to the trace (no-op unless record_trace).
+        """Append a snapshot event to the trace.
 
         Each event stores the simulation time, event type and the full pool
         state (full_free / mixed per pool), queue and running counts. Node
@@ -687,7 +683,7 @@ class EagleHPCEnvCoalloc(gym.Env):
             json.dump(payload, f)
 
     def _collect_wait_cost(self) -> float:
-        """v3: return accrued queue waiting (job-hours) since last collection."""
+        """Return accrued queue waiting (job-hours) since last collection."""
         c = self._accrued_wait_cost
         self._accrued_wait_cost = 0.0
         return c
@@ -883,7 +879,8 @@ class EagleHPCEnvCoalloc(gym.Env):
 
             wait_time  = max(0.0, job["start_time"] - job["submit_sec"])
             turnaround = max(0.0, self.current_time  - job["submit_sec"])
-            slowdown   = turnaround / max(job["wallclock_req"], 1.0)
+            #slowdown   = turnaround / max(job["wallclock_req"], 1.0)
+            slowdown = 1.0 + wait_time / max(job["run_time"], 10.0)
 
             self.total_wait_time  += wait_time
             self.total_turnaround += turnaround
@@ -937,11 +934,7 @@ class EagleHPCEnvCoalloc(gym.Env):
         mem_per_node  = mem_gb_total / nodes
         gpus_per_node = gpus_total / nodes
 
-        # (a) Cheaper/smaller pool exists AND can take the job right now.
-        # spec-fit alone is the wrong test: it teaches the agent to
-        # protect scarce pools even while the cheap pool is saturated and
-        # bigger pools sit idle with a full queue. Spilling to an idle pool is free
-        # throughput and must not be penalised.
+        # (a) Cheaper/smaller pool exists and can take the job right now.
         for cheaper_pool in POOL_MEM_ORDER:
             if cheaper_pool == pool:
                 break
@@ -1038,7 +1031,7 @@ class EagleHPCEnvCoalloc(gym.Env):
 
     def _half_choice_shaping(self, job: Dict, pool: str, slot_config: str) -> float:
         """
-        symmetric shaping for the half-vs-full decision (main packing signal).
+        Symmetric shaping for the half-vs-full decision.
 
         If the job fits a half slot in its cheapest fitting pool and that
         action is currently eligible:
@@ -1068,7 +1061,7 @@ class EagleHPCEnvCoalloc(gym.Env):
                 break
 
         if half_action is None:
-            return 0.0  # no half slot available anywhere -> full is legitimate
+            return 0.0
 
         pressure = min(len(self.pending_jobs) / 200.0, 1.0)
         scarcity = 1.0 - (self.pool_nodes_full_free[pool]
@@ -1078,9 +1071,11 @@ class EagleHPCEnvCoalloc(gym.Env):
     
     def _best_eligible_action(self, job: Dict) -> Tuple[Optional[int], float]:
         """
-        Return the best eligible action with lowest resource footprint among all
-        possible actions, regardless of current capacity. Used to determine the 
-        defer target.
+        Return the currently preferred capacity-independent action based on
+        the weighted resource-waste score.
+
+        The action is evaluated without current capacity constraints and is
+        used to determine the preferred placement and defer target.
         """
         cores = job["cores_req"]
         mem_gb  = job["mem_req_mb"] / 1024.0
@@ -1118,12 +1113,16 @@ class EagleHPCEnvCoalloc(gym.Env):
 
     def _next_release_time_for_action(self, target_action: int) -> float:
         """
-        Return the time until the best slot becomes available for target_action.
-        For full slots: first completion in that pool.
-        For half slots: first completion in that pool (frees a half-slot).
+        Estimate the time until capacity becomes available for target_action.
+
+        For full slots, returns the earliest completion in the target pool.
+        For half slots, returns the earliest completion in the target pool that
+        can free a half-slot.
+
+        Falls back to 300 seconds if no running job exists in the target pool.
         """
         pool, slot = ACTION_TO_POOL_SLOT[target_action]
-        for job in self.running_jobs:   # sorted by remaining
+        for job in self.running_jobs:
             if job["pool"] == pool:
                 return max(job["remaining"], 60.0)
         return 300.0
@@ -1131,7 +1130,7 @@ class EagleHPCEnvCoalloc(gym.Env):
 
     def _can_defer(self, job: Dict) -> bool:
         """
-        Eligible restritions to defer a job
+        Return whether deferring the job is currently allowed.
         """
         current_mask = self._eligible_actions_mask(job)
         no_pool_now = not current_mask.any()
@@ -1261,7 +1260,8 @@ class EagleHPCEnvCoalloc(gym.Env):
                 1.0
             )
 
-        # 9. Cluster state [free_cores, free_nodes, half_slots, mixed] × 4 + 4 global
+        # 9. Cluster state: [free_cores, free_nodes, half_slots, mixed] × 4
+        #                   + 6 global features
         off = self._def_end
         for i, name in enumerate(POOL_NAMES):
             nodes_cap = POOL_SPECS[name]["nodes"]
@@ -1309,14 +1309,19 @@ class EagleHPCEnvCoalloc(gym.Env):
     def step(self, action: int) -> Tuple:
         """
         Execute one scheduling decision and advance the simulation.
-        Some reward components:
-        - r_opportunity
-            Penalises half-slot allocations that fragment scarce pools when
-            smaller/cheaper pools could satisfy the job or when queue pressure
-            exists for that pool.
-        - r_defer
-            Penalises delaying jobs. PPO should learn to defer only when the
-            future allocation quality compensates the defer penalty.
+
+        The reward combines:
+        - waiting penalties based on job age;
+        - resource-waste penalties for CPU, memory, and GPU allocation;
+        - opportunity and half-slot shaping terms;
+        - a co-location bonus when a half-slot fills an existing mixed node;
+        - a lookahead bonus for preserving future allocation opportunities;
+        - completion/throughput rewards;
+        - accumulated queue waiting costs;
+        - an additional penalty when a job is deferred.
+
+        Invalid actions are replaced by a feasible allocation when possible.
+        Deferral is allowed only when the current deferral conditions are met.
         """
         reward = 0.0
         _agent_action = action  
@@ -1450,10 +1455,6 @@ class EagleHPCEnvCoalloc(gym.Env):
 
                 # ------------------------------------------------------------
                 # WAIT PENALTY
-                # The system-wide waiting cost is charged causally as the
-                # clock advances (see _advance_time / _collect_wait_cost).
-                # Only a small residual term on this job's own age remains,
-                # weighted so short (slowdown-sensitive) jobs hurt more.
                 # ------------------------------------------------------------
                 current_job = self._job_to_schedule
                 wait_penalty_weight = 1.0 + (1.0 / max(current_job["wallclock_req"] / 3600, 1.0))
@@ -1681,7 +1682,6 @@ class EagleHPCEnvCoalloc(gym.Env):
         coloc_note = "  [fills mixed node]" if is_coloc else ""
         print(f"   CHOSEN -> {chosen_label.upper()}{tag}{coloc_note}")
 
-        # Per-action waste table - usa disponibilidade do snapshot (pré-decisão)
         print(f"\n   {'Pool/slot':<20} {'Mem alloc':>10} {'Mem req':>9} "
             f"{'Mem waste':>10} {'Available':>10}")
         print(f"   {'-'*65}")

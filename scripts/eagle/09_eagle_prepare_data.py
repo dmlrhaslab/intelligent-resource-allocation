@@ -1,13 +1,13 @@
 """
 01_prepare_data.py
 ==================
-Prepares train/test split for Eagle workload (run once).
+Prepares train/test split for Eagle workload.
 
 Split strategy: TEMPORAL
   - Train: jobs submitted before cutoff date
-  - Test:  jobs submitted after cutoff date (temporally unseen)
+  - Test:  jobs submitted after cutoff date
 
-This mirrors real deployment: the scheduler is trained on historical
+This mirrors real deployment, where the scheduler is trained on historical
 workload and evaluated on future, unseen jobs.
 
 Cutoff: last 10% of the timeline (configurable via --test-ratio)
@@ -60,10 +60,10 @@ def create_temporal_split(
     df = pd.read_parquet(RAW_PARQUET)
     print(f"  Total jobs: {len(df):,}")
 
-    # Sort by submit_time - critical for temporal split integrity
+    # Sort by submit_time
     df = df.sort_values("submit_time").reset_index(drop=True)
 
-    # Temporal cutoff: last test_ratio of the timeline
+    # Temporal cutoff
     t_min = df["submit_time"].min()
     t_max = df["submit_time"].max()
     timeline_duration = t_max - t_min
@@ -152,7 +152,7 @@ def main():
     print(f"  Train: {info['n_train']:,} jobs")
     print(f"  Test:  {info['n_test']:,} jobs")
     print()
-    print("Next step: python scripts/10_eagle_train.py")
+    print("Next step: python scripts/13_eagle_train.py")
     print("=" * 70)
 
 

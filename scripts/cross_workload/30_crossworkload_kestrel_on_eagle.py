@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """
 Cross-workload generalisation: Kestrel-trained agents evaluated on the Eagle
 test workload, inside the Kestrel environment.
@@ -6,30 +5,14 @@ test workload, inside the Kestrel environment.
 What can be swapped is the *workload*: the Eagle test trace is streamed through
 the unchanged Kestrel environment, driven by the unchanged Kestrel policy.
 This measures transfer to a different job-arrival and resource-request
-distribution under a fixed cluster model - not transfer to a different cluster.
+distribution under a fixed cluster model. 
 
-WHICH EAGLE WORKLOAD
---------------------
-Default is the plain Eagle test split. The Eagle co-allocation split applies a
-0.45 factor to memory requests, which exists to fit Eagle's half-slot geometry
-(standard node = 96 GB -> half-slot = 48 GB). Kestrel's standard half-slot is
-128 GB, so that correction is calibrated for hardware that is not in play here
-and would inflate half-slot eligibility for reasons unrelated to the policy.
-Use --workload eagle_coalloc only as a sanity check, never as the headline
-result.
 
-KNOWN CONFOUNDS (report these alongside the numbers)
-----------------------------------------------------
-1. Cores.  Eagle jobs request at most 36 cores/node; Kestrel pools provide
-   104-128. Core waste saturates and the r_core signal degenerates.
-2. Memory. Eagle "huge"/"gpu" jobs request up to 768 GB/node, which on Kestrel
-   only fits bigmem (1024), gpu_768 or gpu_1536 - pushing high-memory CPU jobs
-   onto GPU pools, the exact pathology the misuse penalty targets.
-3. GPUs.   Eagle nodes carry 2 GPUs, Kestrel 4; an Eagle 2-GPU job wastes 50%
-   of a Kestrel GPU node by construction.
-
-No job filtering is required: Kestrel dominates Eagle in cores/node,
-memory/node and GPUs/node, so every Eagle job is schedulable.
+WHICH EAGLE WORKLOAD: Default is the plain Eagle test split. The Eagle co-allocation 
+split applies a 0.45 factor to memory requests, which exists to fit Eagle's 
+half-slot geometry (standard node = 96 GB -> half-slot = 48 GB). Kestrel's standard 
+half-slot is 128 GB, so that correction is calibrated for hardware that is not in 
+play here and would inflate half-slot eligibility for reasons unrelated to the policy.
 
 USAGE
 -----
@@ -210,10 +193,6 @@ def adapt_columns(data_ref, verbose: bool = True):
 
 def report_domain_shift(eagle_info: dict, kestrel_split: Path) -> dict:
     """Quantify how far the Eagle test workload sits from the Kestrel one.
-
-    This is what turns the section from 'here are some numbers' into 'here is
-    the shift, and here is its effect'. Reported in the JSON so it can be
-    tabulated in the dissertation.
     """
     import pandas as pd
 
@@ -234,7 +213,7 @@ def report_domain_shift(eagle_info: dict, kestrel_split: Path) -> dict:
             shift[c] = {"eagle_mean": em, "kestrel_mean": km, "ratio": ratio}
             print(f"{c:<18}{em:>14.2f}{km:>16.2f}{ratio:>10.2f}")
         print("-" * 76)
-    except Exception as exc:  # non-fatal: this is diagnostic only
+    except Exception as exc:
         print(f"  (domain-shift summary unavailable: {exc})")
     return shift
 
@@ -287,7 +266,7 @@ def main():
     )
     n_windows = len(starts)
 
-    print(f"\nTest set            : {test_path}")
+    print(f"\nTest set          : {test_path}")
     print(f"Test jobs           : {n_test:,}")
     print(f"Period              : {info['test_start']} -> {info['test_end']}")
     print(f"Episode jobs        : {args.episode_jobs:,}")
@@ -359,8 +338,6 @@ def main():
                   f"slowdown={m['avg_slowdown']:.2f}{extra}  "
                   f"jobs={m['jobs_completed']}  ({time.time() - t0:.0f}s)")
 
-        # Baselines must run on the identical job stream, otherwise there is
-        # nothing to compare the transferred policy against.
         start_n = 2 if action_fn else 1
         for i, (name, fn) in enumerate(V["baselines"].items(), start_n):
             t0 = time.time()

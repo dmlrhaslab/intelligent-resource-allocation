@@ -80,7 +80,7 @@ def parse_args():
 def load_ppo_policy(checkpoint_path: Path):
     return load_set_transformer_policy(
         checkpoint_path, SetTransformerScheduler, "set_transformer_eval_ppo",
-    )  # default output_layer_key="logits_layer.weight", no extra model_kwargs
+    )
 
 
 def load_dqn_policy(checkpoint_path: Path):
@@ -392,7 +392,7 @@ def main():
     if not args.baselines_only:
         try:
             cp_path    = Path(args.checkpoint) if args.checkpoint else CHECKPOINT_DIR
-            checkpoint = find_best_checkpoint(cp_path, "PPO_eagle-coalloc_*", "PPO")
+            checkpoint = find_best_checkpoint(cp_path, "PPO_eagle-coalloc_416d3*", "PPO")
             print("\nLoading PPO policy (once, reused across all windows)...")
             ppo_action_fn, ppo_obs_dim = load_ppo_policy(checkpoint)
             probe_obs_dim(ppo_obs_dim, base_env_config, label="PPO")
@@ -469,7 +469,7 @@ def main():
     by_period = aggregate_by_period(all_window_results, period_ids, args.n_periods, SCALAR_KEYS)
 
     # ── Report ─────────────────────────────────────────────────────────────────
-    print_results(averaged, title=f"AVERAGED RESULTS ({n_windows} windows × "
+    print_results(averaged, title=f"AVERAGED RESULTS ({n_windows} windows x "
                                    f"{args.episode_jobs:,} jobs)")
     print_vs_fcfs(averaged, "PPO")
     print_vs_fcfs(averaged, "DQN")

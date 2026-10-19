@@ -23,11 +23,6 @@ class SetTransformerScheduler(TorchModelV2, nn.Module):
         self.running_dim = self.running_jobs * self.running_job_feats        # 8 * 16 = 128
 
         # ── Dynamic observation dimension extraction ──
-        # Eagle historical obs_dim values for reference:
-        # - No co-allocation, 4 actions: 369
-        # - No co-allocation, 5 actions: 388
-        # - Co-allocation, 7 actions: 383
-        # - Co-allocation, 9 actions (current): 408
         if hasattr(obs_space, "original_space"):
             self.total_obs_dim = obs_space.original_space["obs"].shape[0]
         elif isinstance(obs_space, gym.spaces.Dict):

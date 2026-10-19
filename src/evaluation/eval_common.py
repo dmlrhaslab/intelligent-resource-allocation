@@ -2,8 +2,7 @@
 eval_common.py
 =======================
 Shared evaluation harness for the Kestrel and eagle evaluation scripts. Everything here is env-agnostic:
-it only touches obs/action_mask dicts, get_metrics() output, and generic
-window/checkpoint bookkeeping - never a pool name or action index.
+it only touches obs/action_mask dicts, get_metrics() output, and generic window/checkpoint bookkeeping.
 """
 
 import json
@@ -234,7 +233,7 @@ def reset_seeds(seed: int = 0):
         torch.cuda.manual_seed_all(seed)
  
  
-# ── Generic episode runner (Kestrel needs no hook; Eagle passes one) ─────────
+# ── Generic episode runner ─────────
  
 def run_episode_with_action_fn(action_fn: Callable, env, render_path=None,
                                 step_hook: Optional[Callable] = None) -> dict:
