@@ -1,0 +1,18 @@
+job_id: the ID number provided by the scheduler to the job when it is submitted to Eagle
+user: the username of the user that submitted the job (anonymized to userXXXX)
+account: the allocation account used by the job (anonymized to accountXXXX)
+partition: the name of the partition requested for the job (anonymized to partitionXXX)
+qos: the user-specified Quality of Service for the job (e.g. normal, high, standby)
+wallclock_req (seconds): the user estimate of how long the job will run on Eagle
+nodes_req: the number of nodes requested for the job
+processors_req: the number of CPUs requested for the job
+gpus_req: the number of GPUs requested for the job
+mem_req (megabytes): the amount of memory requested for the job
+submit_time (datetime64): the time and date the job was submitted to Eagle
+start_time (datetime64): the time and date the job was started
+end_time (datetime64): the time and date the job finished
+run_time (seconds): the amount of time the job ran on Eagle
+state: the state of the job (e.g. COMPLETED, RUNNING, PENDING)
+name: the user-specified name of the job (anonymized to nameXXXXXXXX)
+work_dir: the directory used by the job to execute commands (anonymized to work_dirXXXXXXXX)
+submit_line: the full command issued to submit the job (anonymized to submit_lineXXXXXXXX)

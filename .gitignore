@@ -17,19 +17,20 @@ data/processed/*.parquet
 data/Kestrel/raw/*.parquet
 data/Kestrel/processed/*.parquet
 
-# Checkpoints
-checkpoints/
-
-# Results
-results/
 
 logs/
 
 # Ray
 /tmp/ray/
 
-workloads/
+/workloads/Eagle/Eagle_Raw_Data/*.parquet
+/workloads/Kestrel/Kestrel_Raw_Data/
+/workloads/Eagle/data_analysis/figures_Doc/
+/workloads/Kestrel/data_analysis/figures_Doc/
 
+checkpoints/
+
+results/script_figs/
 # IDE
 .vscode/
 .idea/

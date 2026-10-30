@@ -26,10 +26,9 @@ Design decisions
        which would confound the central comparison of the work.
      - It is neutral. A pre-fragmented cluster penalises full jobs and
        hands free co-allocation partners to half jobs; whole nodes favour
-       neither.
-   Consequence: at t=0, pool_nodes_mixed == 0 for every pool. All
-   fragmentation observed during the window is produced by the scheduler
-   under test, which is exactly what we want to measure.
+       neither. Consequence: at t=0, pool_nodes_mixed == 0 for every pool. All
+       fragmentation observed during the window is produced by the scheduler
+       under test, which is exactly what we want to measure.
  
 2. The target is per pool, not global. A global target would be met
    almost entirely inside standard (1728 nodes), leaving huge (48) and

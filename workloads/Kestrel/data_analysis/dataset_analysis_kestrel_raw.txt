@@ -1,0 +1,227 @@
+===== Dimension =====
+Total rows: 10559977
+
+===== Columns =====
+id (VARCHAR)
+job_id (BIGINT)
+array_pos (DOUBLE)
+array_range (VARCHAR)
+name_hash (VARCHAR)
+user_hash (VARCHAR)
+account_hash (VARCHAR)
+submit_line_hash (VARCHAR)
+work_dir_hash (VARCHAR)
+submit_script_hash (VARCHAR)
+job_type_hash (VARCHAR)
+python_job (BOOLEAN)
+reframe_job (BOOLEAN)
+partition (VARCHAR)
+state (VARCHAR)
+state_simple (VARCHAR)
+submit_time (TIMESTAMP WITH TIME ZONE)
+start_time (TIMESTAMP WITH TIME ZONE)
+end_time (TIMESTAMP WITH TIME ZONE)
+nodes_req (BIGINT)
+processors_req (BIGINT)
+memory_req (VARCHAR)
+wallclock_req (BIGINT)
+nodes_used (BIGINT)
+processors_used (BIGINT)
+wallclock_used (BIGINT)
+cpu_used (BIGINT)
+nodelist (VARCHAR[])
+cpu_energy_tdp_estimated_max_watt_hours (DOUBLE)
+cpu_energy_tdp_estimated_used_watt_hours (DOUBLE)
+consumed_energy_joules (VARCHAR)
+consumed_energy_raw_joules (DOUBLE)
+consumed_energy_raw_watt_hours (DOUBLE)
+qos (VARCHAR)
+queue_wait (BIGINT)
+cpu_eff (DOUBLE)
+max_mem_eff (DOUBLE)
+min_mem_eff (DOUBLE)
+avg_mem_eff (DOUBLE)
+gpus_requested (DOUBLE)
+gpu_nodes_occupied (DOUBLE)
+shared_job_count (DOUBLE)
+nodes_shared (VARCHAR[])
+jobs_shared (VARCHAR[])
+day (DOUBLE)
+day_of_week (DOUBLE)
+hour (DOUBLE)
+minute (DOUBLE)
+month (BIGINT)
+year (BIGINT)
+
+===== Missing Values =====
+array_pos: 9787001
+array_range: 10554623
+start_time: 1238240
+end_time: 1
+memory_req: 58099
+wallclock_req: 1054
+wallclock_used: 1238240
+cpu_energy_tdp_estimated_used_watt_hours: 537943
+consumed_energy_joules: 58099
+consumed_energy_raw_joules: 1489930
+consumed_energy_raw_watt_hours: 1489930
+queue_wait: 1238240
+cpu_eff: 537943
+max_mem_eff: 1424407
+min_mem_eff: 1424407
+avg_mem_eff: 1424407
+gpus_requested: 9525905
+gpu_nodes_occupied: 5357590
+shared_job_count: 7796347
+nodes_shared: 7796347
+jobs_shared: 7796347
+
+===== Unique Values =====
+id: 10559977
+job_id: 9800602
+array_pos: 10401
+array_range: 799
+name_hash: 1157140
+user_hash: 1092
+account_hash: 645
+submit_line_hash: 1952426
+work_dir_hash: 3495774
+submit_script_hash: 3063246
+job_type_hash: 67
+python_job: 2
+reframe_job: 2
+partition: 55
+state: 990
+state_simple: 8
+submit_time: 3041825
+start_time: 3233367
+end_time: 4939102
+nodes_req: 159
+processors_req: 603
+memory_req: 1819
+wallclock_req: 676
+nodes_used: 162
+processors_used: 365
+wallclock_used: 160711
+cpu_used: 456453
+nodelist: 296847
+cpu_energy_tdp_estimated_max_watt_hours: 383510
+cpu_energy_tdp_estimated_used_watt_hours: 7064527
+consumed_energy_joules: 147049
+consumed_energy_raw_joules: 2906780
+consumed_energy_raw_watt_hours: 2906780
+qos: 4
+queue_wait: 513733
+cpu_eff: 968818
+max_mem_eff: 42241
+min_mem_eff: 27643
+avg_mem_eff: 32451
+gpus_requested: 102
+gpu_nodes_occupied: 92
+shared_job_count: 559
+nodes_shared: 8987
+jobs_shared: 1233586
+day: 31
+day_of_week: 7
+hour: 24
+minute: 60
+month: 12
+year: 3
+
+===== Numerical Statistics =====
+job_id -> min: 3, max: 12123741, mean: 6555467.413748344, median: 6685256.0
+array_pos -> min: 0.0, max: 10400.0, mean: 1083.4817808056137, median: 214.0
+nodes_req -> min: 0, max: 2052, mean: 1.2140433639202055, median: 1.0
+processors_req -> min: 0, max: 106496, mean: 56.18831139499641, median: 13.0
+wallclock_req -> min: 60000000000, max: 2073600000000000, mean: 63893517622962.12, median: 14400000000000.0
+nodes_used -> min: 0, max: 2052, mean: 1.2762053364320776, median: 1.0
+processors_used -> min: 0, max: 213408, mean: 104.77827726329328, median: 104.0
+wallclock_used -> min: 0, max: 6055479000000000, mean: 11403825468150.41, median: 290000000000.0
+cpu_used -> min: 0, max: 7488249600000000000, mean: 1150825406498669.0, median: 2912000000000.0
+cpu_energy_tdp_estimated_max_watt_hours -> min: 0.0, max: 18594102.722222224, mean: 2666.731272022341, median: 26.833333333333332
+cpu_energy_tdp_estimated_used_watt_hours -> min: 0.0, max: 18413368.043762222, mean: 1895.2314347225758, median: 6.043537791666667
+consumed_energy_raw_joules -> min: 0.0, max: 69016497275.0, mean: 9501635.65530344, median: 78179.0
+consumed_energy_raw_watt_hours -> min: 0.0, max: 19171249.243055556, mean: 2639.3432375842917, median: 21.71638888888889
+queue_wait -> min: 0, max: 10064936000000000, mean: 84665329345807.55, median: 3577000000000.0
+cpu_eff -> min: 0.0, max: 854.28477, mean: 0.41466728072436226, median: 0.281213
+max_mem_eff -> min: 0.0, max: 1822.199, mean: 0.17836041548578577, median: 0.0488
+min_mem_eff -> min: 0.0, max: 220.1675, mean: 0.1408620737072875, median: 0.0431
+avg_mem_eff -> min: 0.0, max: 23646.0838, mean: 0.1637827682561844, median: 0.0465
+gpus_requested -> min: 1.0, max: 512.0, mean: 3.040548433764767, median: 1.0
+gpu_nodes_occupied -> min: 0.0, max: 128.0, mean: 0.38343264351537093, median: 0.0
+shared_job_count -> min: 0.0, max: 3314.0, mean: 3.8529908128077928, median: 1.0
+day -> min: 1.0, max: 31.0, mean: 15.84922713373334, median: 16.0
+day_of_week -> min: 0.0, max: 6.0, mean: 3.031742303984185, median: 3.0
+hour -> min: 0.0, max: 23.0, mean: 12.887993695440814, median: 13.0
+minute -> min: 0.0, max: 59.0, mean: 29.40050125109174, median: 30.0
+month -> min: 1, max: 12, mean: 6.655795462433299, median: 7.0
+year -> min: 2023, max: 2025, mean: 2024.4282265955692, median: 2025.0
+===== HEAD (5 rows) =====
+id | job_id | array_pos | array_range | name_hash | user_hash | account_hash | submit_line_hash | work_dir_hash | submit_script_hash | job_type_hash | python_job | reframe_job | partition | state | state_simple | submit_time | start_time | end_time | nodes_req | processors_req | memory_req | wallclock_req | nodes_used | processors_used | wallclock_used | cpu_used | nodelist | cpu_energy_tdp_estimated_max_watt_hours | cpu_energy_tdp_estimated_used_watt_hours | consumed_energy_joules | consumed_energy_raw_joules | consumed_energy_raw_watt_hours | qos | queue_wait | cpu_eff | max_mem_eff | min_mem_eff | avg_mem_eff | gpus_requested | gpu_nodes_occupied | shared_job_count | nodes_shared | jobs_shared | day | day_of_week | hour | minute | month | year
+362710 | 362710 | None | None | 9a0795c | 24bbb28 | fd65064 | eb0215a | 8b8408a | 271d41a | a1c2485 | False | False | standard | COMPLETED | COMPLETED | 2023-10-19 09:32:26+01:00 | 2023-10-19 10:32:56+01:00 | 2023-10-19 10:35:06+01:00 | 1 | 1 | 2400M | 172800000000000 | 1 | 104 | 130000000000 | 13520000000000 | ['x1001c7s6b0n1'] | 25.27777777777778 | 8.770554722222222 | 0 | 0.0 | 0.0 | normal | 3630000000000 | 0.346967 | 0.02 | 0.02 | 0.02 | None | None | 0.0 | [] | [] | 19.0 | 4.0 | 2.0 | 32.0 | 10 | 2023
+362708 | 362708 | None | None | 9a0795c | 24bbb28 | fd65064 | eb0215a | 7d943ff | e079ded | a1c2485 | False | False | standard | COMPLETED | COMPLETED | 2023-10-19 09:32:24+01:00 | 2023-10-19 10:32:56+01:00 | 2023-10-19 10:34:48+01:00 | 1 | 1 | 2400M | 172800000000000 | 1 | 104 | 112000000000 | 11648000000000 | ['x1000c7s6b0n0'] | 21.77777777777778 | 8.104970222222223 | 0 | 0.0 | 0.0 | normal | 3632000000000 | 0.372167 | 0.0198 | 0.0198 | 0.0198 | None | None | 0.0 | [] | [] | 19.0 | 4.0 | 2.0 | 32.0 | 10 | 2023
+362709 | 362709 | None | None | d91d16e | 4ef54ad | fd65064 | eb0215a | 6c881ba | 4c37217 | a1c2485 | False | False | long | COMPLETED | COMPLETED | 2023-10-19 09:32:24+01:00 | 2023-10-19 12:02:01+01:00 | 2023-10-19 12:08:04+01:00 | 1 | 32 | 75G | 432000000000000 | 1 | 104 | 363000000000 | 37752000000000 | ['x1002c6s7b0n0'] | 70.58333333333333 | 17.256919166666666 | 0 | 0.0 | 0.0 | normal | 8977000000000 | 0.24449 | 0.0207 | 0.0207 | 0.0207 | None | None | 0.0 | [] | [] | 19.0 | 4.0 | 2.0 | 32.0 | 10 | 2023
+362707 | 362707 | None | None | 9a0795c | 24bbb28 | fd65064 | eb0215a | 71e51e9 | 8464f48 | a1c2485 | False | False | standard | COMPLETED | COMPLETED | 2023-10-19 09:32:21+01:00 | 2023-10-19 10:32:56+01:00 | 2023-10-19 10:34:54+01:00 | 1 | 1 | 2400M | 172800000000000 | 1 | 104 | 118000000000 | 12272000000000 | ['x1007c5s5b0n1'] | 22.944444444444443 | 7.768438222222223 | 0 | 0.0 | 0.0 | normal | 3635000000000 | 0.338576 | 0.0197 | 0.0197 | 0.0197 | None | None | 0.0 | [] | [] | 19.0 | 4.0 | 2.0 | 32.0 | 10 | 2023
+362706 | 362706 | None | None | 9a0795c | 24bbb28 | fd65064 | eb0215a | b41bc7a | f57c882 | a1c2485 | False | False | standard | COMPLETED | COMPLETED | 2023-10-19 09:32:19+01:00 | 2023-10-19 10:32:56+01:00 | 2023-10-19 10:34:43+01:00 | 1 | 1 | 2400M | 172800000000000 | 1 | 104 | 107000000000 | 11128000000000 | ['x1006c7s1b1n1'] | 20.805555555555557 | 7.112171111111111 | 0 | 0.0 | 0.0 | normal | 3637000000000 | 0.34184 | 0.0191 | 0.0191 | 0.0191 | None | None | 0.0 | [] | [] | 19.0 | 4.0 | 2.0 | 32.0 | 10 | 2023
+
+===== STATES =====
+COMPLETED: 6991818 (66.21%)
+CANCELLED: 1534430 (14.53%)
+FAILED: 1361924 (12.9%)
+TIMEOUT: 559732 (5.3%)
+OUT_OF_MEMORY: 43931 (0.42%)
+NODE_FAIL: 36070 (0.34%)
+DEADLINE: 32071 (0.3%)
+PENDING: 1 (0.0%)
+
+===== TOP PARTITION COMBINATIONS =====
+standard: 4028293
+short: 2640217
+gpu-h100: 963052
+shared: 861763
+standard-stdby: 765945
+shared-stdby: 231483
+gpu-h100-stdby: 225047
+csc: 164434
+long: 129876
+debug: 127640
+gpu-h100s: 110893
+short-stdby: 62494
+sharedl: 52952
+project_3: 42699
+bigmem: 33217
+gpu-hpe: 17087
+hbw: 16677
+debug-gpu: 12145
+nvme: 10407
+project_3,gpu-h100s: 9660
+
+========= QOS ========
+normal: 8579909 (81.25%)
+standby: 1296970 (12.28%)
+high: 681998 (6.46%)
+Unknown: 1100 (0.01%)
+
+===== MEM_REQ = 0 =====
+Jobs with memory_req = 0: 59147 (0.56%)
+
+===== MEM_REQ (parsed) =====
+-- suffixes found --
+M: 7641407
+G: 2858698
+(none): 1048
+T: 725
+
+-- GB --
+n: 10500830
+as_submitted_mean: 167.7125880246639
+as_submitted_median: 87.890625
+as_submitted_min: 0.0009765625
+as_submitted_max: 961186.5234375
+job_total_mean: 7851.336514850195
+job_total_median: 87.890625
+job_total_min: 0.0009765625
+job_total_max: 1028003906.25
+job_total_p25: 4.4921875
+job_total_p75: 240.296875
+

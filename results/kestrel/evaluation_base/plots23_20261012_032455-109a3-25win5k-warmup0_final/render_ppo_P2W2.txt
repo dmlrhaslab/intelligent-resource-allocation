@@ -1,0 +1,2520 @@
+
+====================================================================================================
+Simulation Time:    0.00 days  |  Pending:    2  |  Running:  49  |  Completed:      1
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   0  |  Mem:     2.0 GB  |  Walltime:    4.0h  |  Age:   0.0h  |  Defers: 0
+   Eligible pools: ['standard', 'bigmem', 'gpu_384', 'gpu_768', 'gpu_1536']
+   CHOSEN → STANDARD  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB      2.0 GB       99.2%         104          0        2192  ◄ CHOSEN
+   bigmem        1024 GB      2.0 GB       99.8%         104          0          64
+   gpu_384        384 GB      2.0 GB       99.5%         128          4         108
+   gpu_768        768 GB      2.0 GB       99.7%         128          4          24
+   gpu_1536      1536 GB      2.0 GB       99.9%         128          4          24
+
+   Pool utilization:
+   standard      49/2240 nodes  (  2.2% used)
+   bigmem         0/  64 nodes  (  0.0% used)
+   gpu_384        0/ 108 nodes  (  0.0% used)  GPU slots free: 432/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536       0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.01 days  |  Pending:    3  |  Running:  25  |  Completed:     75
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   0  |  Mem:    18.8 GB  |  Walltime:   48.0h  |  Age:   0.0h  |  Defers: 0
+   Eligible pools: ['standard', 'bigmem', 'gpu_384', 'gpu_768', 'gpu_1536']
+   CHOSEN → STANDARD  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     18.8 GB       92.7%         104          0        2210  ◄ CHOSEN
+   bigmem        1024 GB     18.8 GB       98.2%         104          0          63
+   gpu_384        384 GB     18.8 GB       95.1%         128          4         107
+   gpu_768        768 GB     18.8 GB       97.6%         128          4          24
+   gpu_1536      1536 GB     18.8 GB       98.8%         128          4          24
+
+   Pool utilization:
+   standard      31/2240 nodes  (  1.4% used)
+   bigmem         1/  64 nodes  (  1.6% used)
+   gpu_384        1/ 108 nodes  (  0.9% used)  GPU slots free: 428/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536       0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.02 days  |  Pending:    5  |  Running:  58  |  Completed:     92
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   0.0h  |  Defers: 0
+   Eligible pools: ['gpu_384', 'gpu_768', 'gpu_1536']
+   CHOSEN → GPU_384  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     78.1 GB       69.5%         104          0        2188  (ineligible)
+   bigmem        1024 GB     78.1 GB       92.4%         104          0          64  (ineligible)
+   gpu_384        384 GB     78.1 GB       79.7%         128          4          89  ◄ CHOSEN
+   gpu_768        768 GB     78.1 GB       89.8%         128          4          24
+   gpu_1536      1536 GB     78.1 GB       94.9%         128          4          24
+
+   Pool utilization:
+   standard      52/2240 nodes  (  2.3% used)
+   bigmem         0/  64 nodes  (  0.0% used)
+   gpu_384       20/ 108 nodes  ( 18.5% used)  GPU slots free: 352/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536       0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.04 days  |  Pending:    6  |  Running:  94  |  Completed:    106
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:    52  |  GPUs:   0  |  Mem:   208.0 GB  |  Walltime:   48.0h  |  Age:   0.0h  |  Defers: 0
+   Eligible pools: ['standard', 'bigmem', 'gpu_384', 'gpu_768', 'gpu_1536']
+   CHOSEN → STANDARD  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB    208.0 GB       18.8%         104          0        2147  ◄ CHOSEN
+   bigmem        1024 GB    208.0 GB       79.7%         104          0          63
+   gpu_384        384 GB    208.0 GB       45.8%         128          4          85
+   gpu_768        768 GB    208.0 GB       72.9%         128          4          24
+   gpu_1536      1536 GB    208.0 GB       86.5%         128          4          24
+
+   Pool utilization:
+   standard      94/2240 nodes  (  4.2% used)
+   bigmem         1/  64 nodes  (  1.6% used)
+   gpu_384       23/ 108 nodes  ( 21.3% used)  GPU slots free: 340/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536       0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.05 days  |  Pending:    1  |  Running: 127  |  Completed:    123
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:   104  |  GPUs:   0  |  Mem:   240.3 GB  |  Walltime:    4.0h  |  Age:   0.0h  |  Defers: 0
+   Eligible pools: ['standard', 'bigmem', 'gpu_384', 'gpu_768', 'gpu_1536']
+   CHOSEN → STANDARD  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB    240.3 GB        6.1%         104          0        2115  ◄ CHOSEN
+   bigmem        1024 GB    240.3 GB       76.5%         104          0          63
+   gpu_384        384 GB    240.3 GB       37.4%         128          4          84
+   gpu_768        768 GB    240.3 GB       68.7%         128          4          24
+   gpu_1536      1536 GB    240.3 GB       84.4%         128          4          24
+
+   Pool utilization:
+   standard     126/2240 nodes  (  5.6% used)
+   bigmem         1/  64 nodes  (  1.6% used)
+   gpu_384       24/ 108 nodes  ( 22.2% used)  GPU slots free: 336/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536       0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.06 days  |  Pending:    4  |  Running: 157  |  Completed:    143
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:    32  |  GPUs:   4  |  Mem:    32.0 GB  |  Walltime:    5.0h  |  Age:   0.0h  |  Defers: 0
+   Eligible pools: ['gpu_384', 'gpu_768', 'gpu_1536']
+   CHOSEN → GPU_384  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     32.0 GB       87.5%         104          0        2107  (ineligible)
+   bigmem        1024 GB     32.0 GB       96.9%         104          0          63  (ineligible)
+   gpu_384        384 GB     32.0 GB       91.7%         128          4          72  ◄ CHOSEN
+   gpu_768        768 GB     32.0 GB       95.8%         128          4          24
+   gpu_1536      1536 GB     32.0 GB       97.9%         128          4          13
+
+   Pool utilization:
+   standard     133/2240 nodes  (  5.9% used)
+   bigmem         1/  64 nodes  (  1.6% used)
+   gpu_384       37/ 108 nodes  ( 34.3% used)  GPU slots free: 284/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536      11/  24 nodes  ( 45.8% used)  GPU slots free: 52/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.07 days  |  Pending:    1  |  Running: 190  |  Completed:    160
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   0  |  Mem:     2.0 GB  |  Walltime:    4.0h  |  Age:   0.0h  |  Defers: 0
+   Eligible pools: ['standard', 'bigmem', 'gpu_384', 'gpu_768', 'gpu_1536']
+   CHOSEN → STANDARD  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB      2.0 GB       99.2%         104          0        2081  ◄ CHOSEN
+   bigmem        1024 GB      2.0 GB       99.8%         104          0          61
+   gpu_384        384 GB      2.0 GB       99.5%         128          4          66
+   gpu_768        768 GB      2.0 GB       99.7%         128          4          24
+   gpu_1536      1536 GB      2.0 GB       99.9%         128          4          13
+
+   Pool utilization:
+   standard     160/2240 nodes  (  7.1% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384       42/ 108 nodes  ( 38.9% used)  GPU slots free: 264/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536      11/  24 nodes  ( 45.8% used)  GPU slots free: 52/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.07 days  |  Pending:    1  |  Running: 239  |  Completed:    161
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   0  |  Mem:     2.0 GB  |  Walltime:    4.0h  |  Age:   0.0h  |  Defers: 0
+   Eligible pools: ['standard', 'bigmem', 'gpu_384', 'gpu_768', 'gpu_1536']
+   CHOSEN → STANDARD  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB      2.0 GB       99.2%         104          0        2032  ◄ CHOSEN
+   bigmem        1024 GB      2.0 GB       99.8%         104          0          61
+   gpu_384        384 GB      2.0 GB       99.5%         128          4          66
+   gpu_768        768 GB      2.0 GB       99.7%         128          4          24
+   gpu_1536      1536 GB      2.0 GB       99.9%         128          4          13
+
+   Pool utilization:
+   standard     209/2240 nodes  (  9.3% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384       42/ 108 nodes  ( 38.9% used)  GPU slots free: 264/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536      11/  24 nodes  ( 45.8% used)  GPU slots free: 52/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.07 days  |  Pending:    1  |  Running: 289  |  Completed:    161
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   0  |  Mem:     2.0 GB  |  Walltime:    4.0h  |  Age:   0.0h  |  Defers: 0
+   Eligible pools: ['standard', 'bigmem', 'gpu_384', 'gpu_768', 'gpu_1536']
+   CHOSEN → STANDARD  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB      2.0 GB       99.2%         104          0        1982  ◄ CHOSEN
+   bigmem        1024 GB      2.0 GB       99.8%         104          0          61
+   gpu_384        384 GB      2.0 GB       99.5%         128          4          66
+   gpu_768        768 GB      2.0 GB       99.7%         128          4          24
+   gpu_1536      1536 GB      2.0 GB       99.9%         128          4          13
+
+   Pool utilization:
+   standard     259/2240 nodes  ( 11.6% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384       42/ 108 nodes  ( 38.9% used)  GPU slots free: 264/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536      11/  24 nodes  ( 45.8% used)  GPU slots free: 52/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.07 days  |  Pending:    1  |  Running: 327  |  Completed:    173
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   0  |  Mem:     2.0 GB  |  Walltime:    4.0h  |  Age:   0.0h  |  Defers: 0
+   Eligible pools: ['standard', 'bigmem', 'gpu_384', 'gpu_768', 'gpu_1536']
+   CHOSEN → STANDARD  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB      2.0 GB       99.2%         104          0        1933  ◄ CHOSEN
+   bigmem        1024 GB      2.0 GB       99.8%         104          0          63
+   gpu_384        384 GB      2.0 GB       99.5%         128          4          75
+   gpu_768        768 GB      2.0 GB       99.7%         128          4          24
+   gpu_1536      1536 GB      2.0 GB       99.9%         128          4          13
+
+   Pool utilization:
+   standard     307/2240 nodes  ( 13.7% used)
+   bigmem         1/  64 nodes  (  1.6% used)
+   gpu_384       33/ 108 nodes  ( 30.6% used)  GPU slots free: 300/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536      11/  24 nodes  ( 45.8% used)  GPU slots free: 52/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.07 days  |  Pending:    1  |  Running: 376  |  Completed:    174
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   0  |  Mem:     2.0 GB  |  Walltime:    4.0h  |  Age:   0.0h  |  Defers: 0
+   Eligible pools: ['standard', 'bigmem', 'gpu_384', 'gpu_768', 'gpu_1536']
+   CHOSEN → STANDARD  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB      2.0 GB       99.2%         104          0        1900  ◄ CHOSEN
+   bigmem        1024 GB      2.0 GB       99.8%         104          0          63
+   gpu_384        384 GB      2.0 GB       99.5%         128          4          60
+   gpu_768        768 GB      2.0 GB       99.7%         128          4          24
+   gpu_1536      1536 GB      2.0 GB       99.9%         128          4          13
+
+   Pool utilization:
+   standard     341/2240 nodes  ( 15.2% used)
+   bigmem         1/  64 nodes  (  1.6% used)
+   gpu_384       48/ 108 nodes  ( 44.4% used)  GPU slots free: 240/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536      11/  24 nodes  ( 45.8% used)  GPU slots free: 52/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.07 days  |  Pending:    2  |  Running: 424  |  Completed:    176
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   0  |  Mem:     2.3 GB  |  Walltime:   48.0h  |  Age:   0.0h  |  Defers: 0
+   Eligible pools: ['standard', 'bigmem', 'gpu_384', 'gpu_768', 'gpu_1536']
+   CHOSEN → STANDARD  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB      2.3 GB       99.1%         104          0        1852  ◄ CHOSEN
+   bigmem        1024 GB      2.3 GB       99.8%         104          0          63
+   gpu_384        384 GB      2.3 GB       99.4%         128          4          60
+   gpu_768        768 GB      2.3 GB       99.7%         128          4          24
+   gpu_1536      1536 GB      2.3 GB       99.8%         128          4          13
+
+   Pool utilization:
+   standard     389/2240 nodes  ( 17.4% used)
+   bigmem         1/  64 nodes  (  1.6% used)
+   gpu_384       48/ 108 nodes  ( 44.4% used)  GPU slots free: 240/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536      11/  24 nodes  ( 45.8% used)  GPU slots free: 52/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.11 days  |  Pending:    2  |  Running: 215  |  Completed:    435
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:    32  |  GPUs:   4  |  Mem:    32.0 GB  |  Walltime:    5.0h  |  Age:   0.0h  |  Defers: 0
+   Eligible pools: ['gpu_384', 'gpu_768', 'gpu_1536']
+   CHOSEN → GPU_384  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     32.0 GB       87.5%         104          0        2022  (ineligible)
+   bigmem        1024 GB     32.0 GB       96.9%         104          0          63  (ineligible)
+   gpu_384        384 GB     32.0 GB       91.7%         128          4          62  ◄ CHOSEN
+   gpu_768        768 GB     32.0 GB       95.8%         128          4          24
+   gpu_1536      1536 GB     32.0 GB       97.9%         128          4          15
+
+   Pool utilization:
+   standard     218/2240 nodes  (  9.7% used)
+   bigmem         1/  64 nodes  (  1.6% used)
+   gpu_384       47/ 108 nodes  ( 43.5% used)  GPU slots free: 244/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536       9/  24 nodes  ( 37.5% used)  GPU slots free: 60/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.15 days  |  Pending:    2  |  Running: 210  |  Completed:    490
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   0  |  Mem:    87.9 GB  |  Walltime:    1.0h  |  Age:   0.0h  |  Defers: 0
+   Eligible pools: ['standard', 'bigmem', 'gpu_384', 'gpu_768', 'gpu_1536']
+   CHOSEN → STANDARD  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     87.9 GB       65.7%         104          0        2011  ◄ CHOSEN
+   bigmem        1024 GB     87.9 GB       91.4%         104          0          63
+   gpu_384        384 GB     87.9 GB       77.1%         128          4          67
+   gpu_768        768 GB     87.9 GB       88.6%         128          4          24
+   gpu_1536      1536 GB     87.9 GB       94.3%         128          4          19
+
+   Pool utilization:
+   standard     230/2240 nodes  ( 10.3% used)
+   bigmem         1/  64 nodes  (  1.6% used)
+   gpu_384       41/ 108 nodes  ( 38.0% used)  GPU slots free: 268/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536       5/  24 nodes  ( 20.8% used)  GPU slots free: 76/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.15 days  |  Pending:    2  |  Running: 220  |  Completed:    530
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   0  |  Mem:     2.3 GB  |  Walltime:    1.0h  |  Age:   0.0h  |  Defers: 0
+   Eligible pools: ['standard', 'bigmem', 'gpu_384', 'gpu_768', 'gpu_1536']
+   CHOSEN → STANDARD  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB      2.3 GB       99.1%         104          0        1996  ◄ CHOSEN
+   bigmem        1024 GB      2.3 GB       99.8%         104          0          63
+   gpu_384        384 GB      2.3 GB       99.4%         128          4          63
+   gpu_768        768 GB      2.3 GB       99.7%         128          4          24
+   gpu_1536      1536 GB      2.3 GB       99.8%         128          4          19
+
+   Pool utilization:
+   standard     245/2240 nodes  ( 10.9% used)
+   bigmem         1/  64 nodes  (  1.6% used)
+   gpu_384       45/ 108 nodes  ( 41.7% used)  GPU slots free: 252/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536       5/  24 nodes  ( 20.8% used)  GPU slots free: 76/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.17 days  |  Pending:    1  |  Running: 235  |  Completed:    565
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:    20  |  GPUs:   0  |  Mem:    46.2 GB  |  Walltime:    0.5h  |  Age:   0.0h  |  Defers: 0
+   Eligible pools: ['standard', 'bigmem', 'gpu_384', 'gpu_768', 'gpu_1536']
+   CHOSEN → STANDARD  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     46.2 GB       81.9%         104          0        1980  ◄ CHOSEN
+   bigmem        1024 GB     46.2 GB       95.5%         104          0          63
+   gpu_384        384 GB     46.2 GB       88.0%         128          4          65
+   gpu_768        768 GB     46.2 GB       94.0%         128          4          24
+   gpu_1536      1536 GB     46.2 GB       97.0%         128          4          17
+
+   Pool utilization:
+   standard     261/2240 nodes  ( 11.7% used)
+   bigmem         1/  64 nodes  (  1.6% used)
+   gpu_384       43/ 108 nodes  ( 39.8% used)  GPU slots free: 260/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536       7/  24 nodes  ( 29.2% used)  GPU slots free: 68/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.19 days  |  Pending:    1  |  Running: 219  |  Completed:    631
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   0  |  Mem:     2.3 GB  |  Walltime:    0.8h  |  Age:   0.0h  |  Defers: 0
+   Eligible pools: ['standard', 'bigmem', 'gpu_384', 'gpu_768', 'gpu_1536']
+   CHOSEN → STANDARD  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB      2.3 GB       99.1%         104          0        1977  ◄ CHOSEN
+   bigmem        1024 GB      2.3 GB       99.8%         104          0          62
+   gpu_384        384 GB      2.3 GB       99.4%         128          4          84
+   gpu_768        768 GB      2.3 GB       99.7%         128          4          24
+   gpu_1536      1536 GB      2.3 GB       99.8%         128          4          18
+
+   Pool utilization:
+   standard     264/2240 nodes  ( 11.8% used)
+   bigmem         2/  64 nodes  (  3.1% used)
+   gpu_384       24/ 108 nodes  ( 22.2% used)  GPU slots free: 336/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536       6/  24 nodes  ( 25.0% used)  GPU slots free: 72/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.23 days  |  Pending:    1  |  Running: 206  |  Completed:    694
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   0  |  Mem:     2.3 GB  |  Walltime:    1.0h  |  Age:   0.0h  |  Defers: 0
+   Eligible pools: ['standard', 'bigmem', 'gpu_384', 'gpu_768', 'gpu_1536']
+   CHOSEN → STANDARD  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB      2.3 GB       99.1%         104          0        1955  ◄ CHOSEN
+   bigmem        1024 GB      2.3 GB       99.8%         104          0          62
+   gpu_384        384 GB      2.3 GB       99.4%         128          4          82
+   gpu_768        768 GB      2.3 GB       99.7%         128          4          24
+   gpu_1536      1536 GB      2.3 GB       99.8%         128          4          17
+
+   Pool utilization:
+   standard     285/2240 nodes  ( 12.7% used)
+   bigmem         2/  64 nodes  (  3.1% used)
+   gpu_384       26/ 108 nodes  ( 24.1% used)  GPU slots free: 328/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536       7/  24 nodes  ( 29.2% used)  GPU slots free: 68/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.23 days  |  Pending:   12  |  Running: 249  |  Completed:    701
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     4  |  GPUs:   0  |  Mem:    20.0 GB  |  Walltime:   24.0h  |  Age:   0.0h  |  Defers: 0
+   Eligible pools: ['standard', 'bigmem', 'gpu_384', 'gpu_768', 'gpu_1536']
+   CHOSEN → STANDARD  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     20.0 GB       92.2%         104          0        1911  ◄ CHOSEN
+   bigmem        1024 GB     20.0 GB       98.0%         104          0          62
+   gpu_384        384 GB     20.0 GB       94.8%         128          4          65
+   gpu_768        768 GB     20.0 GB       97.4%         128          4          24
+   gpu_1536      1536 GB     20.0 GB       98.7%         128          4          17
+
+   Pool utilization:
+   standard     330/2240 nodes  ( 14.7% used)
+   bigmem         2/  64 nodes  (  3.1% used)
+   gpu_384       43/ 108 nodes  ( 39.8% used)  GPU slots free: 260/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536       7/  24 nodes  ( 29.2% used)  GPU slots free: 68/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.24 days  |  Pending:   12  |  Running: 269  |  Completed:    731
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    85.0 GB  |  Walltime:   40.0h  |  Age:   0.0h  |  Defers: 0
+   Eligible pools: ['gpu_384', 'gpu_768', 'gpu_1536']
+   CHOSEN → GPU_384  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     85.0 GB       66.8%         104          0        1888  (ineligible)
+   bigmem        1024 GB     85.0 GB       91.7%         104          0          62  (ineligible)
+   gpu_384        384 GB     85.0 GB       77.9%         128          4          69  ◄ CHOSEN
+   gpu_768        768 GB     85.0 GB       88.9%         128          4          24
+   gpu_1536      1536 GB     85.0 GB       94.5%         128          4          17
+
+   Pool utilization:
+   standard     352/2240 nodes  ( 15.7% used)
+   bigmem         2/  64 nodes  (  3.1% used)
+   gpu_384       40/ 108 nodes  ( 37.0% used)  GPU slots free: 272/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536       7/  24 nodes  ( 29.2% used)  GPU slots free: 68/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.25 days  |  Pending:   18  |  Running: 307  |  Completed:    743
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     8  |  GPUs:   1  |  Mem:    32.0 GB  |  Walltime:   48.0h  |  Age:   0.0h  |  Defers: 0
+   Eligible pools: ['gpu_384', 'gpu_768', 'gpu_1536']
+   CHOSEN → GPU_384  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     32.0 GB       87.5%         104          0        1890  (ineligible)
+   bigmem        1024 GB     32.0 GB       96.9%         104          0          62  (ineligible)
+   gpu_384        384 GB     32.0 GB       91.7%         128          4          28  ◄ CHOSEN
+   gpu_768        768 GB     32.0 GB       95.8%         128          4          24
+   gpu_1536      1536 GB     32.0 GB       97.9%         128          4          18
+
+   Pool utilization:
+   standard     350/2240 nodes  ( 15.6% used)
+   bigmem         2/  64 nodes  (  3.1% used)
+   gpu_384       81/ 108 nodes  ( 75.0% used)  GPU slots free: 108/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536       6/  24 nodes  ( 25.0% used)  GPU slots free: 72/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.25 days  |  Pending:    3  |  Running: 300  |  Completed:    800
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   0  |  Mem:     2.3 GB  |  Walltime:    4.0h  |  Age:   0.0h  |  Defers: 0
+   Eligible pools: ['standard', 'bigmem', 'gpu_384', 'gpu_768', 'gpu_1536']
+   CHOSEN → STANDARD  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB      2.3 GB       99.1%         104          0        1861  ◄ CHOSEN
+   bigmem        1024 GB      2.3 GB       99.8%         104          0          62
+   gpu_384        384 GB      2.3 GB       99.4%         128          4          55
+   gpu_768        768 GB      2.3 GB       99.7%         128          4          24
+   gpu_1536      1536 GB      2.3 GB       99.8%         128          4          20
+
+   Pool utilization:
+   standard     380/2240 nodes  ( 17.0% used)
+   bigmem         2/  64 nodes  (  3.1% used)
+   gpu_384       53/ 108 nodes  ( 49.1% used)  GPU slots free: 220/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536       4/  24 nodes  ( 16.7% used)  GPU slots free: 80/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.31 days  |  Pending:    1  |  Running: 305  |  Completed:    845
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    5  |  Cores:   160  |  GPUs:   0  |  Mem:   400.0 GB  |  Walltime:   72.0h  |  Age:   0.0h  |  Defers: 0
+   Eligible pools: ['standard', 'bigmem', 'gpu_384', 'gpu_768', 'gpu_1536']
+   CHOSEN → STANDARD  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB    400.0 GB       68.8%         104          0        1834  ◄ CHOSEN
+   bigmem        1024 GB    400.0 GB       92.2%         104          0          61
+   gpu_384        384 GB    400.0 GB       79.2%         128          4          59
+   gpu_768        768 GB    400.0 GB       89.6%         128          4          24
+   gpu_1536      1536 GB    400.0 GB       94.8%         128          4          21
+
+   Pool utilization:
+   standard     411/2240 nodes  ( 18.3% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384       49/ 108 nodes  ( 45.4% used)  GPU slots free: 236/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536       3/  24 nodes  ( 12.5% used)  GPU slots free: 84/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.34 days  |  Pending:    5  |  Running: 337  |  Completed:    863
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:   104  |  GPUs:   0  |  Mem:   240.3 GB  |  Walltime:   48.0h  |  Age:   0.0h  |  Defers: 0
+   Eligible pools: ['standard', 'bigmem', 'gpu_384', 'gpu_768', 'gpu_1536']
+   CHOSEN → STANDARD  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB    240.3 GB        6.1%         104          0        1780  ◄ CHOSEN
+   bigmem        1024 GB    240.3 GB       76.5%         104          0          61
+   gpu_384        384 GB    240.3 GB       37.4%         128          4          58
+   gpu_768        768 GB    240.3 GB       68.7%         128          4          24
+   gpu_1536      1536 GB    240.3 GB       84.4%         128          4          21
+
+   Pool utilization:
+   standard     461/2240 nodes  ( 20.6% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384       50/ 108 nodes  ( 46.3% used)  GPU slots free: 232/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536       3/  24 nodes  ( 12.5% used)  GPU slots free: 84/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.35 days  |  Pending:    7  |  Running: 377  |  Completed:    873
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:    16  |  GPUs:   0  |  Mem:    20.0 GB  |  Walltime:   24.0h  |  Age:   0.0h  |  Defers: 0
+   Eligible pools: ['standard', 'bigmem', 'gpu_384', 'gpu_768', 'gpu_1536']
+   CHOSEN → STANDARD  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     20.0 GB       92.2%         104          0        1742  ◄ CHOSEN
+   bigmem        1024 GB     20.0 GB       98.0%         104          0          61
+   gpu_384        384 GB     20.0 GB       94.8%         128          4          58
+   gpu_768        768 GB     20.0 GB       97.4%         128          4          24
+   gpu_1536      1536 GB     20.0 GB       98.7%         128          4          21
+
+   Pool utilization:
+   standard     499/2240 nodes  ( 22.3% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384       50/ 108 nodes  ( 46.3% used)  GPU slots free: 232/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536       3/  24 nodes  ( 12.5% used)  GPU slots free: 84/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.35 days  |  Pending:    3  |  Running: 427  |  Completed:    873
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     4  |  GPUs:   0  |  Mem:    20.0 GB  |  Walltime:   24.0h  |  Age:   0.0h  |  Defers: 0
+   Eligible pools: ['standard', 'bigmem', 'gpu_384', 'gpu_768', 'gpu_1536']
+   CHOSEN → STANDARD  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     20.0 GB       92.2%         104          0        1692  ◄ CHOSEN
+   bigmem        1024 GB     20.0 GB       98.0%         104          0          61
+   gpu_384        384 GB     20.0 GB       94.8%         128          4          58
+   gpu_768        768 GB     20.0 GB       97.4%         128          4          24
+   gpu_1536      1536 GB     20.0 GB       98.7%         128          4          21
+
+   Pool utilization:
+   standard     549/2240 nodes  ( 24.5% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384       50/ 108 nodes  ( 46.3% used)  GPU slots free: 232/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536       3/  24 nodes  ( 12.5% used)  GPU slots free: 84/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.36 days  |  Pending:    1  |  Running: 464  |  Completed:    886
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:    32  |  GPUs:   1  |  Mem:    80.0 GB  |  Walltime:   48.0h  |  Age:   0.0h  |  Defers: 0
+   Eligible pools: ['gpu_384', 'gpu_768', 'gpu_1536']
+   CHOSEN → GPU_384  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     80.0 GB       68.8%         104          0        1655  (ineligible)
+   bigmem        1024 GB     80.0 GB       92.2%         104          0          61  (ineligible)
+   gpu_384        384 GB     80.0 GB       79.2%         128          4          57  ◄ CHOSEN
+   gpu_768        768 GB     80.0 GB       89.6%         128          4          24
+   gpu_1536      1536 GB     80.0 GB       94.8%         128          4          21
+
+   Pool utilization:
+   standard     584/2240 nodes  ( 26.1% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384       52/ 108 nodes  ( 48.1% used)  GPU slots free: 224/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536       3/  24 nodes  ( 12.5% used)  GPU slots free: 84/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.36 days  |  Pending:    1  |  Running: 514  |  Completed:    886
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     4  |  GPUs:   0  |  Mem:    20.0 GB  |  Walltime:   24.0h  |  Age:   0.0h  |  Defers: 0
+   Eligible pools: ['standard', 'bigmem', 'gpu_384', 'gpu_768', 'gpu_1536']
+   CHOSEN → STANDARD  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     20.0 GB       92.2%         104          0        1609  ◄ CHOSEN
+   bigmem        1024 GB     20.0 GB       98.0%         104          0          61
+   gpu_384        384 GB     20.0 GB       94.8%         128          4          54
+   gpu_768        768 GB     20.0 GB       97.4%         128          4          24
+   gpu_1536      1536 GB     20.0 GB       98.7%         128          4          21
+
+   Pool utilization:
+   standard     632/2240 nodes  ( 28.2% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384       54/ 108 nodes  ( 50.0% used)  GPU slots free: 216/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536       3/  24 nodes  ( 12.5% used)  GPU slots free: 84/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.37 days  |  Pending:    4  |  Running: 564  |  Completed:    886
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   0.0h  |  Defers: 0
+   Eligible pools: ['gpu_384', 'gpu_768', 'gpu_1536']
+   CHOSEN → GPU_384  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     78.1 GB       69.5%         104          0        1568  (ineligible)
+   bigmem        1024 GB     78.1 GB       92.4%         104          0          61  (ineligible)
+   gpu_384        384 GB     78.1 GB       79.7%         128          4          45  ◄ CHOSEN
+   gpu_768        768 GB     78.1 GB       89.8%         128          4          24
+   gpu_1536      1536 GB     78.1 GB       94.9%         128          4          21
+
+   Pool utilization:
+   standard     672/2240 nodes  ( 30.0% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384       64/ 108 nodes  ( 59.3% used)  GPU slots free: 176/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536       3/  24 nodes  ( 12.5% used)  GPU slots free: 84/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.37 days  |  Pending:  422  |  Running: 598  |  Completed:    899
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   0.0h  |  Defers: 2
+   Eligible pools: ['gpu_384', 'gpu_768', 'gpu_1536']
+   CHOSEN → GPU_384  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     78.1 GB       69.5%         104          0        1569  (ineligible)
+   bigmem        1024 GB     78.1 GB       92.4%         104          0          61  (ineligible)
+   gpu_384        384 GB     78.1 GB       79.7%         128          4          10  ◄ CHOSEN
+   gpu_768        768 GB     78.1 GB       89.8%         128          4          24
+   gpu_1536      1536 GB     78.1 GB       94.9%         128          4          21
+
+   Pool utilization:
+   standard     671/2240 nodes  ( 30.0% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384       99/ 108 nodes  ( 91.7% used)  GPU slots free: 36/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536       3/  24 nodes  ( 12.5% used)  GPU slots free: 84/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.37 days  |  Pending:  644  |  Running: 604  |  Completed:    940
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   0.1h  |  Defers: 0
+   Eligible pools: ['gpu_384', 'gpu_768', 'gpu_1536']
+   CHOSEN → GPU_384  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     78.1 GB       69.5%         104          0        1570  (ineligible)
+   bigmem        1024 GB     78.1 GB       92.4%         104          0          61  (ineligible)
+   gpu_384        384 GB     78.1 GB       79.7%         128          4           3  ◄ CHOSEN
+   gpu_768        768 GB     78.1 GB       89.8%         128          4          24
+   gpu_1536      1536 GB     78.1 GB       94.9%         128          4          21
+
+   Pool utilization:
+   standard     670/2240 nodes  ( 29.9% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384      106/ 108 nodes  ( 98.1% used)  GPU slots free: 8/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536       3/  24 nodes  ( 12.5% used)  GPU slots free: 84/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.37 days  |  Pending: 1146  |  Running: 580  |  Completed:    994
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   0.1h  |  Defers: 0
+   Eligible pools: ['gpu_384', 'gpu_768', 'gpu_1536']
+   CHOSEN → GPU_384  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     78.1 GB       69.5%         104          0        1571  (ineligible)
+   bigmem        1024 GB     78.1 GB       92.4%         104          0          61  (ineligible)
+   gpu_384        384 GB     78.1 GB       79.7%         128          4          26  ◄ CHOSEN
+   gpu_768        768 GB     78.1 GB       89.8%         128          4          24
+   gpu_1536      1536 GB     78.1 GB       94.9%         128          4          21
+
+   Pool utilization:
+   standard     669/2240 nodes  ( 29.9% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384       83/ 108 nodes  ( 76.9% used)  GPU slots free: 100/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536       3/  24 nodes  ( 12.5% used)  GPU slots free: 84/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.37 days  |  Pending: 1250  |  Running: 603  |  Completed:   1010
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   0.2h  |  Defers: 0
+   Eligible pools: ['gpu_768', 'gpu_1536']
+   CHOSEN → DEFER (target: gpu_384)
+
+   Pool utilization:
+   standard     667/2240 nodes  ( 29.8% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384      108/ 108 nodes  (100.0% used)  GPU slots free: 0/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536       3/  24 nodes  ( 12.5% used)  GPU slots free: 84/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.38 days  |  Pending: 1231  |  Running: 584  |  Completed:   1066
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   0.2h  |  Defers: 0
+   Eligible pools: ['gpu_384', 'gpu_768', 'gpu_1536']
+   CHOSEN → GPU_384  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     78.1 GB       69.5%         104          0        1579  (ineligible)
+   bigmem        1024 GB     78.1 GB       92.4%         104          0          61  (ineligible)
+   gpu_384        384 GB     78.1 GB       79.7%         128          4          15  ◄ CHOSEN
+   gpu_768        768 GB     78.1 GB       89.8%         128          4          24
+   gpu_1536      1536 GB     78.1 GB       94.9%         128          4          21
+
+   Pool utilization:
+   standard     661/2240 nodes  ( 29.5% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384       94/ 108 nodes  ( 87.0% used)  GPU slots free: 56/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536       3/  24 nodes  ( 12.5% used)  GPU slots free: 84/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.38 days  |  Pending: 1197  |  Running: 585  |  Completed:   1099
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   0.3h  |  Defers: 0
+   Eligible pools: ['gpu_384', 'gpu_768', 'gpu_1536']
+   CHOSEN → GPU_384  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     78.1 GB       69.5%         104          0        1580  (ineligible)
+   bigmem        1024 GB     78.1 GB       92.4%         104          0          61  (ineligible)
+   gpu_384        384 GB     78.1 GB       79.7%         128          4          13  ◄ CHOSEN
+   gpu_768        768 GB     78.1 GB       89.8%         128          4          24
+   gpu_1536      1536 GB     78.1 GB       94.9%         128          4          21
+
+   Pool utilization:
+   standard     660/2240 nodes  ( 29.5% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384       96/ 108 nodes  ( 88.9% used)  GPU slots free: 48/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536       3/  24 nodes  ( 12.5% used)  GPU slots free: 84/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.38 days  |  Pending: 1162  |  Running: 573  |  Completed:   1155
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   0.3h  |  Defers: 1
+   Eligible pools: ['gpu_384', 'gpu_768', 'gpu_1536']
+   CHOSEN → GPU_384  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     78.1 GB       69.5%         104          0        1585  (ineligible)
+   bigmem        1024 GB     78.1 GB       92.4%         104          0          61  (ineligible)
+   gpu_384        384 GB     78.1 GB       79.7%         128          4          21  ◄ CHOSEN
+   gpu_768        768 GB     78.1 GB       89.8%         128          4          24
+   gpu_1536      1536 GB     78.1 GB       94.9%         128          4          21
+
+   Pool utilization:
+   standard     655/2240 nodes  ( 29.2% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384       88/ 108 nodes  ( 81.5% used)  GPU slots free: 80/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536       3/  24 nodes  ( 12.5% used)  GPU slots free: 84/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.38 days  |  Pending: 1150  |  Running: 591  |  Completed:   1181
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   0.4h  |  Defers: 0
+   Eligible pools: ['gpu_384', 'gpu_768', 'gpu_1536']
+   CHOSEN → GPU_384  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     78.1 GB       69.5%         104          0        1586  (ineligible)
+   bigmem        1024 GB     78.1 GB       92.4%         104          0          61  (ineligible)
+   gpu_384        384 GB     78.1 GB       79.7%         128          4           2  ◄ CHOSEN
+   gpu_768        768 GB     78.1 GB       89.8%         128          4          24
+   gpu_1536      1536 GB     78.1 GB       94.9%         128          4          21
+
+   Pool utilization:
+   standard     654/2240 nodes  ( 29.2% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384      107/ 108 nodes  ( 99.1% used)  GPU slots free: 4/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536       3/  24 nodes  ( 12.5% used)  GPU slots free: 84/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.39 days  |  Pending: 1561  |  Running: 584  |  Completed:   1229
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   0.4h  |  Defers: 0
+   Eligible pools: ['gpu_384', 'gpu_768', 'gpu_1536']
+   CHOSEN → GPU_384  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     78.1 GB       69.5%         104          0        1586  (ineligible)
+   bigmem        1024 GB     78.1 GB       92.4%         104          0          61  (ineligible)
+   gpu_384        384 GB     78.1 GB       79.7%         128          4           9  ◄ CHOSEN
+   gpu_768        768 GB     78.1 GB       89.8%         128          4          24
+   gpu_1536      1536 GB     78.1 GB       94.9%         128          4          21
+
+   Pool utilization:
+   standard     654/2240 nodes  ( 29.2% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384      100/ 108 nodes  ( 92.6% used)  GPU slots free: 32/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536       3/  24 nodes  ( 12.5% used)  GPU slots free: 84/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.39 days  |  Pending: 2173  |  Running: 574  |  Completed:   1281
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   0.5h  |  Defers: 0
+   Eligible pools: ['gpu_384', 'gpu_768', 'gpu_1536']
+   CHOSEN → GPU_384  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     78.1 GB       69.5%         104          0        1587  (ineligible)
+   bigmem        1024 GB     78.1 GB       92.4%         104          0          61  (ineligible)
+   gpu_384        384 GB     78.1 GB       79.7%         128          4          18  ◄ CHOSEN
+   gpu_768        768 GB     78.1 GB       89.8%         128          4          24
+   gpu_1536      1536 GB     78.1 GB       94.9%         128          4          21
+
+   Pool utilization:
+   standard     653/2240 nodes  ( 29.2% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384       91/ 108 nodes  ( 84.3% used)  GPU slots free: 68/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536       3/  24 nodes  ( 12.5% used)  GPU slots free: 84/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.39 days  |  Pending: 2723  |  Running: 587  |  Completed:   1310
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   0.5h  |  Defers: 0
+   Eligible pools: ['gpu_384', 'gpu_768', 'gpu_1536']
+   CHOSEN → GPU_384  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     78.1 GB       69.5%         104          0        1589  (ineligible)
+   bigmem        1024 GB     78.1 GB       92.4%         104          0          61  (ineligible)
+   gpu_384        384 GB     78.1 GB       79.7%         128          4           3  ◄ CHOSEN
+   gpu_768        768 GB     78.1 GB       89.8%         128          4          24
+   gpu_1536      1536 GB     78.1 GB       94.9%         128          4          21
+
+   Pool utilization:
+   standard     651/2240 nodes  ( 29.1% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384      106/ 108 nodes  ( 98.1% used)  GPU slots free: 8/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536       3/  24 nodes  ( 12.5% used)  GPU slots free: 84/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.39 days  |  Pending: 2915  |  Running: 571  |  Completed:   1369
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   0.5h  |  Defers: 0
+   Eligible pools: ['gpu_384', 'gpu_768', 'gpu_1536']
+   CHOSEN → GPU_384  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     78.1 GB       69.5%         104          0        1589  (ineligible)
+   bigmem        1024 GB     78.1 GB       92.4%         104          0          61  (ineligible)
+   gpu_384        384 GB     78.1 GB       79.7%         128          4          19  ◄ CHOSEN
+   gpu_768        768 GB     78.1 GB       89.8%         128          4          24
+   gpu_1536      1536 GB     78.1 GB       94.9%         128          4          21
+
+   Pool utilization:
+   standard     651/2240 nodes  ( 29.1% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384       90/ 108 nodes  ( 83.3% used)  GPU slots free: 72/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536       3/  24 nodes  ( 12.5% used)  GPU slots free: 84/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.39 days  |  Pending: 2878  |  Running: 584  |  Completed:   1393
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   0.6h  |  Defers: 0
+   Eligible pools: ['gpu_768', 'gpu_1536']
+   CHOSEN → DEFER (target: gpu_384)
+
+   Pool utilization:
+   standard     651/2240 nodes  ( 29.1% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384      103/ 108 nodes  ( 95.4% used)  GPU slots free: 20/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536       3/  24 nodes  ( 12.5% used)  GPU slots free: 84/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.40 days  |  Pending: 2837  |  Running: 572  |  Completed:   1448
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   0.6h  |  Defers: 0
+   Eligible pools: ['gpu_768', 'gpu_1536']
+   CHOSEN → DEFER (target: gpu_384)
+
+   Pool utilization:
+   standard     651/2240 nodes  ( 29.1% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384       91/ 108 nodes  ( 84.3% used)  GPU slots free: 68/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536       3/  24 nodes  ( 12.5% used)  GPU slots free: 84/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.40 days  |  Pending: 2799  |  Running: 580  |  Completed:   1478
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   0.7h  |  Defers: 0
+   Eligible pools: ['gpu_384', 'gpu_768', 'gpu_1536']
+   CHOSEN → GPU_384  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     78.1 GB       69.5%         104          0        1591  (ineligible)
+   bigmem        1024 GB     78.1 GB       92.4%         104          0          61  (ineligible)
+   gpu_384        384 GB     78.1 GB       79.7%         128          4           8  ◄ CHOSEN
+   gpu_768        768 GB     78.1 GB       89.8%         128          4          24
+   gpu_1536      1536 GB     78.1 GB       94.9%         128          4          21
+
+   Pool utilization:
+   standard     649/2240 nodes  ( 29.0% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384      101/ 108 nodes  ( 93.5% used)  GPU slots free: 28/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536       3/  24 nodes  ( 12.5% used)  GPU slots free: 84/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.40 days  |  Pending: 2760  |  Running: 587  |  Completed:   1510
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   0.7h  |  Defers: 0
+   Eligible pools: ['gpu_768', 'gpu_1536']
+   CHOSEN → DEFER (target: gpu_384)
+
+   Pool utilization:
+   standard     649/2240 nodes  ( 29.0% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384      108/ 108 nodes  (100.0% used)  GPU slots free: 0/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536       3/  24 nodes  ( 12.5% used)  GPU slots free: 84/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.40 days  |  Pending: 2719  |  Running: 580  |  Completed:   1561
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   0.8h  |  Defers: 0
+   Eligible pools: ['gpu_384', 'gpu_768', 'gpu_1536']
+   CHOSEN → GPU_384  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     78.1 GB       69.5%         104          0        1592  (ineligible)
+   bigmem        1024 GB     78.1 GB       92.4%         104          0          61  (ineligible)
+   gpu_384        384 GB     78.1 GB       79.7%         128          4           7  ◄ CHOSEN
+   gpu_768        768 GB     78.1 GB       89.8%         128          4          24
+   gpu_1536      1536 GB     78.1 GB       94.9%         128          4          21
+
+   Pool utilization:
+   standard     648/2240 nodes  ( 28.9% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384      102/ 108 nodes  ( 94.4% used)  GPU slots free: 24/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536       3/  24 nodes  ( 12.5% used)  GPU slots free: 84/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.40 days  |  Pending: 2820  |  Running: 577  |  Completed:   1602
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   0.8h  |  Defers: 0
+   Eligible pools: ['gpu_384', 'gpu_768', 'gpu_1536']
+   CHOSEN → GPU_384  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     78.1 GB       69.5%         104          0        1594  (ineligible)
+   bigmem        1024 GB     78.1 GB       92.4%         104          0          61  (ineligible)
+   gpu_384        384 GB     78.1 GB       79.7%         128          4           8  ◄ CHOSEN
+   gpu_768        768 GB     78.1 GB       89.8%         128          4          24
+   gpu_1536      1536 GB     78.1 GB       94.9%         128          4          21
+
+   Pool utilization:
+   standard     646/2240 nodes  ( 28.8% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384      101/ 108 nodes  ( 93.5% used)  GPU slots free: 28/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536       3/  24 nodes  ( 12.5% used)  GPU slots free: 84/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.40 days  |  Pending: 2779  |  Running: 562  |  Completed:   1658
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   0.8h  |  Defers: 1
+   Eligible pools: ['gpu_384', 'gpu_768', 'gpu_1536']
+   CHOSEN → GPU_384  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     78.1 GB       69.5%         104          0        1595  (ineligible)
+   bigmem        1024 GB     78.1 GB       92.4%         104          0          61  (ineligible)
+   gpu_384        384 GB     78.1 GB       79.7%         128          4          22  ◄ CHOSEN
+   gpu_768        768 GB     78.1 GB       89.8%         128          4          24
+   gpu_1536      1536 GB     78.1 GB       94.9%         128          4          21
+
+   Pool utilization:
+   standard     645/2240 nodes  ( 28.8% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384       87/ 108 nodes  ( 80.6% used)  GPU slots free: 84/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536       3/  24 nodes  ( 12.5% used)  GPU slots free: 84/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.41 days  |  Pending: 2733  |  Running: 554  |  Completed:   1712
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   0.9h  |  Defers: 0
+   Eligible pools: ['gpu_384', 'gpu_768', 'gpu_1536']
+   CHOSEN → GPU_384  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     78.1 GB       69.5%         104          0        1596  (ineligible)
+   bigmem        1024 GB     78.1 GB       92.4%         104          0          61  (ineligible)
+   gpu_384        384 GB     78.1 GB       79.7%         128          4          29  ◄ CHOSEN
+   gpu_768        768 GB     78.1 GB       89.8%         128          4          24
+   gpu_1536      1536 GB     78.1 GB       94.9%         128          4          21
+
+   Pool utilization:
+   standard     644/2240 nodes  ( 28.7% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384       80/ 108 nodes  ( 74.1% used)  GPU slots free: 112/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536       3/  24 nodes  ( 12.5% used)  GPU slots free: 84/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.41 days  |  Pending: 2691  |  Running: 573  |  Completed:   1735
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   0.9h  |  Defers: 1
+   Eligible pools: ['gpu_384', 'gpu_768', 'gpu_1536']
+   CHOSEN → GPU_384  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     78.1 GB       69.5%         104          0        1597  (ineligible)
+   bigmem        1024 GB     78.1 GB       92.4%         104          0          61  (ineligible)
+   gpu_384        384 GB     78.1 GB       79.7%         128          4           9  ◄ CHOSEN
+   gpu_768        768 GB     78.1 GB       89.8%         128          4          24
+   gpu_1536      1536 GB     78.1 GB       94.9%         128          4          21
+
+   Pool utilization:
+   standard     643/2240 nodes  ( 28.7% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384      100/ 108 nodes  ( 92.6% used)  GPU slots free: 32/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536       3/  24 nodes  ( 12.5% used)  GPU slots free: 84/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.41 days  |  Pending: 2642  |  Running: 583  |  Completed:   1774
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   0.9h  |  Defers: 0
+   Eligible pools: ['gpu_384', 'gpu_768', 'gpu_1536']
+   CHOSEN → GPU_384  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     78.1 GB       69.5%         104          0        1592  (ineligible)
+   bigmem        1024 GB     78.1 GB       92.4%         104          0          61  (ineligible)
+   gpu_384        384 GB     78.1 GB       79.7%         128          4           4  ◄ CHOSEN
+   gpu_768        768 GB     78.1 GB       89.8%         128          4          24
+   gpu_1536      1536 GB     78.1 GB       94.9%         128          4          21
+
+   Pool utilization:
+   standard     648/2240 nodes  ( 28.9% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384      105/ 108 nodes  ( 97.2% used)  GPU slots free: 12/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536       3/  24 nodes  ( 12.5% used)  GPU slots free: 84/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.41 days  |  Pending: 2597  |  Running: 588  |  Completed:   1814
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   1.0h  |  Defers: 0
+   Eligible pools: ['gpu_768', 'gpu_1536']
+   CHOSEN → DEFER (target: gpu_384)
+
+   Pool utilization:
+   standard     650/2240 nodes  ( 29.0% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384      108/ 108 nodes  (100.0% used)  GPU slots free: 0/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536       3/  24 nodes  ( 12.5% used)  GPU slots free: 84/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.42 days  |  Pending: 2558  |  Running: 565  |  Completed:   1876
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   1.1h  |  Defers: 0
+   Eligible pools: ['gpu_384', 'gpu_768', 'gpu_1536']
+   CHOSEN → GPU_384  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     78.1 GB       69.5%         104          0        1593  (ineligible)
+   bigmem        1024 GB     78.1 GB       92.4%         104          0          61  (ineligible)
+   gpu_384        384 GB     78.1 GB       79.7%         128          4          21  ◄ CHOSEN
+   gpu_768        768 GB     78.1 GB       89.8%         128          4          24
+   gpu_1536      1536 GB     78.1 GB       94.9%         128          4          21
+
+   Pool utilization:
+   standard     647/2240 nodes  ( 28.9% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384       88/ 108 nodes  ( 81.5% used)  GPU slots free: 80/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536       3/  24 nodes  ( 12.5% used)  GPU slots free: 84/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.42 days  |  Pending: 2516  |  Running: 582  |  Completed:   1901
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   1.1h  |  Defers: 0
+   Eligible pools: ['gpu_384', 'gpu_768', 'gpu_1536']
+   CHOSEN → GPU_384  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     78.1 GB       69.5%         104          0        1593  (ineligible)
+   bigmem        1024 GB     78.1 GB       92.4%         104          0          61  (ineligible)
+   gpu_384        384 GB     78.1 GB       79.7%         128          4           4  ◄ CHOSEN
+   gpu_768        768 GB     78.1 GB       89.8%         128          4          24
+   gpu_1536      1536 GB     78.1 GB       94.9%         128          4          21
+
+   Pool utilization:
+   standard     647/2240 nodes  ( 28.9% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384      105/ 108 nodes  ( 97.2% used)  GPU slots free: 12/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536       3/  24 nodes  ( 12.5% used)  GPU slots free: 84/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.42 days  |  Pending: 2480  |  Running: 553  |  Completed:   1966
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   1.2h  |  Defers: 1
+   Eligible pools: ['gpu_384', 'gpu_768', 'gpu_1536']
+   CHOSEN → GPU_384  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     78.1 GB       69.5%         104          0        1603  (ineligible)
+   bigmem        1024 GB     78.1 GB       92.4%         104          0          61  (ineligible)
+   gpu_384        384 GB     78.1 GB       79.7%         128          4          23  ◄ CHOSEN
+   gpu_768        768 GB     78.1 GB       89.8%         128          4          24
+   gpu_1536      1536 GB     78.1 GB       94.9%         128          4          21
+
+   Pool utilization:
+   standard     637/2240 nodes  ( 28.4% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384       86/ 108 nodes  ( 79.6% used)  GPU slots free: 88/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536       3/  24 nodes  ( 12.5% used)  GPU slots free: 84/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.42 days  |  Pending: 2439  |  Running: 556  |  Completed:   2004
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   1.2h  |  Defers: 1
+   Eligible pools: ['gpu_384', 'gpu_768', 'gpu_1536']
+   CHOSEN → GPU_384  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     78.1 GB       69.5%         104          0        1616  (ineligible)
+   bigmem        1024 GB     78.1 GB       92.4%         104          0          61  (ineligible)
+   gpu_384        384 GB     78.1 GB       79.7%         128          4          14  ◄ CHOSEN
+   gpu_768        768 GB     78.1 GB       89.8%         128          4          24
+   gpu_1536      1536 GB     78.1 GB       94.9%         128          4          21
+
+   Pool utilization:
+   standard     624/2240 nodes  ( 27.9% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384       95/ 108 nodes  ( 88.0% used)  GPU slots free: 52/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536       3/  24 nodes  ( 12.5% used)  GPU slots free: 84/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.43 days  |  Pending: 2396  |  Running: 554  |  Completed:   2049
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   1.3h  |  Defers: 1
+   Eligible pools: ['gpu_384', 'gpu_768', 'gpu_1536']
+   CHOSEN → GPU_384  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     78.1 GB       69.5%         104          0        1621  (ineligible)
+   bigmem        1024 GB     78.1 GB       92.4%         104          0          61  (ineligible)
+   gpu_384        384 GB     78.1 GB       79.7%         128          4          11  ◄ CHOSEN
+   gpu_768        768 GB     78.1 GB       89.8%         128          4          24
+   gpu_1536      1536 GB     78.1 GB       94.9%         128          4          21
+
+   Pool utilization:
+   standard     619/2240 nodes  ( 27.6% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384       98/ 108 nodes  ( 90.7% used)  GPU slots free: 40/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536       3/  24 nodes  ( 12.5% used)  GPU slots free: 84/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.43 days  |  Pending: 2352  |  Running: 565  |  Completed:   2082
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   1.4h  |  Defers: 0
+   Eligible pools: ['gpu_384', 'gpu_768', 'gpu_1536']
+   CHOSEN → GPU_384  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     78.1 GB       69.5%         104          0        1620  (ineligible)
+   bigmem        1024 GB     78.1 GB       92.4%         104          0          61  (ineligible)
+   gpu_384        384 GB     78.1 GB       79.7%         128          4           1  ◄ CHOSEN
+   gpu_768        768 GB     78.1 GB       89.8%         128          4          24
+   gpu_1536      1536 GB     78.1 GB       94.9%         128          4          21
+
+   Pool utilization:
+   standard     620/2240 nodes  ( 27.7% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384      108/ 108 nodes  (100.0% used)  GPU slots free: 0/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536       3/  24 nodes  ( 12.5% used)  GPU slots free: 84/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.43 days  |  Pending: 2311  |  Running: 561  |  Completed:   2127
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   1.4h  |  Defers: 0
+   Eligible pools: ['gpu_384', 'gpu_768', 'gpu_1536']
+   CHOSEN → GPU_384  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     78.1 GB       69.5%         104          0        1620  (ineligible)
+   bigmem        1024 GB     78.1 GB       92.4%         104          0          61  (ineligible)
+   gpu_384        384 GB     78.1 GB       79.7%         128          4           5  ◄ CHOSEN
+   gpu_768        768 GB     78.1 GB       89.8%         128          4          24
+   gpu_1536      1536 GB     78.1 GB       94.9%         128          4          21
+
+   Pool utilization:
+   standard     620/2240 nodes  ( 27.7% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384      104/ 108 nodes  ( 96.3% used)  GPU slots free: 16/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536       3/  24 nodes  ( 12.5% used)  GPU slots free: 84/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.43 days  |  Pending: 2267  |  Running: 563  |  Completed:   2169
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   1.4h  |  Defers: 0
+   Eligible pools: ['gpu_768', 'gpu_1536']
+   CHOSEN → DEFER (target: gpu_384)
+
+   Pool utilization:
+   standard     618/2240 nodes  ( 27.6% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384      108/ 108 nodes  (100.0% used)  GPU slots free: 0/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536       3/  24 nodes  ( 12.5% used)  GPU slots free: 84/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.43 days  |  Pending: 2224  |  Running: 558  |  Completed:   2217
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   1.5h  |  Defers: 0
+   Eligible pools: ['gpu_384', 'gpu_768', 'gpu_1536']
+   CHOSEN → GPU_384  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     78.1 GB       69.5%         104          0        1623  (ineligible)
+   bigmem        1024 GB     78.1 GB       92.4%         104          0          61  (ineligible)
+   gpu_384        384 GB     78.1 GB       79.7%         128          4           5  ◄ CHOSEN
+   gpu_768        768 GB     78.1 GB       89.8%         128          4          24
+   gpu_1536      1536 GB     78.1 GB       94.9%         128          4          21
+
+   Pool utilization:
+   standard     617/2240 nodes  ( 27.5% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384      104/ 108 nodes  ( 96.3% used)  GPU slots free: 16/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536       3/  24 nodes  ( 12.5% used)  GPU slots free: 84/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.44 days  |  Pending: 2178  |  Running: 561  |  Completed:   2260
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   1.5h  |  Defers: 0
+   Eligible pools: ['gpu_768', 'gpu_1536']
+   CHOSEN → DEFER (target: gpu_384)
+
+   Pool utilization:
+   standard     616/2240 nodes  ( 27.5% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384      108/ 108 nodes  (100.0% used)  GPU slots free: 0/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536       3/  24 nodes  ( 12.5% used)  GPU slots free: 84/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.44 days  |  Pending: 2135  |  Running: 535  |  Completed:   2329
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:    16  |  GPUs:   0  |  Mem:    20.0 GB  |  Walltime:   24.0h  |  Age:   1.5h  |  Defers: 0
+   Eligible pools: ['standard', 'bigmem', 'gpu_384', 'gpu_768', 'gpu_1536']
+   CHOSEN → STANDARD  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     20.0 GB       92.2%         104          0        1630  ◄ CHOSEN
+   bigmem        1024 GB     20.0 GB       98.0%         104          0          61
+   gpu_384        384 GB     20.0 GB       94.8%         128          4          21
+   gpu_768        768 GB     20.0 GB       97.4%         128          4          24
+   gpu_1536      1536 GB     20.0 GB       98.7%         128          4          21
+
+   Pool utilization:
+   standard     611/2240 nodes  ( 27.3% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384       87/ 108 nodes  ( 80.6% used)  GPU slots free: 84/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536       3/  24 nodes  ( 12.5% used)  GPU slots free: 84/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.44 days  |  Pending: 2086  |  Running: 570  |  Completed:   2343
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   1.4h  |  Defers: 0
+   Eligible pools: ['gpu_384', 'gpu_768', 'gpu_1536']
+   CHOSEN → GPU_384  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     78.1 GB       69.5%         104          0        1603  (ineligible)
+   bigmem        1024 GB     78.1 GB       92.4%         104          0          61  (ineligible)
+   gpu_384        384 GB     78.1 GB       79.7%         128          4          12  ◄ CHOSEN
+   gpu_768        768 GB     78.1 GB       89.8%         128          4          24
+   gpu_1536      1536 GB     78.1 GB       94.9%         128          4          21
+
+   Pool utilization:
+   standard     637/2240 nodes  ( 28.4% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384       97/ 108 nodes  ( 89.8% used)  GPU slots free: 44/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536       3/  24 nodes  ( 12.5% used)  GPU slots free: 84/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.44 days  |  Pending: 2044  |  Running: 563  |  Completed:   2392
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   1.4h  |  Defers: 1
+   Eligible pools: ['gpu_384', 'gpu_768', 'gpu_1536']
+   CHOSEN → GPU_384  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     78.1 GB       69.5%         104          0        1607  (ineligible)
+   bigmem        1024 GB     78.1 GB       92.4%         104          0          61  (ineligible)
+   gpu_384        384 GB     78.1 GB       79.7%         128          4          15  ◄ CHOSEN
+   gpu_768        768 GB     78.1 GB       89.8%         128          4          24
+   gpu_1536      1536 GB     78.1 GB       94.9%         128          4          21
+
+   Pool utilization:
+   standard     633/2240 nodes  ( 28.3% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384       94/ 108 nodes  ( 87.0% used)  GPU slots free: 56/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536       3/  24 nodes  ( 12.5% used)  GPU slots free: 84/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.44 days  |  Pending: 2000  |  Running: 559  |  Completed:   2440
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   1.4h  |  Defers: 0
+   Eligible pools: ['gpu_768', 'gpu_1536']
+   CHOSEN → DEFER (target: gpu_384)
+
+   Pool utilization:
+   standard     630/2240 nodes  ( 28.1% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384       93/ 108 nodes  ( 86.1% used)  GPU slots free: 60/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536       3/  24 nodes  ( 12.5% used)  GPU slots free: 84/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.45 days  |  Pending: 1955  |  Running: 559  |  Completed:   2485
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   1.5h  |  Defers: 0
+   Eligible pools: ['gpu_384', 'gpu_768', 'gpu_1536']
+   CHOSEN → GPU_384  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     78.1 GB       69.5%         104          0        1611  (ineligible)
+   bigmem        1024 GB     78.1 GB       92.4%         104          0          61  (ineligible)
+   gpu_384        384 GB     78.1 GB       79.7%         128          4          15  ◄ CHOSEN
+   gpu_768        768 GB     78.1 GB       89.8%         128          4          24
+   gpu_1536      1536 GB     78.1 GB       94.9%         128          4          21
+
+   Pool utilization:
+   standard     629/2240 nodes  ( 28.1% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384       94/ 108 nodes  ( 87.0% used)  GPU slots free: 56/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536       3/  24 nodes  ( 12.5% used)  GPU slots free: 84/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.45 days  |  Pending: 1909  |  Running: 569  |  Completed:   2521
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   1.5h  |  Defers: 0
+   Eligible pools: ['gpu_384', 'gpu_768', 'gpu_1536']
+   CHOSEN → GPU_384  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     78.1 GB       69.5%         104          0        1612  (ineligible)
+   bigmem        1024 GB     78.1 GB       92.4%         104          0          61  (ineligible)
+   gpu_384        384 GB     78.1 GB       79.7%         128          4           4  ◄ CHOSEN
+   gpu_768        768 GB     78.1 GB       89.8%         128          4          24
+   gpu_1536      1536 GB     78.1 GB       94.9%         128          4          21
+
+   Pool utilization:
+   standard     628/2240 nodes  ( 28.0% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384      105/ 108 nodes  ( 97.2% used)  GPU slots free: 12/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536       3/  24 nodes  ( 12.5% used)  GPU slots free: 84/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.45 days  |  Pending: 1871  |  Running: 546  |  Completed:   2582
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   1.6h  |  Defers: 1
+   Eligible pools: ['gpu_384', 'gpu_768', 'gpu_1536']
+   CHOSEN → GPU_384  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     78.1 GB       69.5%         104          0        1615  (ineligible)
+   bigmem        1024 GB     78.1 GB       92.4%         104          0          61  (ineligible)
+   gpu_384        384 GB     78.1 GB       79.7%         128          4          24  ◄ CHOSEN
+   gpu_768        768 GB     78.1 GB       89.8%         128          4          24
+   gpu_1536      1536 GB     78.1 GB       94.9%         128          4          21
+
+   Pool utilization:
+   standard     625/2240 nodes  ( 27.9% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384       85/ 108 nodes  ( 78.7% used)  GPU slots free: 92/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536       3/  24 nodes  ( 12.5% used)  GPU slots free: 84/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.45 days  |  Pending: 1834  |  Running: 549  |  Completed:   2616
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   1.6h  |  Defers: 0
+   Eligible pools: ['gpu_768', 'gpu_1536']
+   CHOSEN → DEFER (target: gpu_384)
+
+   Pool utilization:
+   standard     623/2240 nodes  ( 27.8% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384       90/ 108 nodes  ( 83.3% used)  GPU slots free: 72/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536       3/  24 nodes  ( 12.5% used)  GPU slots free: 84/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.45 days  |  Pending: 1788  |  Running: 564  |  Completed:   2647
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   1.7h  |  Defers: 0
+   Eligible pools: ['gpu_768', 'gpu_1536']
+   CHOSEN → DEFER (target: gpu_384)
+
+   Pool utilization:
+   standard     620/2240 nodes  ( 27.7% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384      108/ 108 nodes  (100.0% used)  GPU slots free: 0/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536       3/  24 nodes  ( 12.5% used)  GPU slots free: 84/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.46 days  |  Pending: 1750  |  Running: 552  |  Completed:   2697
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   1.7h  |  Defers: 0
+   Eligible pools: ['gpu_384', 'gpu_768', 'gpu_1536']
+   CHOSEN → GPU_384  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     78.1 GB       69.5%         104          0        1625  (ineligible)
+   bigmem        1024 GB     78.1 GB       92.4%         104          0          61  (ineligible)
+   gpu_384        384 GB     78.1 GB       79.7%         128          4           8  ◄ CHOSEN
+   gpu_768        768 GB     78.1 GB       89.8%         128          4          24
+   gpu_1536      1536 GB     78.1 GB       94.9%         128          4          21
+
+   Pool utilization:
+   standard     615/2240 nodes  ( 27.5% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384      101/ 108 nodes  ( 93.5% used)  GPU slots free: 28/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536       3/  24 nodes  ( 12.5% used)  GPU slots free: 84/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.46 days  |  Pending: 1712  |  Running: 551  |  Completed:   2736
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   1.8h  |  Defers: 0
+   Eligible pools: ['gpu_384', 'gpu_768', 'gpu_1536']
+   CHOSEN → GPU_384  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     78.1 GB       69.5%         104          0        1633  (ineligible)
+   bigmem        1024 GB     78.1 GB       92.4%         104          0          61  (ineligible)
+   gpu_384        384 GB     78.1 GB       79.7%         128          4           1  ◄ CHOSEN
+   gpu_768        768 GB     78.1 GB       89.8%         128          4          24
+   gpu_1536      1536 GB     78.1 GB       94.9%         128          4          21
+
+   Pool utilization:
+   standard     607/2240 nodes  ( 27.1% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384      108/ 108 nodes  (100.0% used)  GPU slots free: 0/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536       3/  24 nodes  ( 12.5% used)  GPU slots free: 84/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.46 days  |  Pending: 1671  |  Running: 521  |  Completed:   2807
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   1.8h  |  Defers: 0
+   Eligible pools: ['gpu_384', 'gpu_768', 'gpu_1536']
+   CHOSEN → GPU_384  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     78.1 GB       69.5%         104          0        1649  (ineligible)
+   bigmem        1024 GB     78.1 GB       92.4%         104          0          61  (ineligible)
+   gpu_384        384 GB     78.1 GB       79.7%         128          4          15  ◄ CHOSEN
+   gpu_768        768 GB     78.1 GB       89.8%         128          4          24
+   gpu_1536      1536 GB     78.1 GB       94.9%         128          4          21
+
+   Pool utilization:
+   standard     591/2240 nodes  ( 26.4% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384       94/ 108 nodes  ( 87.0% used)  GPU slots free: 56/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536       3/  24 nodes  ( 12.5% used)  GPU slots free: 84/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.46 days  |  Pending: 1625  |  Running: 517  |  Completed:   2857
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   1.8h  |  Defers: 0
+   Eligible pools: ['gpu_384', 'gpu_768', 'gpu_1536']
+   CHOSEN → GPU_384  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     78.1 GB       69.5%         104          0        1664  (ineligible)
+   bigmem        1024 GB     78.1 GB       92.4%         104          0          61  (ineligible)
+   gpu_384        384 GB     78.1 GB       79.7%         128          4          11  ◄ CHOSEN
+   gpu_768        768 GB     78.1 GB       89.8%         128          4          24
+   gpu_1536      1536 GB     78.1 GB       94.9%         128          4          21
+
+   Pool utilization:
+   standard     576/2240 nodes  ( 25.7% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384       98/ 108 nodes  ( 90.7% used)  GPU slots free: 40/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536       3/  24 nodes  ( 12.5% used)  GPU slots free: 84/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.46 days  |  Pending: 1580  |  Running: 506  |  Completed:   2913
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   1.9h  |  Defers: 0
+   Eligible pools: ['gpu_768', 'gpu_1536']
+   CHOSEN → DEFER (target: gpu_384)
+
+   Pool utilization:
+   standard     568/2240 nodes  ( 25.4% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384       95/ 108 nodes  ( 88.0% used)  GPU slots free: 52/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536       3/  24 nodes  ( 12.5% used)  GPU slots free: 84/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.47 days  |  Pending: 1537  |  Running: 517  |  Completed:   2945
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   1.9h  |  Defers: 0
+   Eligible pools: ['gpu_384', 'gpu_768', 'gpu_1536']
+   CHOSEN → GPU_384  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     78.1 GB       69.5%         104          0        1673  (ineligible)
+   bigmem        1024 GB     78.1 GB       92.4%         104          0          61  (ineligible)
+   gpu_384        384 GB     78.1 GB       79.7%         128          4           2  ◄ CHOSEN
+   gpu_768        768 GB     78.1 GB       89.8%         128          4          24
+   gpu_1536      1536 GB     78.1 GB       94.9%         128          4          21
+
+   Pool utilization:
+   standard     567/2240 nodes  ( 25.3% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384      107/ 108 nodes  ( 99.1% used)  GPU slots free: 4/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536       3/  24 nodes  ( 12.5% used)  GPU slots free: 84/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.47 days  |  Pending: 1503  |  Running: 493  |  Completed:   3003
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   2.0h  |  Defers: 1
+   Eligible pools: ['gpu_384', 'gpu_768', 'gpu_1536']
+   CHOSEN → GPU_384  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     78.1 GB       69.5%         104          0        1680  (ineligible)
+   bigmem        1024 GB     78.1 GB       92.4%         104          0          61  (ineligible)
+   gpu_384        384 GB     78.1 GB       79.7%         128          4          19  ◄ CHOSEN
+   gpu_768        768 GB     78.1 GB       89.8%         128          4          24
+   gpu_1536      1536 GB     78.1 GB       94.9%         128          4          21
+
+   Pool utilization:
+   standard     560/2240 nodes  ( 25.0% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384       90/ 108 nodes  ( 83.3% used)  GPU slots free: 72/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536       3/  24 nodes  ( 12.5% used)  GPU slots free: 84/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.47 days  |  Pending: 1466  |  Running: 481  |  Completed:   3052
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   2.0h  |  Defers: 0
+   Eligible pools: ['gpu_768', 'gpu_1536']
+   CHOSEN → DEFER (target: gpu_384)
+
+   Pool utilization:
+   standard     554/2240 nodes  ( 24.7% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384       84/ 108 nodes  ( 77.8% used)  GPU slots free: 96/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536       3/  24 nodes  ( 12.5% used)  GPU slots free: 84/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.47 days  |  Pending: 1416  |  Running: 531  |  Completed:   3052
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   2.0h  |  Defers: 0
+   Eligible pools: ['gpu_1536']
+   CHOSEN → GPU_1536  suboptimal (best-fit: 'gpu_384')
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     78.1 GB       69.5%         104          0        1686  (ineligible)
+   bigmem        1024 GB     78.1 GB       92.4%         104          0          61  (ineligible)
+   gpu_384        384 GB     78.1 GB       79.7%         128          4           0  (ineligible)
+   gpu_768        768 GB     78.1 GB       89.8%         128          4           0  (ineligible)
+   gpu_1536      1536 GB     78.1 GB       94.9%         128          4          20  ◄ CHOSEN
+
+   Pool utilization:
+   standard     554/2240 nodes  ( 24.7% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384      108/ 108 nodes  (100.0% used)  GPU slots free: 0/432
+   gpu_768       24/  24 nodes  (100.0% used)  GPU slots free: 0/96
+   gpu_1536       5/  24 nodes  ( 20.8% used)  GPU slots free: 76/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.47 days  |  Pending: 1366  |  Running: 545  |  Completed:   3088
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   2.1h  |  Defers: 0
+   Eligible pools: ['gpu_384', 'gpu_768', 'gpu_1536']
+   CHOSEN → GPU_384  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     78.1 GB       69.5%         104          0        1687  (ineligible)
+   bigmem        1024 GB     78.1 GB       92.4%         104          0          61  (ineligible)
+   gpu_384        384 GB     78.1 GB       79.7%         128          4           2  ◄ CHOSEN
+   gpu_768        768 GB     78.1 GB       89.8%         128          4           2
+   gpu_1536      1536 GB     78.1 GB       94.9%         128          4           1
+
+   Pool utilization:
+   standard     553/2240 nodes  ( 24.7% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384      107/ 108 nodes  ( 99.1% used)  GPU slots free: 4/432
+   gpu_768       22/  24 nodes  ( 91.7% used)  GPU slots free: 8/96
+   gpu_1536      23/  24 nodes  ( 95.8% used)  GPU slots free: 4/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.47 days  |  Pending: 1316  |  Running: 546  |  Completed:   3137
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   2.1h  |  Defers: 0
+   Eligible pools: ['gpu_1536']
+   CHOSEN → GPU_1536  suboptimal (best-fit: 'gpu_384')
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     78.1 GB       69.5%         104          0        1688  (ineligible)
+   bigmem        1024 GB     78.1 GB       92.4%         104          0          61  (ineligible)
+   gpu_384        384 GB     78.1 GB       79.7%         128          4           0  (ineligible)
+   gpu_768        768 GB     78.1 GB       89.8%         128          4           0  (ineligible)
+   gpu_1536      1536 GB     78.1 GB       94.9%         128          4           1  ◄ CHOSEN
+
+   Pool utilization:
+   standard     552/2240 nodes  ( 24.6% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384      108/ 108 nodes  (100.0% used)  GPU slots free: 0/432
+   gpu_768       23/  24 nodes  ( 95.8% used)  GPU slots free: 4/96
+   gpu_1536      23/  24 nodes  ( 95.8% used)  GPU slots free: 4/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.47 days  |  Pending: 1266  |  Running: 546  |  Completed:   3187
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   2.1h  |  Defers: 0
+   Eligible pools: ['gpu_384']
+   CHOSEN → GPU_384  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     78.1 GB       69.5%         104          0        1689  (ineligible)
+   bigmem        1024 GB     78.1 GB       92.4%         104          0          61  (ineligible)
+   gpu_384        384 GB     78.1 GB       79.7%         128          4           2  ◄ CHOSEN
+   gpu_768        768 GB     78.1 GB       89.8%         128          4           0  (ineligible)
+   gpu_1536      1536 GB     78.1 GB       94.9%         128          4           0  (ineligible)
+
+   Pool utilization:
+   standard     551/2240 nodes  ( 24.6% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384      107/ 108 nodes  ( 99.1% used)  GPU slots free: 4/432
+   gpu_768       24/  24 nodes  (100.0% used)  GPU slots free: 0/96
+   gpu_1536      24/  24 nodes  (100.0% used)  GPU slots free: 0/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.47 days  |  Pending: 1216  |  Running: 544  |  Completed:   3239
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   2.1h  |  Defers: 0
+   Eligible pools: ['gpu_384']
+   CHOSEN → GPU_384  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     78.1 GB       69.5%         104          0        1690  (ineligible)
+   bigmem        1024 GB     78.1 GB       92.4%         104          0          61  (ineligible)
+   gpu_384        384 GB     78.1 GB       79.7%         128          4           1  ◄ CHOSEN
+   gpu_768        768 GB     78.1 GB       89.8%         128          4           0  (ineligible)
+   gpu_1536      1536 GB     78.1 GB       94.9%         128          4           0  (ineligible)
+
+   Pool utilization:
+   standard     550/2240 nodes  ( 24.6% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384      106/ 108 nodes  ( 98.1% used)  GPU slots free: 8/432
+   gpu_768       24/  24 nodes  (100.0% used)  GPU slots free: 0/96
+   gpu_1536      24/  24 nodes  (100.0% used)  GPU slots free: 0/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.48 days  |  Pending: 1166  |  Running: 543  |  Completed:   3290
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   2.1h  |  Defers: 0
+   Eligible pools: ['gpu_384']
+   CHOSEN → GPU_384  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     78.1 GB       69.5%         104          0        1691  (ineligible)
+   bigmem        1024 GB     78.1 GB       92.4%         104          0          61  (ineligible)
+   gpu_384        384 GB     78.1 GB       79.7%         128          4           1  ◄ CHOSEN
+   gpu_768        768 GB     78.1 GB       89.8%         128          4           0  (ineligible)
+   gpu_1536      1536 GB     78.1 GB       94.9%         128          4           0  (ineligible)
+
+   Pool utilization:
+   standard     548/2240 nodes  ( 24.5% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384      107/ 108 nodes  ( 99.1% used)  GPU slots free: 4/432
+   gpu_768       24/  24 nodes  (100.0% used)  GPU slots free: 0/96
+   gpu_1536      24/  24 nodes  (100.0% used)  GPU slots free: 0/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.48 days  |  Pending: 1116  |  Running: 541  |  Completed:   3342
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   2.1h  |  Defers: 0
+   Eligible pools: ['gpu_384', 'gpu_1536']
+   CHOSEN → GPU_384  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     78.1 GB       69.5%         104          0        1693  (ineligible)
+   bigmem        1024 GB     78.1 GB       92.4%         104          0          61  (ineligible)
+   gpu_384        384 GB     78.1 GB       79.7%         128          4           2  ◄ CHOSEN
+   gpu_768        768 GB     78.1 GB       89.8%         128          4           0  (ineligible)
+   gpu_1536      1536 GB     78.1 GB       94.9%         128          4           1
+
+   Pool utilization:
+   standard     547/2240 nodes  ( 24.4% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384      107/ 108 nodes  ( 99.1% used)  GPU slots free: 4/432
+   gpu_768       24/  24 nodes  (100.0% used)  GPU slots free: 0/96
+   gpu_1536      23/  24 nodes  ( 95.8% used)  GPU slots free: 4/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.48 days  |  Pending: 1066  |  Running: 536  |  Completed:   3397
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   2.2h  |  Defers: 0
+   Eligible pools: ['gpu_768']
+   CHOSEN → GPU_768  suboptimal (best-fit: 'gpu_384')
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     78.1 GB       69.5%         104          0        1706  (ineligible)
+   bigmem        1024 GB     78.1 GB       92.4%         104          0          61  (ineligible)
+   gpu_384        384 GB     78.1 GB       79.7%         128          4           0  (ineligible)
+   gpu_768        768 GB     78.1 GB       89.8%         128          4           1  ◄ CHOSEN
+   gpu_1536      1536 GB     78.1 GB       94.9%         128          4           0  (ineligible)
+
+   Pool utilization:
+   standard     534/2240 nodes  ( 23.8% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384      107/ 108 nodes  ( 99.1% used)  GPU slots free: 4/432
+   gpu_768       24/  24 nodes  (100.0% used)  GPU slots free: 0/96
+   gpu_1536      24/  24 nodes  (100.0% used)  GPU slots free: 0/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.48 days  |  Pending: 1016  |  Running: 532  |  Completed:   3451
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   2.2h  |  Defers: 0
+   Eligible pools: ['gpu_384']
+   CHOSEN → GPU_384  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     78.1 GB       69.5%         104          0        1708  (ineligible)
+   bigmem        1024 GB     78.1 GB       92.4%         104          0          61  (ineligible)
+   gpu_384        384 GB     78.1 GB       79.7%         128          4           1  ◄ CHOSEN
+   gpu_768        768 GB     78.1 GB       89.8%         128          4           0  (ineligible)
+   gpu_1536      1536 GB     78.1 GB       94.9%         128          4           0  (ineligible)
+
+   Pool utilization:
+   standard     532/2240 nodes  ( 23.8% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384      106/ 108 nodes  ( 98.1% used)  GPU slots free: 8/432
+   gpu_768       24/  24 nodes  (100.0% used)  GPU slots free: 0/96
+   gpu_1536      23/  24 nodes  ( 95.8% used)  GPU slots free: 4/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.48 days  |  Pending:  966  |  Running: 521  |  Completed:   3512
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   2.2h  |  Defers: 0
+   Eligible pools: ['gpu_384', 'gpu_768']
+   CHOSEN → GPU_384  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     78.1 GB       69.5%         104          0        1722  (ineligible)
+   bigmem        1024 GB     78.1 GB       92.4%         104          0          61  (ineligible)
+   gpu_384        384 GB     78.1 GB       79.7%         128          4           1  ◄ CHOSEN
+   gpu_768        768 GB     78.1 GB       89.8%         128          4           1
+   gpu_1536      1536 GB     78.1 GB       94.9%         128          4           0  (ineligible)
+
+   Pool utilization:
+   standard     518/2240 nodes  ( 23.1% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384      108/ 108 nodes  (100.0% used)  GPU slots free: 0/432
+   gpu_768       23/  24 nodes  ( 95.8% used)  GPU slots free: 4/96
+   gpu_1536      24/  24 nodes  (100.0% used)  GPU slots free: 0/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.48 days  |  Pending:  916  |  Running: 518  |  Completed:   3565
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   2.2h  |  Defers: 0
+   Eligible pools: ['gpu_1536']
+   CHOSEN → GPU_1536  suboptimal (best-fit: 'gpu_384')
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     78.1 GB       69.5%         104          0        1724  (ineligible)
+   bigmem        1024 GB     78.1 GB       92.4%         104          0          61  (ineligible)
+   gpu_384        384 GB     78.1 GB       79.7%         128          4           0  (ineligible)
+   gpu_768        768 GB     78.1 GB       89.8%         128          4           0  (ineligible)
+   gpu_1536      1536 GB     78.1 GB       94.9%         128          4           1  ◄ CHOSEN
+
+   Pool utilization:
+   standard     516/2240 nodes  ( 23.0% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384      106/ 108 nodes  ( 98.1% used)  GPU slots free: 8/432
+   gpu_768       24/  24 nodes  (100.0% used)  GPU slots free: 0/96
+   gpu_1536      24/  24 nodes  (100.0% used)  GPU slots free: 0/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.48 days  |  Pending:  866  |  Running: 512  |  Completed:   3621
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   2.3h  |  Defers: 0
+   Eligible pools: ['gpu_384', 'gpu_768']
+   CHOSEN → GPU_384  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     78.1 GB       69.5%         104          0        1730  (ineligible)
+   bigmem        1024 GB     78.1 GB       92.4%         104          0          61  (ineligible)
+   gpu_384        384 GB     78.1 GB       79.7%         128          4           2  ◄ CHOSEN
+   gpu_768        768 GB     78.1 GB       89.8%         128          4           1
+   gpu_1536      1536 GB     78.1 GB       94.9%         128          4           0  (ineligible)
+
+   Pool utilization:
+   standard     510/2240 nodes  ( 22.8% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384      107/ 108 nodes  ( 99.1% used)  GPU slots free: 4/432
+   gpu_768       23/  24 nodes  ( 95.8% used)  GPU slots free: 4/96
+   gpu_1536      24/  24 nodes  (100.0% used)  GPU slots free: 0/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.48 days  |  Pending:  816  |  Running: 511  |  Completed:   3672
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   2.3h  |  Defers: 0
+   Eligible pools: ['gpu_1536']
+   CHOSEN → GPU_1536  suboptimal (best-fit: 'gpu_384')
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     78.1 GB       69.5%         104          0        1732  (ineligible)
+   bigmem        1024 GB     78.1 GB       92.4%         104          0          61  (ineligible)
+   gpu_384        384 GB     78.1 GB       79.7%         128          4           0  (ineligible)
+   gpu_768        768 GB     78.1 GB       89.8%         128          4           0  (ineligible)
+   gpu_1536      1536 GB     78.1 GB       94.9%         128          4           1  ◄ CHOSEN
+
+   Pool utilization:
+   standard     508/2240 nodes  ( 22.7% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384      107/ 108 nodes  ( 99.1% used)  GPU slots free: 4/432
+   gpu_768       24/  24 nodes  (100.0% used)  GPU slots free: 0/96
+   gpu_1536      24/  24 nodes  (100.0% used)  GPU slots free: 0/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.49 days  |  Pending:  766  |  Running: 497  |  Completed:   3736
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   2.3h  |  Defers: 0
+   Eligible pools: ['gpu_768']
+   CHOSEN → GPU_768  suboptimal (best-fit: 'gpu_384')
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     78.1 GB       69.5%         104          0        1746  (ineligible)
+   bigmem        1024 GB     78.1 GB       92.4%         104          0          61  (ineligible)
+   gpu_384        384 GB     78.1 GB       79.7%         128          4           0  (ineligible)
+   gpu_768        768 GB     78.1 GB       89.8%         128          4           1  ◄ CHOSEN
+   gpu_1536      1536 GB     78.1 GB       94.9%         128          4           0  (ineligible)
+
+   Pool utilization:
+   standard     494/2240 nodes  ( 22.1% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384      107/ 108 nodes  ( 99.1% used)  GPU slots free: 4/432
+   gpu_768       24/  24 nodes  (100.0% used)  GPU slots free: 0/96
+   gpu_1536      24/  24 nodes  (100.0% used)  GPU slots free: 0/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.49 days  |  Pending:  716  |  Running: 483  |  Completed:   3800
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   2.4h  |  Defers: 0
+   Eligible pools: ['gpu_384']
+   CHOSEN → GPU_384  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     78.1 GB       69.5%         104          0        1760  (ineligible)
+   bigmem        1024 GB     78.1 GB       92.4%         104          0          61  (ineligible)
+   gpu_384        384 GB     78.1 GB       79.7%         128          4           1  ◄ CHOSEN
+   gpu_768        768 GB     78.1 GB       89.8%         128          4           0  (ineligible)
+   gpu_1536      1536 GB     78.1 GB       94.9%         128          4           0  (ineligible)
+
+   Pool utilization:
+   standard     480/2240 nodes  ( 21.4% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384      107/ 108 nodes  ( 99.1% used)  GPU slots free: 4/432
+   gpu_768       24/  24 nodes  (100.0% used)  GPU slots free: 0/96
+   gpu_1536      24/  24 nodes  (100.0% used)  GPU slots free: 0/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.49 days  |  Pending:  666  |  Running: 477  |  Completed:   3856
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   2.5h  |  Defers: 0
+   Eligible pools: ['gpu_768']
+   CHOSEN → GPU_768  suboptimal (best-fit: 'gpu_384')
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     78.1 GB       69.5%         104          0        1765  (ineligible)
+   bigmem        1024 GB     78.1 GB       92.4%         104          0          61  (ineligible)
+   gpu_384        384 GB     78.1 GB       79.7%         128          4           0  (ineligible)
+   gpu_768        768 GB     78.1 GB       89.8%         128          4           1  ◄ CHOSEN
+   gpu_1536      1536 GB     78.1 GB       94.9%         128          4           0  (ineligible)
+
+   Pool utilization:
+   standard     475/2240 nodes  ( 21.2% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384      107/ 108 nodes  ( 99.1% used)  GPU slots free: 4/432
+   gpu_768       23/  24 nodes  ( 95.8% used)  GPU slots free: 4/96
+   gpu_1536      24/  24 nodes  (100.0% used)  GPU slots free: 0/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.49 days  |  Pending:  616  |  Running: 477  |  Completed:   3906
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   2.5h  |  Defers: 0
+   Eligible pools: ['gpu_384', 'gpu_1536']
+   CHOSEN → GPU_384  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     78.1 GB       69.5%         104          0        1766  (ineligible)
+   bigmem        1024 GB     78.1 GB       92.4%         104          0          61  (ineligible)
+   gpu_384        384 GB     78.1 GB       79.7%         128          4           1  ◄ CHOSEN
+   gpu_768        768 GB     78.1 GB       89.8%         128          4           0  (ineligible)
+   gpu_1536      1536 GB     78.1 GB       94.9%         128          4           1
+
+   Pool utilization:
+   standard     474/2240 nodes  ( 21.2% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384      108/ 108 nodes  (100.0% used)  GPU slots free: 0/432
+   gpu_768       24/  24 nodes  (100.0% used)  GPU slots free: 0/96
+   gpu_1536      23/  24 nodes  ( 95.8% used)  GPU slots free: 4/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.49 days  |  Pending:  566  |  Running: 477  |  Completed:   3956
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   2.5h  |  Defers: 0
+   Eligible pools: ['gpu_384']
+   CHOSEN → GPU_384  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     78.1 GB       69.5%         104          0        1766  (ineligible)
+   bigmem        1024 GB     78.1 GB       92.4%         104          0          61  (ineligible)
+   gpu_384        384 GB     78.1 GB       79.7%         128          4           2  ◄ CHOSEN
+   gpu_768        768 GB     78.1 GB       89.8%         128          4           0  (ineligible)
+   gpu_1536      1536 GB     78.1 GB       94.9%         128          4           0  (ineligible)
+
+   Pool utilization:
+   standard     474/2240 nodes  ( 21.2% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384      107/ 108 nodes  ( 99.1% used)  GPU slots free: 4/432
+   gpu_768       24/  24 nodes  (100.0% used)  GPU slots free: 0/96
+   gpu_1536      24/  24 nodes  (100.0% used)  GPU slots free: 0/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.49 days  |  Pending:  516  |  Running: 497  |  Completed:   3986
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:    16  |  GPUs:   0  |  Mem:    20.0 GB  |  Walltime:   24.0h  |  Age:   2.5h  |  Defers: 0
+   Eligible pools: ['standard', 'bigmem']
+   CHOSEN → STANDARD  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     20.0 GB       92.2%         104          0        1748  ◄ CHOSEN
+   bigmem        1024 GB     20.0 GB       98.0%         104          0          61
+   gpu_384        384 GB     20.0 GB       94.8%         128          4           0  (ineligible)
+   gpu_768        768 GB     20.0 GB       97.4%         128          4           0  (ineligible)
+   gpu_1536      1536 GB     20.0 GB       98.7%         128          4           0  (ineligible)
+
+   Pool utilization:
+   standard     493/2240 nodes  ( 22.0% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384      108/ 108 nodes  (100.0% used)  GPU slots free: 0/432
+   gpu_768       24/  24 nodes  (100.0% used)  GPU slots free: 0/96
+   gpu_1536      24/  24 nodes  (100.0% used)  GPU slots free: 0/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.49 days  |  Pending:  466  |  Running: 535  |  Completed:   3998
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     4  |  GPUs:   0  |  Mem:    20.0 GB  |  Walltime:   24.0h  |  Age:   2.5h  |  Defers: 0
+   Eligible pools: ['standard', 'bigmem']
+   CHOSEN → STANDARD  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     20.0 GB       92.2%         104          0        1710  ◄ CHOSEN
+   bigmem        1024 GB     20.0 GB       98.0%         104          0          61
+   gpu_384        384 GB     20.0 GB       94.8%         128          4           0  (ineligible)
+   gpu_768        768 GB     20.0 GB       97.4%         128          4           0  (ineligible)
+   gpu_1536      1536 GB     20.0 GB       98.7%         128          4           0  (ineligible)
+
+   Pool utilization:
+   standard     531/2240 nodes  ( 23.7% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384      108/ 108 nodes  (100.0% used)  GPU slots free: 0/432
+   gpu_768       24/  24 nodes  (100.0% used)  GPU slots free: 0/96
+   gpu_1536      24/  24 nodes  (100.0% used)  GPU slots free: 0/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.50 days  |  Pending:  416  |  Running: 557  |  Completed:   4026
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   2.5h  |  Defers: 0
+   Eligible pools: ['gpu_384']
+   CHOSEN → GPU_384  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     78.1 GB       69.5%         104          0        1686  (ineligible)
+   bigmem        1024 GB     78.1 GB       92.4%         104          0          61  (ineligible)
+   gpu_384        384 GB     78.1 GB       79.7%         128          4           1  ◄ CHOSEN
+   gpu_768        768 GB     78.1 GB       89.8%         128          4           0  (ineligible)
+   gpu_1536      1536 GB     78.1 GB       94.9%         128          4           0  (ineligible)
+
+   Pool utilization:
+   standard     554/2240 nodes  ( 24.7% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384      107/ 108 nodes  ( 99.1% used)  GPU slots free: 4/432
+   gpu_768       24/  24 nodes  (100.0% used)  GPU slots free: 0/96
+   gpu_1536      24/  24 nodes  (100.0% used)  GPU slots free: 0/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.50 days  |  Pending:  366  |  Running: 553  |  Completed:   4080
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   2.6h  |  Defers: 0
+   Eligible pools: ['gpu_1536']
+   CHOSEN → GPU_1536  suboptimal (best-fit: 'gpu_384')
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     78.1 GB       69.5%         104          0        1689  (ineligible)
+   bigmem        1024 GB     78.1 GB       92.4%         104          0          61  (ineligible)
+   gpu_384        384 GB     78.1 GB       79.7%         128          4           0  (ineligible)
+   gpu_768        768 GB     78.1 GB       89.8%         128          4           0  (ineligible)
+   gpu_1536      1536 GB     78.1 GB       94.9%         128          4           1  ◄ CHOSEN
+
+   Pool utilization:
+   standard     551/2240 nodes  ( 24.6% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384      107/ 108 nodes  ( 99.1% used)  GPU slots free: 4/432
+   gpu_768       23/  24 nodes  ( 95.8% used)  GPU slots free: 4/96
+   gpu_1536      24/  24 nodes  (100.0% used)  GPU slots free: 0/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.50 days  |  Pending:  316  |  Running: 552  |  Completed:   4131
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   2.6h  |  Defers: 0
+   Eligible pools: ['gpu_768']
+   CHOSEN → GPU_768  suboptimal (best-fit: 'gpu_384')
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     78.1 GB       69.5%         104          0        1691  (ineligible)
+   bigmem        1024 GB     78.1 GB       92.4%         104          0          61  (ineligible)
+   gpu_384        384 GB     78.1 GB       79.7%         128          4           0  (ineligible)
+   gpu_768        768 GB     78.1 GB       89.8%         128          4           1  ◄ CHOSEN
+   gpu_1536      1536 GB     78.1 GB       94.9%         128          4           0  (ineligible)
+
+   Pool utilization:
+   standard     549/2240 nodes  ( 24.5% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384      107/ 108 nodes  ( 99.1% used)  GPU slots free: 4/432
+   gpu_768       24/  24 nodes  (100.0% used)  GPU slots free: 0/96
+   gpu_1536      24/  24 nodes  (100.0% used)  GPU slots free: 0/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.50 days  |  Pending:  266  |  Running: 550  |  Completed:   4183
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   2.6h  |  Defers: 0
+   Eligible pools: ['gpu_1536']
+   CHOSEN → GPU_1536  suboptimal (best-fit: 'gpu_384')
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     78.1 GB       69.5%         104          0        1693  (ineligible)
+   bigmem        1024 GB     78.1 GB       92.4%         104          0          61  (ineligible)
+   gpu_384        384 GB     78.1 GB       79.7%         128          4           0  (ineligible)
+   gpu_768        768 GB     78.1 GB       89.8%         128          4           0  (ineligible)
+   gpu_1536      1536 GB     78.1 GB       94.9%         128          4           1  ◄ CHOSEN
+
+   Pool utilization:
+   standard     547/2240 nodes  ( 24.4% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384      107/ 108 nodes  ( 99.1% used)  GPU slots free: 4/432
+   gpu_768       24/  24 nodes  (100.0% used)  GPU slots free: 0/96
+   gpu_1536      24/  24 nodes  (100.0% used)  GPU slots free: 0/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.50 days  |  Pending:  216  |  Running: 548  |  Completed:   4235
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   2.7h  |  Defers: 0
+   Eligible pools: ['gpu_768']
+   CHOSEN → GPU_768  suboptimal (best-fit: 'gpu_384')
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     78.1 GB       69.5%         104          0        1695  (ineligible)
+   bigmem        1024 GB     78.1 GB       92.4%         104          0          61  (ineligible)
+   gpu_384        384 GB     78.1 GB       79.7%         128          4           0  (ineligible)
+   gpu_768        768 GB     78.1 GB       89.8%         128          4           1  ◄ CHOSEN
+   gpu_1536      1536 GB     78.1 GB       94.9%         128          4           0  (ineligible)
+
+   Pool utilization:
+   standard     545/2240 nodes  ( 24.3% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384      107/ 108 nodes  ( 99.1% used)  GPU slots free: 4/432
+   gpu_768       24/  24 nodes  (100.0% used)  GPU slots free: 0/96
+   gpu_1536      24/  24 nodes  (100.0% used)  GPU slots free: 0/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.50 days  |  Pending:  166  |  Running: 546  |  Completed:   4287
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   2.7h  |  Defers: 0
+   Eligible pools: ['gpu_384']
+   CHOSEN → GPU_384  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     78.1 GB       69.5%         104          0        1695  (ineligible)
+   bigmem        1024 GB     78.1 GB       92.4%         104          0          61  (ineligible)
+   gpu_384        384 GB     78.1 GB       79.7%         128          4           1  ◄ CHOSEN
+   gpu_768        768 GB     78.1 GB       89.8%         128          4           0  (ineligible)
+   gpu_1536      1536 GB     78.1 GB       94.9%         128          4           0  (ineligible)
+
+   Pool utilization:
+   standard     545/2240 nodes  ( 24.3% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384      108/ 108 nodes  (100.0% used)  GPU slots free: 0/432
+   gpu_768       24/  24 nodes  (100.0% used)  GPU slots free: 0/96
+   gpu_1536      21/  24 nodes  ( 87.5% used)  GPU slots free: 12/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.50 days  |  Pending:  116  |  Running: 548  |  Completed:   4335
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   2.4h  |  Defers: 0
+   Eligible pools: ['gpu_1536']
+   CHOSEN → GPU_1536  suboptimal (best-fit: 'gpu_384')
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     78.1 GB       69.5%         104          0        1695  (ineligible)
+   bigmem        1024 GB     78.1 GB       92.4%         104          0          61  (ineligible)
+   gpu_384        384 GB     78.1 GB       79.7%         128          4           0  (ineligible)
+   gpu_768        768 GB     78.1 GB       89.8%         128          4           0  (ineligible)
+   gpu_1536      1536 GB     78.1 GB       94.9%         128          4           1  ◄ CHOSEN
+
+   Pool utilization:
+   standard     545/2240 nodes  ( 24.3% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384      107/ 108 nodes  ( 99.1% used)  GPU slots free: 4/432
+   gpu_768       24/  24 nodes  (100.0% used)  GPU slots free: 0/96
+   gpu_1536      24/  24 nodes  (100.0% used)  GPU slots free: 0/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.50 days  |  Pending:   66  |  Running: 545  |  Completed:   4388
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   2.5h  |  Defers: 0
+   Eligible pools: ['gpu_384']
+   CHOSEN → GPU_384  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     78.1 GB       69.5%         104          0        1697  (ineligible)
+   bigmem        1024 GB     78.1 GB       92.4%         104          0          61  (ineligible)
+   gpu_384        384 GB     78.1 GB       79.7%         128          4           1  ◄ CHOSEN
+   gpu_768        768 GB     78.1 GB       89.8%         128          4           0  (ineligible)
+   gpu_1536      1536 GB     78.1 GB       94.9%         128          4           0  (ineligible)
+
+   Pool utilization:
+   standard     542/2240 nodes  ( 24.2% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384      107/ 108 nodes  ( 99.1% used)  GPU slots free: 4/432
+   gpu_768       24/  24 nodes  (100.0% used)  GPU slots free: 0/96
+   gpu_1536      24/  24 nodes  (100.0% used)  GPU slots free: 0/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.51 days  |  Pending:   16  |  Running: 562  |  Completed:   4421
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   2.5h  |  Defers: 0
+   Eligible pools: ['gpu_384']
+   CHOSEN → GPU_384  ✓ optimal (best-fit)
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     78.1 GB       69.5%         104          0        1700  (ineligible)
+   bigmem        1024 GB     78.1 GB       92.4%         104          0          61  (ineligible)
+   gpu_384        384 GB     78.1 GB       79.7%         128          4           2  ◄ CHOSEN
+   gpu_768        768 GB     78.1 GB       89.8%         128          4           0  (ineligible)
+   gpu_1536      1536 GB     78.1 GB       94.9%         128          4           0  (ineligible)
+
+   Pool utilization:
+   standard     540/2240 nodes  ( 24.1% used)
+   bigmem         3/  64 nodes  (  4.7% used)
+   gpu_384      107/ 108 nodes  ( 99.1% used)  GPU slots free: 4/432
+   gpu_768       24/  24 nodes  (100.0% used)  GPU slots free: 0/96
+   gpu_1536      24/  24 nodes  (100.0% used)  GPU slots free: 0/96
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    3.26 days  |  Pending:    0  |  Running:   0  |  Completed:   4999
+====================================================================================================
+→ FCFS HEAD Job to schedule:
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:    78.1 GB  |  Walltime:    4.0h  |  Age:   2.5h  |  Defers: 0
+   Eligible pools: ['gpu_768']
+   CHOSEN → GPU_768  suboptimal (best-fit: 'gpu_384')
+
+   Pool        Mem/node   Mem req  Mem waste  Cores/node  GPUs/node  Free nodes
+   ---------------------------------------------------------------------------
+   standard       256 GB     78.1 GB       69.5%         104          0        1702  (ineligible)
+   bigmem        1024 GB     78.1 GB       92.4%         104          0          61  (ineligible)
+   gpu_384        384 GB     78.1 GB       79.7%         128          4           0  (ineligible)
+   gpu_768        768 GB     78.1 GB       89.8%         128          4           1  ◄ CHOSEN
+   gpu_1536      1536 GB     78.1 GB       94.9%         128          4           0  (ineligible)
+
+   Pool utilization:
+   standard       0/2240 nodes  (  0.0% used)
+   bigmem         0/  64 nodes  (  0.0% used)
+   gpu_384        0/ 108 nodes  (  0.0% used)  GPU slots free: 432/432
+   gpu_768        0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+   gpu_1536       0/  24 nodes  (  0.0% used)  GPU slots free: 96/96
+====================================================================================================

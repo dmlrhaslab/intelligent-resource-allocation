@@ -1,0 +1,657 @@
+Python: /home/jp_abreu/venv/bin/python
+2026-10-13 03:50:43,807	INFO scripts.py:1371 -- Did not find any active Ray processes.
+Starting ...
+
+============================================================================
+CROSS-WORKLOAD EVALUATION - Kestrel coalloc agent on Eagle jobs
+============================================================================
+Environment : Kestrel (unchanged hardware model, obs/action spaces)
+Workload    : Eagle test split (eagle)
+
+Test set            : data/Eagle/processed/eagle_test.parquet
+Test jobs           : 830,812
+Period              : 2022-09-18 22:22:28 -> 2023-02-21 23:20:14
+Episode jobs        : 10,000
+Total windows       : 25
+Warm-up             : disabled (idle cluster)
+
+----------------------------------------------------------------------------
+DOMAIN SHIFT  (Eagle test workload vs Kestrel test workload)
+----------------------------------------------------------------------------
+feature               Eagle mean    Kestrel mean     ratio
+nodes_req                   1.42            1.13      1.25
+processors_req             20.11           47.65      0.42
+mem_req                156553.45       134094.06      1.17
+gpus_req                    0.03            0.17      0.17
+wallclock_req           65653.85        53452.77      1.23
+----------------------------------------------------------------------------
+
+Loading Eagle test dataset...
+  Dataset in object store: 27 MB (830,812 jobs)
+  Experiment : PPO_kestrel-coalloc_95251_00000_0_2026-08-03_18-34-30
+  Checkpoint : checkpoint_000024
+
+Loading Kestrel coalloc policy from /home/jp_abreu/DRL-Project/checkpoints/ppo_kestrel_transformer_coalloc_v5/PPO_kestrel-coalloc_95251_00000_0_2026-08-03_18-34-30/checkpoint_000024 ...
+  Loading policy from: /home/jp_abreu/DRL-Project/checkpoints/ppo_kestrel_transformer_coalloc_v5/PPO_kestrel-coalloc_95251_00000_0_2026-08-03_18-34-30/checkpoint_000024/policies/default_policy/policy_state.pkl
+  Inferred: mlp_input=449, rest_dim=65, obs_dim=417, n_actions=11
+[SetTransformer] obs_dim=417 | waiting_dim=224 | running_dim=128 | rest_dim=65 | mlp_input=449 | outputs=11
+  Matched keys: 18/18
+  set_transformer_kestrel_coalloc loaded (obs_dim=417, n_actions=11)
+
+
+----------------------------------------------------------------------------
+WINDOW 1/25 [P1W1]  Period 1  jobs [26,027 -> 36,027]
+----------------------------------------------------------------------------
+  [1] PPO            OK  wait=0.00h  slowdown=1.00  half=85.1%  jobs=10000  (11s)
+  [2] FirstFit         OK  wait=0.00h  slowdown=1.00  half=0.0%  jobs=10000  (3s)
+  [3] BestFitCoalloc   OK  wait=0.00h  slowdown=1.00  half=81.4%  jobs=10000  (3s)
+  [4] GreedyCoalloc    OK  wait=0.00h  slowdown=1.00  half=92.3%  jobs=10000  (3s)
+  [5] Tetris           OK  wait=0.00h  slowdown=1.00  half=0.0%  jobs=10000  (3s)
+  [6] Random           OK  wait=0.61h  slowdown=8.16  half=51.3%  jobs=10000  (4s)
+  Window done in 27s  |  Elapsed: 0.8min  |  ETA: 18.9min
+
+----------------------------------------------------------------------------
+WINDOW 2/25 [P1W2]  Period 1  jobs [52,054 -> 62,054]
+----------------------------------------------------------------------------
+  [1] PPO            OK  wait=1.24h  slowdown=7.99  half=86.8%  jobs=10000  (13s)
+  [2] FirstFit         OK  wait=2.89h  slowdown=38.01  half=0.0%  jobs=10000  (6s)
+  [3] BestFitCoalloc   OK  wait=1.38h  slowdown=8.92  half=83.3%  jobs=10000  (5s)
+  [4] GreedyCoalloc    OK  wait=1.24h  slowdown=7.89  half=86.1%  jobs=10000  (5s)
+  [5] Tetris           OK  wait=2.98h  slowdown=39.58  half=0.0%  jobs=10000  (6s)
+  [6] Random           OK  wait=2.07h  slowdown=16.99  half=52.7%  jobs=10000  (6s)
+  Window done in 41s  |  Elapsed: 1.5min  |  ETA: 17.0min
+
+----------------------------------------------------------------------------
+WINDOW 3/25 [P1W3]  Period 1  jobs [78,081 -> 88,081]
+----------------------------------------------------------------------------
+  [1] PPO            OK  wait=0.01h  slowdown=1.05  half=71.9%  jobs=9999  (11s)
+  [2] FirstFit         OK  wait=0.02h  slowdown=1.19  half=0.0%  jobs=9999  (3s)
+  [3] BestFitCoalloc   OK  wait=0.00h  slowdown=1.03  half=56.8%  jobs=9999  (3s)
+  [4] GreedyCoalloc    OK  wait=0.01h  slowdown=1.69  half=78.2%  jobs=9999  (3s)
+  [5] Tetris           OK  wait=0.02h  slowdown=1.19  half=0.0%  jobs=9999  (3s)
+  [6] Random           OK  wait=1.44h  slowdown=22.16  half=34.5%  jobs=9999  (4s)
+  Window done in 26s  |  Elapsed: 1.9min  |  ETA: 14.0min
+
+----------------------------------------------------------------------------
+WINDOW 4/25 [P1W4]  Period 1  jobs [104,108 -> 114,108]
+----------------------------------------------------------------------------
+  [1] PPO            OK  wait=0.00h  slowdown=1.00  half=92.6%  jobs=10000  (11s)
+  [2] FirstFit         OK  wait=0.54h  slowdown=9.61  half=0.0%  jobs=10000  (4s)
+  [3] BestFitCoalloc   OK  wait=0.00h  slowdown=1.00  half=86.0%  jobs=10000  (3s)
+  [4] GreedyCoalloc    OK  wait=0.00h  slowdown=1.00  half=93.0%  jobs=10000  (3s)
+  [5] Tetris           OK  wait=0.50h  slowdown=9.24  half=0.0%  jobs=10000  (4s)
+  [6] Random           OK  wait=1.49h  slowdown=69.63  half=46.2%  jobs=10000  (5s)
+  Window done in 31s  |  Elapsed: 2.4min  |  ETA: 12.7min
+
+----------------------------------------------------------------------------
+WINDOW 5/25 [P1W5]  Period 1  jobs [130,135 -> 140,135]
+----------------------------------------------------------------------------
+  [1] PPO            OK  wait=1.76h  slowdown=11.83  half=82.3%  jobs=10000  (11s)
+  [2] FirstFit         OK  wait=1.73h  slowdown=11.32  half=0.0%  jobs=10000  (3s)
+  [3] BestFitCoalloc   OK  wait=1.63h  slowdown=11.00  half=76.9%  jobs=10000  (3s)
+  [4] GreedyCoalloc    OK  wait=1.56h  slowdown=9.70  half=88.7%  jobs=10000  (3s)
+  [5] Tetris           OK  wait=1.73h  slowdown=11.32  half=0.0%  jobs=10000  (3s)
+  [6] Random           OK  wait=1.80h  slowdown=12.65  half=47.2%  jobs=10000  (4s)
+  Window done in 25s  |  Elapsed: 2.9min  |  ETA: 11.4min
+
+----------------------------------------------------------------------------
+WINDOW 6/25 [P2W1]  Period 2  jobs [192,189 -> 202,189]
+----------------------------------------------------------------------------
+  [1] PPO            OK  wait=0.01h  slowdown=1.02  half=56.1%  jobs=10000  (11s)
+  [2] FirstFit         OK  wait=0.09h  slowdown=1.54  half=0.0%  jobs=10000  (4s)
+  [3] BestFitCoalloc   OK  wait=0.00h  slowdown=1.00  half=51.4%  jobs=10000  (3s)
+  [4] GreedyCoalloc    OK  wait=0.14h  slowdown=1.77  half=63.5%  jobs=10000  (4s)
+  [5] Tetris           OK  wait=0.09h  slowdown=1.48  half=0.0%  jobs=10000  (4s)
+  [6] Random           OK  wait=1.50h  slowdown=9.50  half=36.9%  jobs=10000  (6s)
+  Window done in 33s  |  Elapsed: 3.4min  |  ETA: 10.8min
+
+----------------------------------------------------------------------------
+WINDOW 7/25 [P2W2]  Period 2  jobs [218,216 -> 228,216]
+----------------------------------------------------------------------------
+  [1] PPO            OK  wait=2.68h  slowdown=23.16  half=15.5%  jobs=10000  (14s)
+  [2] FirstFit         OK  wait=2.08h  slowdown=16.15  half=0.0%  jobs=10000  (6s)
+  [3] BestFitCoalloc   OK  wait=1.57h  slowdown=11.59  half=10.8%  jobs=10000  (6s)
+  [4] GreedyCoalloc    OK  wait=1.57h  slowdown=11.59  half=22.6%  jobs=10000  (6s)
+  [5] Tetris           OK  wait=2.08h  slowdown=16.16  half=0.0%  jobs=10000  (6s)
+  [6] Random           OK  wait=14.69h  slowdown=423.20  half=28.8%  jobs=10000  (18s)
+  Window done in 56s  |  Elapsed: 4.3min  |  ETA: 11.1min
+
+----------------------------------------------------------------------------
+WINDOW 8/25 [P2W3]  Period 2  jobs [244,243 -> 254,243]
+----------------------------------------------------------------------------
+  [1] PPO            OK  wait=1.04h  slowdown=8.49  half=62.5%  jobs=10000  (14s)
+  [2] FirstFit         OK  wait=1.04h  slowdown=9.54  half=0.0%  jobs=10000  (6s)
+  [3] BestFitCoalloc   OK  wait=0.85h  slowdown=7.74  half=64.0%  jobs=10000  (6s)
+  [4] GreedyCoalloc    OK  wait=0.75h  slowdown=6.83  half=67.2%  jobs=10000  (5s)
+  [5] Tetris           OK  wait=1.04h  slowdown=9.54  half=0.0%  jobs=10000  (6s)
+  [6] Random           OK  wait=10.81h  slowdown=135.22  half=47.4%  jobs=10000  (19s)
+  Window done in 56s  |  Elapsed: 5.3min  |  ETA: 11.2min
+
+----------------------------------------------------------------------------
+WINDOW 9/25 [P2W4]  Period 2  jobs [270,270 -> 280,270]
+----------------------------------------------------------------------------
+  [1] PPO            OK  wait=2.89h  slowdown=114.60  half=31.9%  jobs=10000  (18s)
+  [2] FirstFit         OK  wait=3.16h  slowdown=142.00  half=0.0%  jobs=10000  (12s)
+  [3] BestFitCoalloc   OK  wait=2.63h  slowdown=84.55  half=29.5%  jobs=10000  (11s)
+  [4] GreedyCoalloc    OK  wait=2.85h  slowdown=137.53  half=35.6%  jobs=10000  (11s)
+  [5] Tetris           OK  wait=3.14h  slowdown=140.30  half=0.0%  jobs=10000  (12s)
+  [6] Random           OK  wait=5.64h  slowdown=141.33  half=19.2%  jobs=10000  (17s)
+  Window done in 82s  |  Elapsed: 6.6min  |  ETA: 11.8min
+
+----------------------------------------------------------------------------
+WINDOW 10/25 [P2W5]  Period 2  jobs [296,297 -> 306,297]
+----------------------------------------------------------------------------
+  [1] PPO            OK  wait=0.89h  slowdown=8.92  half=56.1%  jobs=10000  (13s)
+  [2] FirstFit         OK  wait=2.64h  slowdown=31.16  half=0.0%  jobs=10000  (12s)
+  [3] BestFitCoalloc   OK  wait=1.98h  slowdown=19.36  half=48.2%  jobs=10000  (12s)
+  [4] GreedyCoalloc    OK  wait=1.33h  slowdown=11.23  half=62.7%  jobs=10000  (5s)
+  [5] Tetris           OK  wait=2.90h  slowdown=27.74  half=0.0%  jobs=10000  (13s)
+  [6] Random           OK  wait=16.61h  slowdown=147.81  half=27.6%  jobs=10000  (18s)
+  Window done in 74s  |  Elapsed: 7.9min  |  ETA: 11.8min
+
+----------------------------------------------------------------------------
+WINDOW 11/25 [P3W1]  Period 3  jobs [358,351 -> 368,351]
+----------------------------------------------------------------------------
+  [1] PPO            OK  wait=0.00h  slowdown=1.00  half=63.4%  jobs=10000  (10s)
+  [2] FirstFit         OK  wait=0.00h  slowdown=1.00  half=0.0%  jobs=10000  (3s)
+  [3] BestFitCoalloc   OK  wait=0.00h  slowdown=1.00  half=43.4%  jobs=10000  (3s)
+  [4] GreedyCoalloc    OK  wait=0.00h  slowdown=1.00  half=89.7%  jobs=10000  (3s)
+  [5] Tetris           OK  wait=0.00h  slowdown=1.00  half=0.0%  jobs=10000  (3s)
+  [6] Random           OK  wait=0.48h  slowdown=10.18  half=36.8%  jobs=10000  (5s)
+  Window done in 27s  |  Elapsed: 8.3min  |  ETA: 10.6min
+
+----------------------------------------------------------------------------
+WINDOW 12/25 [P3W2]  Period 3  jobs [384,378 -> 394,378]
+----------------------------------------------------------------------------
+  [1] PPO            OK  wait=0.00h  slowdown=1.00  half=98.1%  jobs=10000  (11s)
+  [2] FirstFit         OK  wait=0.00h  slowdown=1.00  half=0.0%  jobs=10000  (3s)
+  [3] BestFitCoalloc   OK  wait=0.00h  slowdown=1.00  half=94.8%  jobs=10000  (3s)
+  [4] GreedyCoalloc    OK  wait=0.00h  slowdown=1.00  half=99.0%  jobs=10000  (3s)
+  [5] Tetris           OK  wait=0.00h  slowdown=1.00  half=0.0%  jobs=10000  (3s)
+  [6] Random           OK  wait=0.16h  slowdown=6.68  half=49.9%  jobs=10000  (10s)
+  Window done in 34s  |  Elapsed: 8.9min  |  ETA: 9.6min
+
+----------------------------------------------------------------------------
+WINDOW 13/25 [P3W3]  Period 3  jobs [410,405 -> 420,405]
+----------------------------------------------------------------------------
+  [1] PPO            OK  wait=0.01h  slowdown=1.01  half=97.3%  jobs=10000  (10s)
+  [2] FirstFit         OK  wait=0.02h  slowdown=1.02  half=0.0%  jobs=10000  (3s)
+  [3] BestFitCoalloc   OK  wait=0.01h  slowdown=1.01  half=92.6%  jobs=10000  (3s)
+  [4] GreedyCoalloc    OK  wait=0.01h  slowdown=1.01  half=96.9%  jobs=10000  (3s)
+  [5] Tetris           OK  wait=0.02h  slowdown=1.02  half=0.0%  jobs=10000  (3s)
+  [6] Random           OK  wait=3.04h  slowdown=172.51  half=49.7%  jobs=10000  (11s)
+  Window done in 33s  |  Elapsed: 9.4min  |  ETA: 8.7min
+
+----------------------------------------------------------------------------
+WINDOW 14/25 [P3W4]  Period 3  jobs [436,432 -> 446,432]
+----------------------------------------------------------------------------
+  [1] PPO            OK  wait=0.33h  slowdown=41.00  half=26.9%  jobs=10000  (13s)
+  [2] FirstFit         OK  wait=0.75h  slowdown=87.68  half=0.0%  jobs=10000  (6s)
+  [3] BestFitCoalloc   OK  wait=0.20h  slowdown=29.81  half=18.1%  jobs=10000  (6s)
+  [4] GreedyCoalloc    OK  wait=0.32h  slowdown=38.04  half=42.9%  jobs=10000  (6s)
+  [5] Tetris           OK  wait=0.76h  slowdown=87.69  half=0.0%  jobs=10000  (6s)
+  [6] Random           OK  wait=2.10h  slowdown=93.46  half=18.4%  jobs=10000  (8s)
+  Window done in 44s  |  Elapsed: 10.2min  |  ETA: 8.0min
+
+----------------------------------------------------------------------------
+WINDOW 15/25 [P3W5]  Period 3  jobs [462,459 -> 472,459]
+----------------------------------------------------------------------------
+  [1] PPO            OK  wait=0.01h  slowdown=1.10  half=79.6%  jobs=10000  (10s)
+  [2] FirstFit         OK  wait=0.01h  slowdown=1.20  half=0.0%  jobs=10000  (3s)
+  [3] BestFitCoalloc   OK  wait=0.00h  slowdown=1.00  half=74.0%  jobs=10000  (3s)
+  [4] GreedyCoalloc    OK  wait=0.01h  slowdown=1.19  half=91.3%  jobs=10000  (3s)
+  [5] Tetris           OK  wait=0.02h  slowdown=1.36  half=0.0%  jobs=10000  (3s)
+  [6] Random           OK  wait=1.64h  slowdown=28.50  half=41.3%  jobs=10000  (6s)
+  Window done in 27s  |  Elapsed: 10.6min  |  ETA: 7.1min
+
+----------------------------------------------------------------------------
+WINDOW 16/25 [P4W1]  Period 4  jobs [524,513 -> 534,513]
+----------------------------------------------------------------------------
+  [1] PPO            OK  wait=0.00h  slowdown=1.01  half=90.8%  jobs=10000  (10s)
+  [2] FirstFit         OK  wait=0.00h  slowdown=1.01  half=0.0%  jobs=10000  (3s)
+  [3] BestFitCoalloc   OK  wait=0.00h  slowdown=1.01  half=89.5%  jobs=10000  (3s)
+  [4] GreedyCoalloc    OK  wait=0.16h  slowdown=3.34  half=94.3%  jobs=10000  (3s)
+  [5] Tetris           OK  wait=0.00h  slowdown=1.01  half=0.0%  jobs=10000  (3s)
+  [6] Random           OK  wait=1.74h  slowdown=9.75  half=53.9%  jobs=10000  (6s)
+  Window done in 27s  |  Elapsed: 11.1min  |  ETA: 6.2min
+
+----------------------------------------------------------------------------
+WINDOW 17/25 [P4W2]  Period 4  jobs [550,540 -> 560,540]
+----------------------------------------------------------------------------
+  [1] PPO            OK  wait=0.00h  slowdown=1.00  half=97.8%  jobs=10000  (10s)
+  [2] FirstFit         OK  wait=0.00h  slowdown=1.00  half=0.0%  jobs=10000  (3s)
+  [3] BestFitCoalloc   OK  wait=0.00h  slowdown=1.00  half=94.8%  jobs=10000  (3s)
+  [4] GreedyCoalloc    OK  wait=0.00h  slowdown=1.00  half=98.2%  jobs=10000  (3s)
+  [5] Tetris           OK  wait=0.00h  slowdown=1.00  half=0.0%  jobs=10000  (3s)
+  [6] Random           OK  wait=0.18h  slowdown=12.10  half=50.1%  jobs=10000  (8s)
+  Window done in 28s  |  Elapsed: 11.5min  |  ETA: 5.4min
+
+----------------------------------------------------------------------------
+WINDOW 18/25 [P4W3]  Period 4  jobs [576,567 -> 586,567]
+----------------------------------------------------------------------------
+  [1] PPO            OK  wait=0.00h  slowdown=1.00  half=98.6%  jobs=10000  (10s)
+  [2] FirstFit         OK  wait=0.00h  slowdown=1.00  half=0.0%  jobs=10000  (3s)
+  [3] BestFitCoalloc   OK  wait=0.00h  slowdown=1.00  half=95.7%  jobs=10000  (3s)
+  [4] GreedyCoalloc    OK  wait=0.00h  slowdown=1.00  half=98.8%  jobs=10000  (3s)
+  [5] Tetris           OK  wait=0.00h  slowdown=1.00  half=0.0%  jobs=10000  (3s)
+  [6] Random           OK  wait=2.80h  slowdown=14.69  half=50.9%  jobs=10000  (4s)
+  Window done in 24s  |  Elapsed: 11.9min  |  ETA: 4.6min
+
+----------------------------------------------------------------------------
+WINDOW 19/25 [P4W4]  Period 4  jobs [602,594 -> 612,594]
+----------------------------------------------------------------------------
+  [1] PPO            OK  wait=0.00h  slowdown=1.00  half=82.4%  jobs=10000  (10s)
+  [2] FirstFit         OK  wait=0.00h  slowdown=1.00  half=0.0%  jobs=10000  (3s)
+  [3] BestFitCoalloc   OK  wait=0.00h  slowdown=1.00  half=78.5%  jobs=10000  (3s)
+  [4] GreedyCoalloc    OK  wait=0.00h  slowdown=1.00  half=82.7%  jobs=10000  (3s)
+  [5] Tetris           OK  wait=0.00h  slowdown=1.00  half=0.0%  jobs=10000  (3s)
+  [6] Random           OK  wait=0.40h  slowdown=3.71  half=43.5%  jobs=10000  (4s)
+  Window done in 24s  |  Elapsed: 12.3min  |  ETA: 3.9min
+
+----------------------------------------------------------------------------
+WINDOW 20/25 [P4W5]  Period 4  jobs [628,621 -> 638,621]
+----------------------------------------------------------------------------
+  [1] PPO            OK  wait=0.00h  slowdown=1.00  half=97.2%  jobs=10000  (10s)
+  [2] FirstFit         OK  wait=0.00h  slowdown=1.00  half=0.0%  jobs=10000  (3s)
+  [3] BestFitCoalloc   OK  wait=0.00h  slowdown=1.00  half=93.5%  jobs=10000  (3s)
+  [4] GreedyCoalloc    OK  wait=0.00h  slowdown=1.00  half=97.5%  jobs=10000  (3s)
+  [5] Tetris           OK  wait=0.00h  slowdown=1.00  half=0.0%  jobs=10000  (3s)
+  [6] Random           OK  wait=0.26h  slowdown=14.90  half=48.1%  jobs=10000  (9s)
+  Window done in 30s  |  Elapsed: 12.8min  |  ETA: 3.2min
+
+----------------------------------------------------------------------------
+WINDOW 21/25 [P5W1]  Period 5  jobs [690,675 -> 700,675]
+----------------------------------------------------------------------------
+  [1] PPO            OK  wait=0.00h  slowdown=1.00  half=96.9%  jobs=10000  (10s)
+  [2] FirstFit         OK  wait=0.00h  slowdown=1.00  half=0.0%  jobs=10000  (3s)
+  [3] BestFitCoalloc   OK  wait=0.00h  slowdown=1.00  half=93.9%  jobs=10000  (3s)
+  [4] GreedyCoalloc    OK  wait=0.00h  slowdown=1.00  half=97.3%  jobs=10000  (3s)
+  [5] Tetris           OK  wait=0.00h  slowdown=1.00  half=0.0%  jobs=10000  (3s)
+  [6] Random           OK  wait=2.51h  slowdown=49.00  half=49.4%  jobs=10000  (5s)
+  Window done in 25s  |  Elapsed: 13.3min  |  ETA: 2.5min
+
+----------------------------------------------------------------------------
+WINDOW 22/25 [P5W2]  Period 5  jobs [716,702 -> 726,702]
+----------------------------------------------------------------------------
+  [1] PPO            OK  wait=0.00h  slowdown=1.04  half=92.4%  jobs=10000  (10s)
+  [2] FirstFit         OK  wait=0.00h  slowdown=1.03  half=0.0%  jobs=10000  (3s)
+  [3] BestFitCoalloc   OK  wait=0.00h  slowdown=1.02  half=88.9%  jobs=10000  (3s)
+  [4] GreedyCoalloc    OK  wait=0.00h  slowdown=1.07  half=94.3%  jobs=10000  (3s)
+  [5] Tetris           OK  wait=0.00h  slowdown=1.11  half=0.0%  jobs=10000  (3s)
+  [6] Random           OK  wait=1.70h  slowdown=356.88  half=46.3%  jobs=10000  (8s)
+  Window done in 29s  |  Elapsed: 13.7min  |  ETA: 1.9min
+
+----------------------------------------------------------------------------
+WINDOW 23/25 [P5W3]  Period 5  jobs [742,729 -> 752,729]
+----------------------------------------------------------------------------
+  [1] PPO            OK  wait=0.22h  slowdown=3.42  half=77.4%  jobs=10000  (11s)
+  [2] FirstFit         OK  wait=0.41h  slowdown=9.14  half=0.0%  jobs=10000  (4s)
+  [3] BestFitCoalloc   OK  wait=0.19h  slowdown=3.35  half=74.9%  jobs=10000  (4s)
+  [4] GreedyCoalloc    OK  wait=0.22h  slowdown=4.91  half=80.5%  jobs=10000  (4s)
+  [5] Tetris           OK  wait=0.41h  slowdown=9.14  half=0.0%  jobs=10000  (4s)
+  [6] Random           OK  wait=2.97h  slowdown=202.42  half=36.1%  jobs=10000  (6s)
+  Window done in 32s  |  Elapsed: 14.3min  |  ETA: 1.2min
+
+----------------------------------------------------------------------------
+WINDOW 24/25 [P5W4]  Period 5  jobs [768,756 -> 778,756]
+----------------------------------------------------------------------------
+  [1] PPO            OK  wait=4.12h  slowdown=106.94  half=77.7%  jobs=10000  (15s)
+  [2] FirstFit         OK  wait=9.41h  slowdown=307.85  half=0.0%  jobs=10000  (8s)
+  [3] BestFitCoalloc   OK  wait=4.11h  slowdown=101.88  half=76.3%  jobs=10000  (6s)
+  [4] GreedyCoalloc    OK  wait=4.09h  slowdown=106.40  half=76.7%  jobs=10000  (6s)
+  [5] Tetris           OK  wait=7.92h  slowdown=226.47  half=0.0%  jobs=10000  (7s)
+  [6] Random           OK  wait=7.69h  slowdown=226.32  half=45.8%  jobs=10000  (8s)
+  Window done in 50s  |  Elapsed: 15.1min  |  ETA: 0.6min
+
+----------------------------------------------------------------------------
+WINDOW 25/25 [P5W5]  Period 5  jobs [794,783 -> 804,783]
+----------------------------------------------------------------------------
+  [1] PPO            OK  wait=0.00h  slowdown=1.00  half=96.7%  jobs=10000  (10s)
+  [2] FirstFit         OK  wait=0.00h  slowdown=1.00  half=0.0%  jobs=10000  (3s)
+  [3] BestFitCoalloc   OK  wait=0.00h  slowdown=1.00  half=96.7%  jobs=10000  (3s)
+  [4] GreedyCoalloc    OK  wait=0.00h  slowdown=1.00  half=96.7%  jobs=10000  (3s)
+  [5] Tetris           OK  wait=0.00h  slowdown=1.00  half=0.0%  jobs=10000  (3s)
+  [6] Random           OK  wait=0.00h  slowdown=1.05  half=49.4%  jobs=10000  (3s)
+  Window done in 25s  |  Elapsed: 15.5min  |  ETA: 0.0min
+
+============================================================================
+AVERAGED OVER 25 WINDOWS
+============================================================================
+method                wait_h    turn_h   slowdown   mem_w%   gpu_w%   half%
+PPO                     0.61      3.83      13.70    38.46     0.32    76.6
+FirstFit                0.99      4.21      27.14    59.84     0.51     0.0
+BestFitCoalloc          0.58      3.80      11.77    37.19     0.34    71.7
+GreedyCoalloc           0.57      3.79      14.17    39.04     0.34    81.1
+Tetris                  0.95      4.16      23.73    59.88     0.51     0.0
+Random                  3.37      6.59      87.55    54.70     0.40    42.5
+
+Saved: /home/jp_abreu/DRL-Project/results/cross_workload/crossworkload_coalloc_eagle_10000_0pct_20261013_035125.json
+Total time: 15.5 min
+
+
+============================================================================
+CROSS-WORKLOAD EVALUATION - Kestrel base agent on Eagle jobs
+============================================================================
+Environment : Kestrel (unchanged hardware model, obs/action spaces)
+Workload    : Eagle test split (eagle)
+
+Test set            : data/Eagle/processed/eagle_test.parquet
+Test jobs           : 830,812
+Period              : 2022-09-18 22:22:28 -> 2023-02-21 23:20:14
+Episode jobs        : 10,000
+Total windows       : 25
+Warm-up             : disabled (idle cluster)
+
+----------------------------------------------------------------------------
+DOMAIN SHIFT  (Eagle test workload vs Kestrel test workload)
+----------------------------------------------------------------------------
+feature               Eagle mean    Kestrel mean     ratio
+nodes_req                   1.42            1.13      1.25
+processors_req             20.11           47.65      0.42
+mem_req                156553.45       134094.06      1.17
+gpus_req                    0.03            0.17      0.17
+wallclock_req           65653.85        53452.77      1.23
+----------------------------------------------------------------------------
+
+Loading Eagle test dataset...
+  Dataset in object store: 27 MB (830,812 jobs)
+  Experiment : PPO_kestrel-scheduler_87a88_00000_0_2026-09-19_03-40-52
+  Checkpoint : checkpoint_000024
+
+Loading Kestrel base policy from /home/jp_abreu/DRL-Project/checkpoints/ppo_kestrel_v7/PPO_kestrel-scheduler_87a88_00000_0_2026-09-19_03-40-52/checkpoint_000024 ...
+  Loading policy from: /home/jp_abreu/DRL-Project/checkpoints/ppo_kestrel_v7/PPO_kestrel-scheduler_87a88_00000_0_2026-09-19_03-40-52/checkpoint_000024/policies/default_policy/policy_state.pkl
+  Inferred: mlp_input=426, rest_dim=42, obs_dim=394, n_actions=6
+[SetTransformer] obs_dim=394 | waiting_dim=224 | running_dim=128 | rest_dim=42 | mlp_input=426 | outputs=6
+  Matched keys: 18/18
+  set_transformer_kestrel loaded (obs_dim=394, n_actions=6)
+
+
+----------------------------------------------------------------------------
+WINDOW 1/25 [P1W1]  Period 1  jobs [26,027 -> 36,027]
+----------------------------------------------------------------------------
+  [1] PPO            OK  wait=0.00h  slowdown=1.00  jobs=10000  (10s)
+  [2] FirstFit         OK  wait=0.00h  slowdown=1.00  jobs=10000  (2s)
+  [3] MemoryFitBest    OK  wait=0.00h  slowdown=1.00  jobs=10000  (2s)
+  [4] LoadBalance      OK  wait=0.00h  slowdown=1.00  jobs=10000  (2s)
+  [5] WorstFit         OK  wait=0.00h  slowdown=1.00  jobs=10000  (2s)
+  [6] Random           OK  wait=0.00h  slowdown=1.04  jobs=10000  (3s)
+  Window done in 22s  |  Elapsed: 0.7min  |  ETA: 16.8min
+
+----------------------------------------------------------------------------
+WINDOW 2/25 [P1W2]  Period 1  jobs [52,054 -> 62,054]
+----------------------------------------------------------------------------
+  [1] PPO            OK  wait=3.27h  slowdown=44.54  jobs=10000  (17s)
+  [2] FirstFit         OK  wait=2.89h  slowdown=38.01  jobs=10000  (5s)
+  [3] MemoryFitBest    OK  wait=2.92h  slowdown=38.49  jobs=10000  (6s)
+  [4] LoadBalance      OK  wait=2.97h  slowdown=39.58  jobs=10000  (5s)
+  [5] WorstFit         OK  wait=3.22h  slowdown=43.10  jobs=10000  (6s)
+  [6] Random           OK  wait=3.01h  slowdown=39.67  jobs=10000  (6s)
+  Window done in 45s  |  Elapsed: 1.4min  |  ETA: 16.6min
+
+----------------------------------------------------------------------------
+WINDOW 3/25 [P1W3]  Period 1  jobs [78,081 -> 88,081]
+----------------------------------------------------------------------------
+  [1] PPO            OK  wait=0.05h  slowdown=1.37  jobs=9999  (11s)
+  [2] FirstFit         OK  wait=0.02h  slowdown=1.19  jobs=9999  (2s)
+  [3] MemoryFitBest    OK  wait=0.02h  slowdown=1.19  jobs=9999  (2s)
+  [4] LoadBalance      OK  wait=0.02h  slowdown=1.19  jobs=9999  (2s)
+  [5] WorstFit         OK  wait=0.44h  slowdown=7.36  jobs=9999  (3s)
+  [6] Random           OK  wait=129.44h  slowdown=2264.16  jobs=9999  (18s)
+  Window done in 38s  |  Elapsed: 2.1min  |  ETA: 15.3min
+
+----------------------------------------------------------------------------
+WINDOW 4/25 [P1W4]  Period 1  jobs [104,108 -> 114,108]
+----------------------------------------------------------------------------
+  [1] PPO            OK  wait=0.56h  slowdown=14.57  jobs=10000  (11s)
+  [2] FirstFit         OK  wait=0.54h  slowdown=9.61  jobs=10000  (3s)
+  [3] MemoryFitBest    OK  wait=0.50h  slowdown=9.24  jobs=10000  (3s)
+  [4] LoadBalance      OK  wait=0.46h  slowdown=8.00  jobs=10000  (3s)
+  [5] WorstFit         OK  wait=1.68h  slowdown=62.36  jobs=10000  (4s)
+  [6] Random           OK  wait=1.04h  slowdown=32.76  jobs=10000  (4s)
+  Window done in 30s  |  Elapsed: 2.6min  |  ETA: 13.5min
+
+----------------------------------------------------------------------------
+WINDOW 5/25 [P1W5]  Period 1  jobs [130,135 -> 140,135]
+----------------------------------------------------------------------------
+  [1] PPO            OK  wait=2.51h  slowdown=15.93  jobs=10000  (10s)
+  [2] FirstFit         OK  wait=1.73h  slowdown=11.32  jobs=10000  (2s)
+  [3] MemoryFitBest    OK  wait=1.73h  slowdown=11.30  jobs=10000  (2s)
+  [4] LoadBalance      OK  wait=1.74h  slowdown=11.30  jobs=10000  (2s)
+  [5] WorstFit         OK  wait=1.73h  slowdown=11.47  jobs=10000  (2s)
+  [6] Random           OK  wait=1.95h  slowdown=12.86  jobs=10000  (3s)
+  Window done in 22s  |  Elapsed: 3.0min  |  ETA: 11.8min
+
+----------------------------------------------------------------------------
+WINDOW 6/25 [P2W1]  Period 2  jobs [192,189 -> 202,189]
+----------------------------------------------------------------------------
+  [1] PPO            OK  wait=0.17h  slowdown=2.07  jobs=10000  (11s)
+  [2] FirstFit         OK  wait=0.09h  slowdown=1.54  jobs=10000  (4s)
+  [3] MemoryFitBest    OK  wait=0.09h  slowdown=1.48  jobs=10000  (4s)
+  [4] LoadBalance      OK  wait=0.09h  slowdown=1.54  jobs=10000  (4s)
+  [5] WorstFit         OK  wait=0.61h  slowdown=6.18  jobs=10000  (4s)
+  [6] Random           OK  wait=0.61h  slowdown=8.87  jobs=10000  (4s)
+  Window done in 31s  |  Elapsed: 3.5min  |  ETA: 11.0min
+
+----------------------------------------------------------------------------
+WINDOW 7/25 [P2W2]  Period 2  jobs [218,216 -> 228,216]
+----------------------------------------------------------------------------
+  [1] PPO            OK  wait=2.32h  slowdown=19.28  jobs=10000  (17s)
+  [2] FirstFit         OK  wait=2.08h  slowdown=16.15  jobs=10000  (5s)
+  [3] MemoryFitBest    OK  wait=2.08h  slowdown=16.16  jobs=10000  (6s)
+  [4] LoadBalance      OK  wait=2.08h  slowdown=16.16  jobs=10000  (6s)
+  [5] WorstFit         OK  wait=2.08h  slowdown=16.20  jobs=10000  (5s)
+  [6] Random           OK  wait=2.08h  slowdown=16.14  jobs=10000  (6s)
+  Window done in 45s  |  Elapsed: 4.2min  |  ETA: 10.8min
+
+----------------------------------------------------------------------------
+WINDOW 8/25 [P2W3]  Period 2  jobs [244,243 -> 254,243]
+----------------------------------------------------------------------------
+  [1] PPO            OK  wait=1.25h  slowdown=10.33  jobs=10000  (15s)
+  [2] FirstFit         OK  wait=1.04h  slowdown=9.54  jobs=10000  (5s)
+  [3] MemoryFitBest    OK  wait=1.04h  slowdown=9.54  jobs=10000  (5s)
+  [4] LoadBalance      OK  wait=1.04h  slowdown=9.54  jobs=10000  (5s)
+  [5] WorstFit         OK  wait=1.05h  slowdown=9.56  jobs=10000  (5s)
+  [6] Random           OK  wait=3.17h  slowdown=71.81  jobs=10000  (8s)
+  Window done in 44s  |  Elapsed: 4.9min  |  ETA: 10.5min
+
+----------------------------------------------------------------------------
+WINDOW 9/25 [P2W4]  Period 2  jobs [270,270 -> 280,270]
+----------------------------------------------------------------------------
+  [1] PPO            OK  wait=3.51h  slowdown=120.32  jobs=10000  (19s)
+  [2] FirstFit         OK  wait=3.16h  slowdown=142.00  jobs=10000  (11s)
+  [3] MemoryFitBest    OK  wait=3.14h  slowdown=140.30  jobs=10000  (12s)
+  [4] LoadBalance      OK  wait=3.12h  slowdown=135.57  jobs=10000  (11s)
+  [5] WorstFit         OK  wait=3.71h  slowdown=136.65  jobs=10000  (13s)
+  [6] Random           OK  wait=3.72h  slowdown=137.08  jobs=10000  (13s)
+  Window done in 79s  |  Elapsed: 6.3min  |  ETA: 11.1min
+
+----------------------------------------------------------------------------
+WINDOW 10/25 [P2W5]  Period 2  jobs [296,297 -> 306,297]
+----------------------------------------------------------------------------
+  [1] PPO            OK  wait=24.54h  slowdown=219.27  jobs=10000  (20s)
+  [2] FirstFit         OK  wait=2.64h  slowdown=31.16  jobs=10000  (12s)
+  [3] MemoryFitBest    OK  wait=2.90h  slowdown=27.74  jobs=10000  (13s)
+  [4] LoadBalance      OK  wait=2.89h  slowdown=28.04  jobs=10000  (12s)
+  [5] WorstFit         OK  wait=6.67h  slowdown=80.97  jobs=10000  (21s)
+  [6] Random           OK  wait=7.63h  slowdown=70.65  jobs=10000  (16s)
+  Window done in 94s  |  Elapsed: 7.8min  |  ETA: 11.7min
+
+----------------------------------------------------------------------------
+WINDOW 11/25 [P3W1]  Period 3  jobs [358,351 -> 368,351]
+----------------------------------------------------------------------------
+  [1] PPO            OK  wait=0.00h  slowdown=1.00  jobs=10000  (9s)
+  [2] FirstFit         OK  wait=0.00h  slowdown=1.00  jobs=10000  (2s)
+  [3] MemoryFitBest    OK  wait=0.00h  slowdown=1.00  jobs=10000  (2s)
+  [4] LoadBalance      OK  wait=0.00h  slowdown=1.00  jobs=10000  (2s)
+  [5] WorstFit         OK  wait=0.00h  slowdown=1.08  jobs=10000  (2s)
+  [6] Random           OK  wait=0.02h  slowdown=1.78  jobs=10000  (3s)
+  Window done in 22s  |  Elapsed: 8.2min  |  ETA: 10.4min
+
+----------------------------------------------------------------------------
+WINDOW 12/25 [P3W2]  Period 3  jobs [384,378 -> 394,378]
+----------------------------------------------------------------------------
+  [1] PPO            OK  wait=0.00h  slowdown=1.01  jobs=10000  (10s)
+  [2] FirstFit         OK  wait=0.00h  slowdown=1.00  jobs=10000  (3s)
+  [3] MemoryFitBest    OK  wait=0.00h  slowdown=1.00  jobs=10000  (3s)
+  [4] LoadBalance      OK  wait=0.00h  slowdown=1.00  jobs=10000  (3s)
+  [5] WorstFit         OK  wait=0.00h  slowdown=1.07  jobs=10000  (3s)
+  [6] Random           OK  wait=0.07h  slowdown=5.00  jobs=10000  (3s)
+  Window done in 24s  |  Elapsed: 8.6min  |  ETA: 9.3min
+
+----------------------------------------------------------------------------
+WINDOW 13/25 [P3W3]  Period 3  jobs [410,405 -> 420,405]
+----------------------------------------------------------------------------
+  [1] PPO            OK  wait=0.04h  slowdown=1.21  jobs=10000  (10s)
+  [2] FirstFit         OK  wait=0.02h  slowdown=1.02  jobs=10000  (2s)
+  [3] MemoryFitBest    OK  wait=0.02h  slowdown=1.02  jobs=10000  (2s)
+  [4] LoadBalance      OK  wait=0.02h  slowdown=1.02  jobs=10000  (2s)
+  [5] WorstFit         OK  wait=6.49h  slowdown=374.66  jobs=10000  (10s)
+  [6] Random           OK  wait=5.01h  slowdown=289.30  jobs=10000  (10s)
+  Window done in 37s  |  Elapsed: 9.2min  |  ETA: 8.5min
+
+----------------------------------------------------------------------------
+WINDOW 14/25 [P3W4]  Period 3  jobs [436,432 -> 446,432]
+----------------------------------------------------------------------------
+  [1] PPO            OK  wait=1.19h  slowdown=131.70  jobs=10000  (13s)
+  [2] FirstFit         OK  wait=0.75h  slowdown=87.68  jobs=10000  (5s)
+  [3] MemoryFitBest    OK  wait=0.76h  slowdown=87.69  jobs=10000  (5s)
+  [4] LoadBalance      OK  wait=0.76h  slowdown=87.68  jobs=10000  (5s)
+  [5] WorstFit         OK  wait=2.31h  slowdown=196.29  jobs=10000  (7s)
+  [6] Random           OK  wait=1.71h  slowdown=141.63  jobs=10000  (7s)
+  Window done in 42s  |  Elapsed: 9.9min  |  ETA: 7.8min
+
+----------------------------------------------------------------------------
+WINDOW 15/25 [P3W5]  Period 3  jobs [462,459 -> 472,459]
+----------------------------------------------------------------------------
+  [1] PPO            OK  wait=0.25h  slowdown=5.26  jobs=10000  (10s)
+  [2] FirstFit         OK  wait=0.01h  slowdown=1.20  jobs=10000  (2s)
+  [3] MemoryFitBest    OK  wait=0.02h  slowdown=1.36  jobs=10000  (2s)
+  [4] LoadBalance      OK  wait=0.01h  slowdown=1.20  jobs=10000  (2s)
+  [5] WorstFit         OK  wait=1.22h  slowdown=20.04  jobs=10000  (4s)
+  [6] Random           OK  wait=0.93h  slowdown=16.58  jobs=10000  (4s)
+  Window done in 25s  |  Elapsed: 10.3min  |  ETA: 6.9min
+
+----------------------------------------------------------------------------
+WINDOW 16/25 [P4W1]  Period 4  jobs [524,513 -> 534,513]
+----------------------------------------------------------------------------
+  [1] PPO            OK  wait=0.00h  slowdown=1.01  jobs=10000  (9s)
+  [2] FirstFit         OK  wait=0.00h  slowdown=1.01  jobs=10000  (2s)
+  [3] MemoryFitBest    OK  wait=0.00h  slowdown=1.01  jobs=10000  (2s)
+  [4] LoadBalance      OK  wait=0.00h  slowdown=1.01  jobs=10000  (2s)
+  [5] WorstFit         OK  wait=0.19h  slowdown=3.63  jobs=10000  (3s)
+  [6] Random           OK  wait=0.13h  slowdown=2.78  jobs=10000  (3s)
+  Window done in 21s  |  Elapsed: 10.7min  |  ETA: 6.0min
+
+----------------------------------------------------------------------------
+WINDOW 17/25 [P4W2]  Period 4  jobs [550,540 -> 560,540]
+----------------------------------------------------------------------------
+  [1] PPO            OK  wait=1.15h  slowdown=75.44  jobs=10000  (15s)
+  [2] FirstFit         OK  wait=0.00h  slowdown=1.00  jobs=10000  (2s)
+  [3] MemoryFitBest    OK  wait=0.00h  slowdown=1.00  jobs=10000  (2s)
+  [4] LoadBalance      OK  wait=0.00h  slowdown=1.00  jobs=10000  (2s)
+  [5] WorstFit         OK  wait=0.13h  slowdown=9.37  jobs=10000  (8s)
+  [6] Random           OK  wait=0.01h  slowdown=1.69  jobs=10000  (3s)
+  Window done in 32s  |  Elapsed: 11.2min  |  ETA: 5.3min
+
+----------------------------------------------------------------------------
+WINDOW 18/25 [P4W3]  Period 4  jobs [576,567 -> 586,567]
+----------------------------------------------------------------------------
+  [1] PPO            OK  wait=0.00h  slowdown=1.00  jobs=10000  (9s)
+  [2] FirstFit         OK  wait=0.00h  slowdown=1.00  jobs=10000  (2s)
+  [3] MemoryFitBest    OK  wait=0.00h  slowdown=1.00  jobs=10000  (2s)
+  [4] LoadBalance      OK  wait=0.00h  slowdown=1.00  jobs=10000  (2s)
+  [5] WorstFit         OK  wait=1.75h  slowdown=9.58  jobs=10000  (3s)
+  [6] Random           OK  wait=2.97h  slowdown=15.55  jobs=10000  (3s)
+  Window done in 21s  |  Elapsed: 11.5min  |  ETA: 4.5min
+
+----------------------------------------------------------------------------
+WINDOW 19/25 [P4W4]  Period 4  jobs [602,594 -> 612,594]
+----------------------------------------------------------------------------
+  [1] PPO            OK  wait=0.07h  slowdown=1.17  jobs=10000  (9s)
+  [2] FirstFit         OK  wait=0.00h  slowdown=1.00  jobs=10000  (2s)
+  [3] MemoryFitBest    OK  wait=0.00h  slowdown=1.00  jobs=10000  (2s)
+  [4] LoadBalance      OK  wait=0.00h  slowdown=1.00  jobs=10000  (2s)
+  [5] WorstFit         OK  wait=0.60h  slowdown=2.57  jobs=10000  (3s)
+  [6] Random           OK  wait=0.29h  slowdown=1.93  jobs=10000  (3s)
+  Window done in 21s  |  Elapsed: 11.9min  |  ETA: 3.8min
+
+----------------------------------------------------------------------------
+WINDOW 20/25 [P4W5]  Period 4  jobs [628,621 -> 638,621]
+----------------------------------------------------------------------------
+  [1] PPO            OK  wait=0.00h  slowdown=1.01  jobs=10000  (9s)
+  [2] FirstFit         OK  wait=0.00h  slowdown=1.00  jobs=10000  (2s)
+  [3] MemoryFitBest    OK  wait=0.00h  slowdown=1.00  jobs=10000  (2s)
+  [4] LoadBalance      OK  wait=0.00h  slowdown=1.00  jobs=10000  (2s)
+  [5] WorstFit         OK  wait=0.02h  slowdown=2.06  jobs=10000  (3s)
+  [6] Random           OK  wait=0.16h  slowdown=10.32  jobs=10000  (3s)
+  Window done in 22s  |  Elapsed: 12.3min  |  ETA: 3.1min
+
+----------------------------------------------------------------------------
+WINDOW 21/25 [P5W1]  Period 5  jobs [690,675 -> 700,675]
+----------------------------------------------------------------------------
+  [1] PPO            OK  wait=0.03h  slowdown=1.28  jobs=10000  (9s)
+  [2] FirstFit         OK  wait=0.00h  slowdown=1.00  jobs=10000  (2s)
+  [3] MemoryFitBest    OK  wait=0.00h  slowdown=1.00  jobs=10000  (2s)
+  [4] LoadBalance      OK  wait=0.00h  slowdown=1.00  jobs=10000  (2s)
+  [5] WorstFit         OK  wait=1.51h  slowdown=25.68  jobs=10000  (4s)
+  [6] Random           OK  wait=1.22h  slowdown=21.57  jobs=10000  (3s)
+  Window done in 22s  |  Elapsed: 12.6min  |  ETA: 2.4min
+
+----------------------------------------------------------------------------
+WINDOW 22/25 [P5W2]  Period 5  jobs [716,702 -> 726,702]
+----------------------------------------------------------------------------
+  [1] PPO            OK  wait=0.12h  slowdown=3.03  jobs=10000  (9s)
+  [2] FirstFit         OK  wait=0.00h  slowdown=1.03  jobs=10000  (2s)
+  [3] MemoryFitBest    OK  wait=0.00h  slowdown=1.11  jobs=10000  (2s)
+  [4] LoadBalance      OK  wait=0.00h  slowdown=1.02  jobs=10000  (2s)
+  [5] WorstFit         OK  wait=1.24h  slowdown=204.13  jobs=10000  (6s)
+  [6] Random           OK  wait=1.64h  slowdown=367.75  jobs=10000  (6s)
+  Window done in 28s  |  Elapsed: 13.1min  |  ETA: 1.8min
+
+----------------------------------------------------------------------------
+WINDOW 23/25 [P5W3]  Period 5  jobs [742,729 -> 752,729]
+----------------------------------------------------------------------------
+  [1] PPO            OK  wait=1.12h  slowdown=50.92  jobs=10000  (12s)
+  [2] FirstFit         OK  wait=0.41h  slowdown=9.14  jobs=10000  (3s)
+  [3] MemoryFitBest    OK  wait=0.41h  slowdown=9.14  jobs=10000  (3s)
+  [4] LoadBalance      OK  wait=0.42h  slowdown=8.49  jobs=10000  (3s)
+  [5] WorstFit         OK  wait=1.73h  slowdown=110.04  jobs=10000  (4s)
+  [6] Random           OK  wait=4.48h  slowdown=53.38  jobs=10000  (7s)
+  Window done in 32s  |  Elapsed: 13.6min  |  ETA: 1.2min
+
+----------------------------------------------------------------------------
+WINDOW 24/25 [P5W4]  Period 5  jobs [768,756 -> 778,756]
+----------------------------------------------------------------------------
+  [1] PPO            OK  wait=8.52h  slowdown=242.63  jobs=10000  (18s)
+  [2] FirstFit         OK  wait=9.41h  slowdown=307.85  jobs=10000  (7s)
+  [3] MemoryFitBest    OK  wait=7.92h  slowdown=226.49  jobs=10000  (7s)
+  [4] LoadBalance      OK  wait=8.42h  slowdown=255.44  jobs=10000  (7s)
+  [5] WorstFit         OK  wait=8.25h  slowdown=236.28  jobs=10000  (7s)
+  [6] Random           OK  wait=14.93h  slowdown=417.19  jobs=10000  (11s)
+  Window done in 57s  |  Elapsed: 14.6min  |  ETA: 0.6min
+
+----------------------------------------------------------------------------
+WINDOW 25/25 [P5W5]  Period 5  jobs [794,783 -> 804,783]
+----------------------------------------------------------------------------
+  [1] PPO            OK  wait=0.00h  slowdown=2.08  jobs=10000  (10s)
+  [2] FirstFit         OK  wait=0.00h  slowdown=1.00  jobs=10000  (2s)
+  [3] MemoryFitBest    OK  wait=0.00h  slowdown=1.00  jobs=10000  (2s)
+  [4] LoadBalance      OK  wait=0.00h  slowdown=1.00  jobs=10000  (2s)
+  [5] WorstFit         OK  wait=0.80h  slowdown=170.76  jobs=10000  (14s)
+  [6] Random           OK  wait=0.01h  slowdown=1.25  jobs=10000  (3s)
+  Window done in 34s  |  Elapsed: 15.1min  |  ETA: 0.0min
+
+============================================================================
+AVERAGED OVER 25 WINDOWS
+============================================================================
+method                wait_h    turn_h   slowdown   mem_w%   gpu_w%
+PPO                     2.03      5.25      38.74    59.75     3.25
+FirstFit                0.99      4.21      27.14    59.84     2.92
+MemoryFitBest           0.94      4.16      23.69    59.88     3.50
+LoadBalance             0.96      4.18      24.63    60.18     3.27
+WorstFit                1.90      5.12      69.68    63.57    17.82
+Random                  7.45     10.67     160.11    63.56    15.81
+
+Saved: /home/jp_abreu/DRL-Project/results/cross_workload/crossworkload_base_eagle_10000_0pct_20261013_040719.json
+Total time: 15.1 min
+

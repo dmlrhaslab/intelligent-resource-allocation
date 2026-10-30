@@ -1,0 +1,2706 @@
+Python: /home/jp_abreu/venv/bin/python
+
+========================================================
+CONFIG  episode-jobs=5000  warmup=0
+Log     /home/jp_abreu/analyse_logs/eagle/test/run_176008/5000jobs_warmup0.log
+Started 2026-10-12 21:36:36
+========================================================
+2026-10-12 21:37:12,261	INFO worker.py:2023 -- Started a local Ray instance.
+/home/jp_abreu/venv/lib64/python3.11/site-packages/ray/_private/worker.py:2062: FutureWarning: Tip: In future versions of Ray, Ray will no longer override accelerator visible devices env var if num_gpus=0 or num_gpus=None (default). To enable this behavior and turn off this error message, set RAY_ACCEL_ENV_VAR_OVERRIDE_ON_ZERO=0
+  warnings.warn(
+[36m(pid=gcs_server)[0m [2026-10-12 21:37:35,732 E 3759046 3759046] (gcs_server) gcs_server.cc:303: Failed to establish connection to the event+metrics exporter agent. Events and metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+[33m(raylet)[0m [2026-10-12 21:37:42,210 E 3759337 3759337] (raylet) main.cc:979: Failed to establish connection to the metrics exporter agent. Metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+[2026-10-12 21:37:47,049 E 3758134 3759388] core_worker_process.cc:837: Failed to establish connection to the metrics exporter agent. Metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+[36m(pid=3759389)[0m [2026-10-12 21:37:47,044 E 3759389 3759609] core_worker_process.cc:837: Failed to establish connection to the metrics exporter agent. Metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+
+============================================================================
+EAGLE SETTRANSFORMER - STRATIFIED EVALUATION
+============================================================================
+
+Test set            : data/Eagle/processed/eagle_test.parquet
+Test jobs           : 830,812
+Period              : 2022-09-18 22:22:28 → 2023-02-21 23:20:14
+Episode jobs        : 5,000
+Periods             : 5
+Windows per period  : 5
+Total windows       : 25
+DQN comparison      : disabled (use --dqn to enable)
+Warmup utilization  : disabled
+
+Evaluation windows:
+  [P1W1] Period 1  jobs [26,860 → 31,860]
+  [P1W2] Period 1  jobs [53,720 → 58,720]
+  [P1W3] Period 1  jobs [80,580 → 85,580]
+  [P1W4] Period 1  jobs [107,440 → 112,440]
+  [P1W5] Period 1  jobs [134,300 → 139,300]
+  [P2W1] Period 2  jobs [193,022 → 198,022]
+  [P2W2] Period 2  jobs [219,882 → 224,882]
+  [P2W3] Period 2  jobs [246,742 → 251,742]
+  [P2W4] Period 2  jobs [273,602 → 278,602]
+  [P2W5] Period 2  jobs [300,462 → 305,462]
+  [P3W1] Period 3  jobs [359,184 → 364,184]
+  [P3W2] Period 3  jobs [386,044 → 391,044]
+  [P3W3] Period 3  jobs [412,904 → 417,904]
+  [P3W4] Period 3  jobs [439,764 → 444,764]
+  [P3W5] Period 3  jobs [466,624 → 471,624]
+  [P4W1] Period 4  jobs [525,346 → 530,346]
+  [P4W2] Period 4  jobs [552,206 → 557,206]
+  [P4W3] Period 4  jobs [579,066 → 584,066]
+  [P4W4] Period 4  jobs [605,926 → 610,926]
+  [P4W5] Period 4  jobs [632,786 → 637,786]
+  [P5W1] Period 5  jobs [691,508 → 696,508]
+  [P5W2] Period 5  jobs [718,368 → 723,368]
+  [P5W3] Period 5  jobs [745,228 → 750,228]
+  [P5W4] Period 5  jobs [772,088 → 777,088]
+  [P5W5] Period 5  jobs [798,948 → 803,948]
+
+Loading test dataset...
+  Dataset in object store: 27 MB (830,812 jobs)
+  [PPO] Experiment : PPO_eagle-scheduler_afc35_00000_0_2026-07-30_01-50-40
+  [PPO] Checkpoint : checkpoint_000014
+
+Loading PPO policy (once, reused across all windows)...
+  Loading policy from: /home/jp_abreu/DRL-Project/checkpoints/ppo_eagle_v19{args.seed}/PPO_eagle-scheduler_afc35_00000_0_2026-07-30_01-50-40/checkpoint_000014/policies/default_policy/policy_state.pkl
+  Inferred: mlp_input=420, rest_dim=36, obs_dim=388, n_actions=5
+[SetTransformer Eagle] obs_dim=388 | waiting_dim=224 | running_dim=128 | rest_dim=36 | mlp_input=420 | outputs=5
+  Matched keys: 18/18
+  set_transformer_eagle_ppo loaded (obs_dim=388, n_actions=5)
+
+
+----------------------------------------------------------------------------
+WINDOW 1/25 [P1W1]  Period 1  jobs [26,860 → 31,860]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=0.32h  p95=2.40h  fairness=0.166  jobs=5000  invalids=0  (6s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_213717/render_P1W1_PPO.txt
+  [2] FirstFit        ✓  wait=0.00h  p95=0.00h  fairness=0.000  jobs=5000  (2s)
+  [3] LoadBalance     ✓  wait=0.00h  p95=0.00h  fairness=0.000  jobs=5000  (2s)
+  [4] WorstFit        ✓  wait=0.46h  p95=2.63h  fairness=0.238  jobs=5000  (2s)
+  [5] Random          ✓  wait=0.38h  p95=2.54h  fairness=0.204  jobs=5000  (2s)
+  Window done in 13s  |  Elapsed: 0.4min  |  ETA: 9.9min
+
+----------------------------------------------------------------------------
+WINDOW 2/25 [P1W2]  Period 1  jobs [53,720 → 58,720]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=2.15h  p95=5.43h  fairness=0.541  jobs=5000  invalids=0  (7s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_213717/render_P1W2_PPO.txt
+  [2] FirstFit        ✓  wait=1.93h  p95=4.93h  fairness=0.532  jobs=5000  (3s)
+  [3] LoadBalance     ✓  wait=3.03h  p95=7.34h  fairness=0.537  jobs=5000  (3s)
+  [4] WorstFit        ✓  wait=6.86h  p95=16.37h  fairness=0.555  jobs=5000  (3s)
+  [5] Random          ✓  wait=5.12h  p95=11.24h  fairness=0.579  jobs=5000  (3s)
+  Window done in 18s  |  Elapsed: 0.7min  |  ETA: 8.3min
+
+----------------------------------------------------------------------------
+WINDOW 3/25 [P1W3]  Period 1  jobs [80,580 → 85,580]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=0.42h  p95=3.02h  fairness=0.157  jobs=4999  invalids=0  (6s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_213717/render_P1W3_PPO.txt
+  [2] FirstFit        ✓  wait=0.14h  p95=1.25h  fairness=0.109  jobs=4999  (2s)
+  [3] LoadBalance     ✓  wait=0.73h  p95=4.29h  fairness=0.218  jobs=4999  (2s)
+  [4] WorstFit        ✓  wait=5.05h  p95=18.66h  fairness=0.338  jobs=4999  (2s)
+  [5] Random          ✓  wait=3.33h  p95=12.99h  fairness=0.276  jobs=4999  (2s)
+  Window done in 14s  |  Elapsed: 0.9min  |  ETA: 6.9min
+
+----------------------------------------------------------------------------
+WINDOW 4/25 [P1W4]  Period 1  jobs [107,440 → 112,440]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=0.01h  p95=0.15h  fairness=0.071  jobs=5000  invalids=0  (6s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_213717/render_P1W4_PPO.txt
+  [2] FirstFit        ✓  wait=0.00h  p95=0.00h  fairness=0.000  jobs=5000  (2s)
+  [3] LoadBalance     ✓  wait=0.00h  p95=0.00h  fairness=0.000  jobs=5000  (2s)
+  [4] WorstFit        ✓  wait=12.42h  p95=45.58h  fairness=0.331  jobs=5000  (5s)
+  [5] Random          ✓  wait=13.43h  p95=44.60h  fairness=0.464  jobs=5000  (5s)
+  Window done in 19s  |  Elapsed: 1.3min  |  ETA: 6.6min
+
+----------------------------------------------------------------------------
+WINDOW 5/25 [P1W5]  Period 1  jobs [134,300 → 139,300]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=0.02h  p95=0.17h  fairness=0.071  jobs=5000  invalids=0  (5s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_213717/render_P1W5_PPO.txt
+  [2] FirstFit        ✓  wait=0.00h  p95=0.00h  fairness=0.007  jobs=5000  (1s)
+  [3] LoadBalance     ✓  wait=0.00h  p95=0.00h  fairness=0.007  jobs=5000  (1s)
+  [4] WorstFit        ✓  wait=0.09h  p95=0.55h  fairness=0.181  jobs=5000  (2s)
+  [5] Random          ✓  wait=0.05h  p95=0.39h  fairness=0.157  jobs=5000  (2s)
+  Window done in 11s  |  Elapsed: 1.5min  |  ETA: 5.8min
+
+----------------------------------------------------------------------------
+WINDOW 6/25 [P2W1]  Period 2  jobs [193,022 → 198,022]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=1.64h  p95=6.74h  fairness=0.318  jobs=5000  invalids=0  (6s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_213717/render_P2W1_PPO.txt
+  [2] FirstFit        ✓  wait=1.02h  p95=4.65h  fairness=0.274  jobs=5000  (2s)
+  [3] LoadBalance     ✓  wait=1.02h  p95=4.65h  fairness=0.274  jobs=5000  (2s)
+  [4] WorstFit        ✓  wait=1.88h  p95=7.18h  fairness=0.381  jobs=5000  (2s)
+  [5] Random          ✓  wait=1.73h  p95=6.39h  fairness=0.371  jobs=5000  (2s)
+  Window done in 15s  |  Elapsed: 1.7min  |  ETA: 5.4min
+
+----------------------------------------------------------------------------
+WINDOW 7/25 [P2W2]  Period 2  jobs [219,882 → 224,882]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=42.99h  p95=90.52h  fairness=0.620  jobs=5000  invalids=0  (8s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_213717/render_P2W2_PPO.txt
+  [2] FirstFit        ✓  wait=38.30h  p95=84.08h  fairness=0.593  jobs=5000  (4s)
+  [3] LoadBalance     ✓  wait=38.30h  p95=84.08h  fairness=0.593  jobs=5000  (4s)
+  [4] WorstFit        ✓  wait=38.30h  p95=84.08h  fairness=0.593  jobs=5000  (4s)
+  [5] Random          ✓  wait=38.35h  p95=84.11h  fairness=0.594  jobs=5000  (4s)
+  Window done in 26s  |  Elapsed: 2.1min  |  ETA: 5.5min
+
+----------------------------------------------------------------------------
+WINDOW 8/25 [P2W3]  Period 2  jobs [246,742 → 251,742]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=19.15h  p95=29.37h  fairness=0.818  jobs=5000  invalids=0  (10s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_213717/render_P2W3_PPO.txt
+  [2] FirstFit        ✓  wait=13.72h  p95=23.78h  fairness=0.727  jobs=5000  (5s)
+  [3] LoadBalance     ✓  wait=13.73h  p95=23.78h  fairness=0.727  jobs=5000  (5s)
+  [4] WorstFit        ✓  wait=13.78h  p95=23.78h  fairness=0.730  jobs=5000  (5s)
+  [5] Random          ✓  wait=14.46h  p95=23.80h  fairness=0.779  jobs=5000  (5s)
+  Window done in 30s  |  Elapsed: 2.6min  |  ETA: 5.6min
+
+----------------------------------------------------------------------------
+WINDOW 9/25 [P2W4]  Period 2  jobs [273,602 → 278,602]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=22.49h  p95=39.25h  fairness=0.742  jobs=5000  invalids=0  (9s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_213717/render_P2W4_PPO.txt
+  [2] FirstFit        ✓  wait=22.74h  p95=41.07h  fairness=0.725  jobs=5000  (5s)
+  [3] LoadBalance     ✓  wait=22.74h  p95=41.07h  fairness=0.725  jobs=5000  (5s)
+  [4] WorstFit        ✓  wait=23.02h  p95=41.68h  fairness=0.723  jobs=5000  (5s)
+  [5] Random          ✓  wait=21.77h  p95=37.94h  fairness=0.736  jobs=5000  (5s)
+  Window done in 28s  |  Elapsed: 3.1min  |  ETA: 5.5min
+
+----------------------------------------------------------------------------
+WINDOW 10/25 [P2W5]  Period 2  jobs [300,462 → 305,462]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=0.89h  p95=5.46h  fairness=0.205  jobs=5000  invalids=0  (6s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_213717/render_P2W5_PPO.txt
+  [2] FirstFit        ✓  wait=0.74h  p95=4.69h  fairness=0.184  jobs=5000  (2s)
+  [3] LoadBalance     ✓  wait=0.81h  p95=5.23h  fairness=0.191  jobs=5000  (2s)
+  [4] WorstFit        ✓  wait=3.14h  p95=11.15h  fairness=0.421  jobs=5000  (3s)
+  [5] Random          ✓  wait=2.61h  p95=11.39h  fairness=0.312  jobs=5000  (2s)
+  Window done in 15s  |  Elapsed: 3.4min  |  ETA: 5.0min
+
+----------------------------------------------------------------------------
+WINDOW 11/25 [P3W1]  Period 3  jobs [359,184 → 364,184]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=0.41h  p95=1.97h  fairness=0.268  jobs=5000  invalids=0  (5s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_213717/render_P3W1_PPO.txt
+  [2] FirstFit        ✓  wait=0.33h  p95=1.97h  fairness=0.217  jobs=5000  (1s)
+  [3] LoadBalance     ✓  wait=0.33h  p95=1.97h  fairness=0.217  jobs=5000  (1s)
+  [4] WorstFit        ✓  wait=1.40h  p95=5.48h  fairness=0.356  jobs=5000  (2s)
+  [5] Random          ✓  wait=0.97h  p95=4.01h  fairness=0.326  jobs=5000  (2s)
+  Window done in 11s  |  Elapsed: 3.5min  |  ETA: 4.5min
+
+----------------------------------------------------------------------------
+WINDOW 12/25 [P3W2]  Period 3  jobs [386,044 → 391,044]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=0.00h  p95=0.02h  fairness=0.068  jobs=5000  invalids=0  (5s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_213717/render_P3W2_PPO.txt
+  [2] FirstFit        ✓  wait=0.00h  p95=0.00h  fairness=0.002  jobs=5000  (1s)
+  [3] LoadBalance     ✓  wait=0.00h  p95=0.00h  fairness=0.002  jobs=5000  (1s)
+  [4] WorstFit        ✓  wait=0.00h  p95=0.02h  fairness=0.235  jobs=5000  (2s)
+  [5] Random          ✓  wait=0.04h  p95=0.07h  fairness=0.755  jobs=5000  (2s)
+  Window done in 12s  |  Elapsed: 3.7min  |  ETA: 4.1min
+
+----------------------------------------------------------------------------
+WINDOW 13/25 [P3W3]  Period 3  jobs [412,904 → 417,904]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=0.04h  p95=0.00h  fairness=0.012  jobs=5000  invalids=0  (5s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_213717/render_P3W3_PPO.txt
+  [2] FirstFit        ✓  wait=0.04h  p95=0.00h  fairness=0.012  jobs=5000  (1s)
+  [3] LoadBalance     ✓  wait=0.04h  p95=0.00h  fairness=0.012  jobs=5000  (1s)
+  [4] WorstFit        ✓  wait=1.49h  p95=2.87h  fairness=0.713  jobs=5000  (3s)
+  [5] Random          ✓  wait=0.32h  p95=1.16h  fairness=0.151  jobs=5000  (3s)
+  Window done in 14s  |  Elapsed: 4.0min  |  ETA: 3.7min
+
+----------------------------------------------------------------------------
+WINDOW 14/25 [P3W4]  Period 3  jobs [439,764 → 444,764]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=4.56h  p95=13.11h  fairness=0.541  jobs=5000  invalids=0  (7s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_213717/render_P3W4_PPO.txt
+  [2] FirstFit        ✓  wait=4.47h  p95=12.63h  fairness=0.530  jobs=5000  (3s)
+  [3] LoadBalance     ✓  wait=4.47h  p95=12.61h  fairness=0.531  jobs=5000  (4s)
+  [4] WorstFit        ✓  wait=6.18h  p95=15.05h  fairness=0.651  jobs=5000  (4s)
+  [5] Random          ✓  wait=5.43h  p95=14.04h  fairness=0.627  jobs=5000  (4s)
+  Window done in 22s  |  Elapsed: 4.3min  |  ETA: 3.4min
+
+----------------------------------------------------------------------------
+WINDOW 15/25 [P3W5]  Period 3  jobs [466,624 → 471,624]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=0.28h  p95=1.28h  fairness=0.100  jobs=5000  invalids=0  (5s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_213717/render_P3W5_PPO.txt
+  [2] FirstFit        ✓  wait=0.07h  p95=0.55h  fairness=0.036  jobs=5000  (1s)
+  [3] LoadBalance     ✓  wait=0.07h  p95=0.55h  fairness=0.036  jobs=5000  (1s)
+  [4] WorstFit        ✓  wait=4.09h  p95=8.06h  fairness=0.710  jobs=5000  (4s)
+  [5] Random          ✓  wait=1.58h  p95=5.12h  fairness=0.463  jobs=5000  (3s)
+  Window done in 15s  |  Elapsed: 4.6min  |  ETA: 3.1min
+
+----------------------------------------------------------------------------
+WINDOW 16/25 [P4W1]  Period 4  jobs [525,346 → 530,346]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=0.00h  p95=0.00h  fairness=0.000  jobs=5000  invalids=0  (5s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_213717/render_P4W1_PPO.txt
+  [2] FirstFit        ✓  wait=0.00h  p95=0.00h  fairness=0.000  jobs=5000  (2s)
+  [3] LoadBalance     ✓  wait=0.00h  p95=0.00h  fairness=0.000  jobs=5000  (2s)
+  [4] WorstFit        ✓  wait=0.00h  p95=0.00h  fairness=0.004  jobs=5000  (2s)
+  [5] Random          ✓  wait=0.00h  p95=0.00h  fairness=0.000  jobs=5000  (2s)
+  Window done in 12s  |  Elapsed: 4.8min  |  ETA: 2.7min
+
+----------------------------------------------------------------------------
+WINDOW 17/25 [P4W2]  Period 4  jobs [552,206 → 557,206]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=0.00h  p95=0.00h  fairness=0.000  jobs=5000  invalids=0  (5s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_213717/render_P4W2_PPO.txt
+  [2] FirstFit        ✓  wait=0.00h  p95=0.00h  fairness=0.000  jobs=5000  (1s)
+  [3] LoadBalance     ✓  wait=0.00h  p95=0.00h  fairness=0.000  jobs=5000  (1s)
+  [4] WorstFit        ✓  wait=0.01h  p95=0.03h  fairness=0.033  jobs=5000  (1s)
+  [5] Random          ✓  wait=0.21h  p95=0.37h  fairness=0.604  jobs=5000  (2s)
+  Window done in 11s  |  Elapsed: 5.0min  |  ETA: 2.3min
+
+----------------------------------------------------------------------------
+WINDOW 18/25 [P4W3]  Period 4  jobs [579,066 → 584,066]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=0.00h  p95=0.00h  fairness=0.000  jobs=5000  invalids=0  (5s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_213717/render_P4W3_PPO.txt
+  [2] FirstFit        ✓  wait=0.00h  p95=0.00h  fairness=0.000  jobs=5000  (1s)
+  [3] LoadBalance     ✓  wait=0.00h  p95=0.00h  fairness=0.000  jobs=5000  (1s)
+  [4] WorstFit        ✓  wait=0.00h  p95=0.00h  fairness=0.076  jobs=5000  (1s)
+  [5] Random          ✓  wait=0.17h  p95=2.35h  fairness=0.068  jobs=5000  (1s)
+  Window done in 9s  |  Elapsed: 5.1min  |  ETA: 2.0min
+
+----------------------------------------------------------------------------
+WINDOW 19/25 [P4W4]  Period 4  jobs [605,926 → 610,926]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=0.03h  p95=0.17h  fairness=0.199  jobs=5000  invalids=0  (5s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_213717/render_P4W4_PPO.txt
+  [2] FirstFit        ✓  wait=0.00h  p95=0.00h  fairness=0.006  jobs=5000  (1s)
+  [3] LoadBalance     ✓  wait=0.00h  p95=0.00h  fairness=0.006  jobs=5000  (1s)
+  [4] WorstFit        ✓  wait=1.63h  p95=5.97h  fairness=0.319  jobs=5000  (2s)
+  [5] Random          ✓  wait=0.39h  p95=1.67h  fairness=0.261  jobs=5000  (2s)
+  Window done in 11s  |  Elapsed: 5.3min  |  ETA: 1.7min
+
+----------------------------------------------------------------------------
+WINDOW 20/25 [P4W5]  Period 4  jobs [632,786 → 637,786]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=0.00h  p95=0.00h  fairness=0.000  jobs=5000  invalids=0  (5s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_213717/render_P4W5_PPO.txt
+  [2] FirstFit        ✓  wait=0.00h  p95=0.00h  fairness=0.000  jobs=5000  (1s)
+  [3] LoadBalance     ✓  wait=0.00h  p95=0.00h  fairness=0.000  jobs=5000  (1s)
+  [4] WorstFit        ✓  wait=2.06h  p95=13.61h  fairness=0.241  jobs=5000  (3s)
+  [5] Random          ✓  wait=0.22h  p95=0.96h  fairness=0.046  jobs=5000  (2s)
+  Window done in 12s  |  Elapsed: 5.5min  |  ETA: 1.4min
+
+----------------------------------------------------------------------------
+WINDOW 21/25 [P5W1]  Period 5  jobs [691,508 → 696,508]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=0.00h  p95=0.00h  fairness=0.000  jobs=5000  invalids=0  (5s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_213717/render_P5W1_PPO.txt
+  [2] FirstFit        ✓  wait=0.00h  p95=0.00h  fairness=0.000  jobs=5000  (1s)
+  [3] LoadBalance     ✓  wait=0.00h  p95=0.00h  fairness=0.000  jobs=5000  (1s)
+  [4] WorstFit        ✓  wait=0.33h  p95=1.59h  fairness=0.291  jobs=5000  (1s)
+  [5] Random          ✓  wait=0.32h  p95=1.56h  fairness=0.289  jobs=5000  (2s)
+  Window done in 10s  |  Elapsed: 5.7min  |  ETA: 1.1min
+
+----------------------------------------------------------------------------
+WINDOW 22/25 [P5W2]  Period 5  jobs [718,368 → 723,368]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=0.00h  p95=0.02h  fairness=0.036  jobs=5000  invalids=0  (5s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_213717/render_P5W2_PPO.txt
+  [2] FirstFit        ✓  wait=0.00h  p95=0.00h  fairness=0.005  jobs=5000  (1s)
+  [3] LoadBalance     ✓  wait=0.00h  p95=0.00h  fairness=0.005  jobs=5000  (1s)
+  [4] WorstFit        ✓  wait=5.79h  p95=11.33h  fairness=0.712  jobs=5000  (2s)
+  [5] Random          ✓  wait=7.02h  p95=14.54h  fairness=0.686  jobs=5000  (3s)
+  Window done in 13s  |  Elapsed: 5.9min  |  ETA: 0.8min
+
+----------------------------------------------------------------------------
+WINDOW 23/25 [P5W3]  Period 5  jobs [745,228 → 750,228]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=0.16h  p95=2.01h  fairness=0.087  jobs=5000  invalids=0  (6s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_213717/render_P5W3_PPO.txt
+  [2] FirstFit        ✓  wait=0.12h  p95=0.90h  fairness=0.059  jobs=5000  (1s)
+  [3] LoadBalance     ✓  wait=0.52h  p95=4.84h  fairness=0.118  jobs=5000  (2s)
+  [4] WorstFit        ✓  wait=0.64h  p95=4.32h  fairness=0.182  jobs=5000  (2s)
+  [5] Random          ✓  wait=3.40h  p95=11.78h  fairness=0.449  jobs=5000  (4s)
+  Window done in 14s  |  Elapsed: 6.1min  |  ETA: 0.5min
+
+----------------------------------------------------------------------------
+WINDOW 24/25 [P5W4]  Period 5  jobs [772,088 → 777,088]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=14.44h  p95=32.33h  fairness=0.618  jobs=5000  invalids=0  (7s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_213717/render_P5W4_PPO.txt
+  [2] FirstFit        ✓  wait=9.10h  p95=22.94h  fairness=0.578  jobs=5000  (3s)
+  [3] LoadBalance     ✓  wait=9.72h  p95=24.90h  fairness=0.575  jobs=5000  (3s)
+  [4] WorstFit        ✓  wait=13.11h  p95=25.20h  fairness=0.614  jobs=5000  (3s)
+  [5] Random          ✓  wait=16.73h  p95=31.50h  fairness=0.613  jobs=5000  (4s)
+  Window done in 21s  |  Elapsed: 6.4min  |  ETA: 0.3min
+
+----------------------------------------------------------------------------
+WINDOW 25/25 [P5W5]  Period 5  jobs [798,948 → 803,948]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=0.00h  p95=0.00h  fairness=0.000  jobs=5000  invalids=0  (5s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_213717/render_P5W5_PPO.txt
+  [2] FirstFit        ✓  wait=0.00h  p95=0.00h  fairness=0.000  jobs=5000  (1s)
+  [3] LoadBalance     ✓  wait=0.00h  p95=0.00h  fairness=0.000  jobs=5000  (1s)
+  [4] WorstFit        ✓  wait=0.00h  p95=0.00h  fairness=0.035  jobs=5000  (1s)
+  [5] Random          ✓  wait=0.00h  p95=0.00h  fairness=0.004  jobs=5000  (1s)
+  Window done in 10s  |  Elapsed: 6.6min  |  ETA: 0.0min
+
+==========================================================================================================================================
+AVERAGED RESULTS (25 windows x 5,000 jobs)
+==========================================================================================================================================
+Method                Wait(h)  P95Wait  Slowdown   CoreW%   MemW%  Fairness   Std%   Lrg%   Hug%   GPU%  avgInf    Jobs  DefR  DefE   DefF
+------------------------------------------------------------------------------------------------------------------------------------------
+PPO                      4.40     9.34    102.50     71.9    15.2     0.226    4.2   10.7    7.0    7.8    0.7    4999    75    75      0
+FirstFit                 3.71     8.14     89.85     71.9    17.2     0.184    4.2   10.3    9.5   10.3    0.0    4999     0     0      0
+LoadBalance              3.82     8.61     91.56     71.9    18.6     0.191    4.0   11.4   10.9   10.6    0.0    4999     0     0      0
+WorstFit                 5.67    13.81    168.71     71.9    34.4     0.387    2.6   17.6   19.1   20.2    0.0    4999     0     0      0
+Random                   5.52    12.98    172.92     71.9    30.8     0.393    2.8   16.1   18.4   18.9    0.0    4999    28    28      0
+
+=========================================================================================================
+PPO vs First-Fit  (averaged across all windows)
+=========================================================================================================
+
+----------------------------------------------------------------------------
+DISTRIBUTION ACROSS ALL WINDOWS  [Wait time (h)]  (mean ± std  |  min → max)
+----------------------------------------------------------------------------
+  PPO                          4.40 ±  9.95  |    0.00 →  42.99
+  FirstFit                     3.71 ±  8.80  |    0.00 →  38.30
+  LoadBalance                  3.82 ±  8.80  |    0.00 →  38.30
+  WorstFit                     5.67 ±  8.71  |    0.00 →  38.30
+  Random                       5.52 ±  8.93  |    0.00 →  38.35
+
+----------------------------------------------------------------------------
+DISTRIBUTION ACROSS ALL WINDOWS  [P95 wait time (h)]  (mean ± std  |  min → max)
+----------------------------------------------------------------------------
+  PPO                          9.34 ± 19.76  |    0.00 →  90.52
+  FirstFit                     8.14 ± 18.36  |    0.00 →  84.08
+  LoadBalance                  8.61 ± 18.33  |    0.00 →  84.08
+  WorstFit                    13.81 ± 18.78  |    0.00 →  84.08
+  Random                      12.98 ± 18.89  |    0.00 →  84.11
+
+----------------------------------------------------------------------------
+DISTRIBUTION ACROSS ALL WINDOWS  [Slowdown]  (mean ± std  |  min → max)
+----------------------------------------------------------------------------
+  PPO                        102.50 ± 257.24  |    1.00 → 1183.88
+  FirstFit                    89.85 ± 252.66  |    1.00 → 1238.60
+  LoadBalance                 91.56 ± 253.12  |    1.00 → 1238.60
+  WorstFit                   168.71 ± 299.84  |    1.00 → 1256.92
+  Random                     172.92 ± 319.42  |    1.00 → 1143.61
+
+----------------------------------------------------------------------------
+PER-PERIOD BREAKDOWN  [avg_wait_time_h]
+----------------------------------------------------------------------------
+  Period 1:
+    PPO                   wait=0.59h  p95=2.23h  slowdown=5.78
+    FirstFit              wait=0.41h  p95=1.24h  slowdown=3.56
+    LoadBalance           wait=0.75h  p95=2.33h  slowdown=6.04
+    WorstFit              wait=4.98h  p95=16.76h  slowdown=105.07
+    Random                wait=4.46h  p95=14.35h  slowdown=101.61
+  Period 2:
+    PPO                   wait=17.43h  p95=34.27h  slowdown=367.25
+    FirstFit              wait=15.31h  p95=31.65h  slowdown=348.92
+    LoadBalance           wait=15.32h  p95=31.76h  slowdown=349.10
+    WorstFit              wait=16.03h  p95=33.57h  slowdown=357.38
+    Random                wait=15.78h  p95=32.73h  slowdown=336.45
+  Period 3:
+    PPO                   wait=1.06h  p95=3.28h  slowdown=28.92
+    FirstFit              wait=0.98h  p95=3.03h  slowdown=26.69
+    LoadBalance           wait=0.98h  p95=3.03h  slowdown=26.69
+    WorstFit              wait=2.63h  p95=6.30h  slowdown=84.73
+    Random                wait=1.67h  p95=4.88h  slowdown=54.25
+  Period 4:
+    PPO                   wait=0.01h  p95=0.03h  slowdown=1.01
+    FirstFit              wait=0.00h  p95=0.00h  slowdown=1.00
+    LoadBalance           wait=0.00h  p95=0.00h  slowdown=1.00
+    WorstFit              wait=0.74h  p95=3.92h  slowdown=18.86
+    Random                wait=0.20h  p95=1.07h  slowdown=4.36
+  Period 5:
+    PPO                   wait=2.92h  p95=6.87h  slowdown=109.53
+    FirstFit              wait=1.84h  p95=4.77h  slowdown=69.06
+    LoadBalance           wait=2.05h  p95=5.95h  slowdown=74.98
+    WorstFit              wait=3.98h  p95=8.49h  slowdown=277.49
+    Random                wait=5.49h  p95=11.88h  slowdown=367.92
+
+----------------------------------------------------------------------------
+PER-WINDOW DETAIL  [wait_h]
+----------------------------------------------------------------------------
+Method                  P1W1    P1W2    P1W3    P1W4    P1W5    P2W1    P2W2    P2W3    P2W4    P2W5    P3W1    P3W2    P3W3    P3W4    P3W5    P4W1    P4W2    P4W3    P4W4    P4W5    P5W1    P5W2    P5W3    P5W4    P5W5
+PPO                     0.3h    2.2h    0.4h    0.0h    0.0h    1.6h   43.0h   19.2h   22.5h    0.9h    0.4h    0.0h    0.0h    4.6h    0.3h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.2h   14.4h    0.0h
+FirstFit                0.0h    1.9h    0.1h    0.0h    0.0h    1.0h   38.3h   13.7h   22.7h    0.7h    0.3h    0.0h    0.0h    4.5h    0.1h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.1h    9.1h    0.0h
+LoadBalance             0.0h    3.0h    0.7h    0.0h    0.0h    1.0h   38.3h   13.7h   22.7h    0.8h    0.3h    0.0h    0.0h    4.5h    0.1h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.5h    9.7h    0.0h
+WorstFit                0.5h    6.9h    5.1h   12.4h    0.1h    1.9h   38.3h   13.8h   23.0h    3.1h    1.4h    0.0h    1.5h    6.2h    4.1h    0.0h    0.0h    0.0h    1.6h    2.1h    0.3h    5.8h    0.6h   13.1h    0.0h
+Random                  0.4h    5.1h    3.3h   13.4h    0.1h    1.7h   38.3h   14.5h   21.8h    2.6h    1.0h    0.0h    0.3h    5.4h    1.6h    0.0h    0.2h    0.2h    0.4h    0.2h    0.3h    7.0h    3.4h   16.7h    0.0h
+
+  Per-window  : /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_213717/eval14_per_window_20261012_213717.json
+  Averaged    : /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_213717/eval14_averaged_20261012_213717.json
+  By period   : /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_213717/eval14_by_period_20261012_213717.json
+
+----------------------------------------------------------------------------
+Generating plots...
+  Bar chart:   comparison_bar.png
+  Radar chart: comparison_radar.png
+  Utilization: utilization.png
+  Fairness:    fairness_bar.png
+  Plots saved → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_213717
+  Per-window wait: eval_per_window_wait.png
+  Plots       : /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_213717
+
+  Total time  : 6.7 min
+
+============================================================================
+STRATIFIED EVALUATION COMPLETE
+============================================================================
+  OK in 431s  (min jobs completed: 4999)
+  Checkpoint: /home/jp_abreu/DRL-Project/checkpoints/ppo_eagle_v19{args.seed}/PPO_eagle-scheduler_afc35_00000_0_2026-07-30_01-50-40/checkpoint_000014/policies/default_policy/policy_state.pkl
+
+========================================================
+CONFIG  episode-jobs=10000  warmup=0
+Log     /home/jp_abreu/analyse_logs/eagle/test/run_176008/10000jobs_warmup0.log
+Started 2026-10-12 21:43:51
+========================================================
+2026-10-12 21:44:27,275	INFO worker.py:2023 -- Started a local Ray instance.
+/home/jp_abreu/venv/lib64/python3.11/site-packages/ray/_private/worker.py:2062: FutureWarning: Tip: In future versions of Ray, Ray will no longer override accelerator visible devices env var if num_gpus=0 or num_gpus=None (default). To enable this behavior and turn off this error message, set RAY_ACCEL_ENV_VAR_OVERRIDE_ON_ZERO=0
+  warnings.warn(
+[36m(pid=gcs_server)[0m [2026-10-12 21:44:50,829 E 3773685 3773685] (gcs_server) gcs_server.cc:303: Failed to establish connection to the event+metrics exporter agent. Events and metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+[33m(raylet)[0m [2026-10-12 21:44:57,202 E 3773986 3773986] (raylet) main.cc:979: Failed to establish connection to the metrics exporter agent. Metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+[2026-10-12 21:45:02,071 E 3772763 3774034] core_worker_process.cc:837: Failed to establish connection to the metrics exporter agent. Metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+[36m(pid=3774035)[0m [2026-10-12 21:45:02,066 E 3774035 3774251] core_worker_process.cc:837: Failed to establish connection to the metrics exporter agent. Metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+
+============================================================================
+EAGLE SETTRANSFORMER - STRATIFIED EVALUATION
+============================================================================
+
+Test set            : data/Eagle/processed/eagle_test.parquet
+Test jobs           : 830,812
+Period              : 2022-09-18 22:22:28 → 2023-02-21 23:20:14
+Episode jobs        : 10,000
+Periods             : 5
+Windows per period  : 5
+Total windows       : 25
+DQN comparison      : disabled (use --dqn to enable)
+Warmup utilization  : disabled
+
+Evaluation windows:
+  [P1W1] Period 1  jobs [26,027 → 36,027]
+  [P1W2] Period 1  jobs [52,054 → 62,054]
+  [P1W3] Period 1  jobs [78,081 → 88,081]
+  [P1W4] Period 1  jobs [104,108 → 114,108]
+  [P1W5] Period 1  jobs [130,135 → 140,135]
+  [P2W1] Period 2  jobs [192,189 → 202,189]
+  [P2W2] Period 2  jobs [218,216 → 228,216]
+  [P2W3] Period 2  jobs [244,243 → 254,243]
+  [P2W4] Period 2  jobs [270,270 → 280,270]
+  [P2W5] Period 2  jobs [296,297 → 306,297]
+  [P3W1] Period 3  jobs [358,351 → 368,351]
+  [P3W2] Period 3  jobs [384,378 → 394,378]
+  [P3W3] Period 3  jobs [410,405 → 420,405]
+  [P3W4] Period 3  jobs [436,432 → 446,432]
+  [P3W5] Period 3  jobs [462,459 → 472,459]
+  [P4W1] Period 4  jobs [524,513 → 534,513]
+  [P4W2] Period 4  jobs [550,540 → 560,540]
+  [P4W3] Period 4  jobs [576,567 → 586,567]
+  [P4W4] Period 4  jobs [602,594 → 612,594]
+  [P4W5] Period 4  jobs [628,621 → 638,621]
+  [P5W1] Period 5  jobs [690,675 → 700,675]
+  [P5W2] Period 5  jobs [716,702 → 726,702]
+  [P5W3] Period 5  jobs [742,729 → 752,729]
+  [P5W4] Period 5  jobs [768,756 → 778,756]
+  [P5W5] Period 5  jobs [794,783 → 804,783]
+
+Loading test dataset...
+  Dataset in object store: 27 MB (830,812 jobs)
+  [PPO] Experiment : PPO_eagle-scheduler_afc35_00000_0_2026-07-30_01-50-40
+  [PPO] Checkpoint : checkpoint_000014
+
+Loading PPO policy (once, reused across all windows)...
+  Loading policy from: /home/jp_abreu/DRL-Project/checkpoints/ppo_eagle_v19{args.seed}/PPO_eagle-scheduler_afc35_00000_0_2026-07-30_01-50-40/checkpoint_000014/policies/default_policy/policy_state.pkl
+  Inferred: mlp_input=420, rest_dim=36, obs_dim=388, n_actions=5
+[SetTransformer Eagle] obs_dim=388 | waiting_dim=224 | running_dim=128 | rest_dim=36 | mlp_input=420 | outputs=5
+  Matched keys: 18/18
+  set_transformer_eagle_ppo loaded (obs_dim=388, n_actions=5)
+
+
+----------------------------------------------------------------------------
+WINDOW 1/25 [P1W1]  Period 1  jobs [26,027 → 36,027]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=1.58h  p95=10.65h  fairness=0.200  jobs=10000  invalids=0  (12s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_214432/render_P1W1_PPO.txt
+  [2] FirstFit        ✓  wait=0.74h  p95=5.58h  fairness=0.144  jobs=10000  (4s)
+  [3] LoadBalance     ✓  wait=1.16h  p95=7.57h  fairness=0.181  jobs=10000  (4s)
+  [4] WorstFit        ✓  wait=1.99h  p95=11.54h  fairness=0.249  jobs=10000  (5s)
+  [5] Random          ✓  wait=1.91h  p95=11.18h  fairness=0.246  jobs=10000  (5s)
+  Window done in 31s  |  Elapsed: 0.7min  |  ETA: 16.9min
+
+----------------------------------------------------------------------------
+WINDOW 2/25 [P1W2]  Period 1  jobs [52,054 → 62,054]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=18.26h  p95=31.03h  fairness=0.738  jobs=10000  invalids=0  (20s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_214432/render_P1W2_PPO.txt
+  [2] FirstFit        ✓  wait=23.53h  p95=35.22h  fairness=0.799  jobs=10000  (13s)
+  [3] LoadBalance     ✓  wait=19.17h  p95=31.17h  fairness=0.742  jobs=10000  (12s)
+  [4] WorstFit        ✓  wait=15.79h  p95=26.66h  fairness=0.728  jobs=10000  (11s)
+  [5] Random          ✓  wait=16.59h  p95=28.83h  fairness=0.733  jobs=10000  (11s)
+  Window done in 66s  |  Elapsed: 1.8min  |  ETA: 20.8min
+
+----------------------------------------------------------------------------
+WINDOW 3/25 [P1W3]  Period 1  jobs [78,081 → 88,081]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=0.79h  p95=4.83h  fairness=0.216  jobs=9999  invalids=0  (12s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_214432/render_P1W3_PPO.txt
+  [2] FirstFit        ✓  wait=0.29h  p95=2.41h  fairness=0.130  jobs=9999  (3s)
+  [3] LoadBalance     ✓  wait=0.66h  p95=4.47h  fairness=0.176  jobs=9999  (4s)
+  [4] WorstFit        ✓  wait=4.83h  p95=16.23h  fairness=0.407  jobs=9999  (5s)
+  [5] Random          ✓  wait=9.73h  p95=27.31h  fairness=0.569  jobs=9999  (10s)
+  Window done in 33s  |  Elapsed: 2.4min  |  ETA: 17.4min
+
+----------------------------------------------------------------------------
+WINDOW 4/25 [P1W4]  Period 1  jobs [104,108 → 114,108]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=2.79h  p95=15.53h  fairness=0.214  jobs=10000  invalids=0  (13s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_214432/render_P1W4_PPO.txt
+  [2] FirstFit        ✓  wait=1.64h  p95=12.56h  fairness=0.116  jobs=10000  (5s)
+  [3] LoadBalance     ✓  wait=1.80h  p95=9.81h  fairness=0.125  jobs=10000  (5s)
+  [4] WorstFit        ✓  wait=7.87h  p95=20.72h  fairness=0.510  jobs=10000  (9s)
+  [5] Random          ✓  wait=2.53h  p95=11.72h  fairness=0.243  jobs=10000  (6s)
+  Window done in 38s  |  Elapsed: 3.0min  |  ETA: 15.7min
+
+----------------------------------------------------------------------------
+WINDOW 5/25 [P1W5]  Period 1  jobs [130,135 → 140,135]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=4.39h  p95=51.78h  fairness=0.092  jobs=10000  invalids=0  (12s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_214432/render_P1W5_PPO.txt
+  [2] FirstFit        ✓  wait=3.96h  p95=34.70h  fairness=0.087  jobs=10000  (4s)
+  [3] LoadBalance     ✓  wait=3.96h  p95=34.70h  fairness=0.087  jobs=10000  (4s)
+  [4] WorstFit        ✓  wait=8.17h  p95=35.63h  fairness=0.304  jobs=10000  (11s)
+  [5] Random          ✓  wait=7.25h  p95=34.30h  fairness=0.265  jobs=10000  (11s)
+  Window done in 43s  |  Elapsed: 3.7min  |  ETA: 14.9min
+
+----------------------------------------------------------------------------
+WINDOW 6/25 [P2W1]  Period 2  jobs [192,189 → 202,189]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=3.53h  p95=10.88h  fairness=0.436  jobs=10000  invalids=0  (14s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_214432/render_P2W1_PPO.txt
+  [2] FirstFit        ✓  wait=3.31h  p95=13.82h  fairness=0.366  jobs=10000  (6s)
+  [3] LoadBalance     ✓  wait=2.11h  p95=7.55h  fairness=0.374  jobs=10000  (6s)
+  [4] WorstFit        ✓  wait=2.59h  p95=7.53h  fairness=0.449  jobs=10000  (6s)
+  [5] Random          ✓  wait=2.24h  p95=6.93h  fairness=0.461  jobs=10000  (7s)
+  Window done in 39s  |  Elapsed: 4.4min  |  ETA: 13.8min
+
+----------------------------------------------------------------------------
+WINDOW 7/25 [P2W2]  Period 2  jobs [218,216 → 228,216]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=55.93h  p95=101.54h  fairness=0.663  jobs=10000  invalids=0  (23s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_214432/render_P2W2_PPO.txt
+  [2] FirstFit        ✓  wait=50.72h  p95=94.84h  fairness=0.641  jobs=10000  (15s)
+  [3] LoadBalance     ✓  wait=50.73h  p95=94.84h  fairness=0.641  jobs=10000  (15s)
+  [4] WorstFit        ✓  wait=50.72h  p95=94.85h  fairness=0.641  jobs=10000  (15s)
+  [5] Random          ✓  wait=50.81h  p95=95.10h  fairness=0.640  jobs=10000  (15s)
+  Window done in 84s  |  Elapsed: 5.8min  |  ETA: 14.8min
+
+----------------------------------------------------------------------------
+WINDOW 8/25 [P2W3]  Period 2  jobs [244,243 → 254,243]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=29.25h  p95=48.04h  fairness=0.787  jobs=10000  invalids=0  (26s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_214432/render_P2W3_PPO.txt
+  [2] FirstFit        ✓  wait=24.14h  p95=42.06h  fairness=0.763  jobs=10000  (17s)
+  [3] LoadBalance     ✓  wait=24.37h  p95=42.11h  fairness=0.767  jobs=10000  (17s)
+  [4] WorstFit        ✓  wait=24.65h  p95=42.65h  fairness=0.769  jobs=10000  (17s)
+  [5] Random          ✓  wait=24.88h  p95=42.68h  fairness=0.773  jobs=10000  (17s)
+  Window done in 95s  |  Elapsed: 7.4min  |  ETA: 15.6min
+
+----------------------------------------------------------------------------
+WINDOW 9/25 [P2W4]  Period 2  jobs [270,270 → 280,270]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=37.13h  p95=68.32h  fairness=0.736  jobs=10000  invalids=0  (27s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_214432/render_P2W4_PPO.txt
+  [2] FirstFit        ✓  wait=38.62h  p95=67.41h  fairness=0.759  jobs=10000  (18s)
+  [3] LoadBalance     ✓  wait=38.62h  p95=67.41h  fairness=0.759  jobs=10000  (18s)
+  [4] WorstFit        ✓  wait=43.83h  p95=80.19h  fairness=0.734  jobs=10000  (19s)
+  [5] Random          ✓  wait=40.88h  p95=75.89h  fairness=0.731  jobs=10000  (19s)
+  Window done in 101s  |  Elapsed: 9.0min  |  ETA: 16.1min
+
+----------------------------------------------------------------------------
+WINDOW 10/25 [P2W5]  Period 2  jobs [296,297 → 306,297]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=5.21h  p95=10.75h  fairness=0.669  jobs=10000  invalids=0  (18s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_214432/render_P2W5_PPO.txt
+  [2] FirstFit        ✓  wait=5.20h  p95=11.83h  fairness=0.661  jobs=10000  (8s)
+  [3] LoadBalance     ✓  wait=4.99h  p95=11.05h  fairness=0.656  jobs=10000  (9s)
+  [4] WorstFit        ✓  wait=28.43h  p95=46.42h  fairness=0.763  jobs=10000  (18s)
+  [5] Random          ✓  wait=20.28h  p95=49.54h  fairness=0.560  jobs=10000  (41s)
+  Window done in 94s  |  Elapsed: 10.6min  |  ETA: 15.9min
+
+----------------------------------------------------------------------------
+WINDOW 11/25 [P3W1]  Period 3  jobs [358,351 → 368,351]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=0.44h  p95=1.80h  fairness=0.412  jobs=10000  invalids=0  (11s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_214432/render_P3W1_PPO.txt
+  [2] FirstFit        ✓  wait=0.24h  p95=1.43h  fairness=0.223  jobs=10000  (4s)
+  [3] LoadBalance     ✓  wait=0.25h  p95=1.43h  fairness=0.224  jobs=10000  (4s)
+  [4] WorstFit        ✓  wait=1.63h  p95=4.99h  fairness=0.548  jobs=10000  (5s)
+  [5] Random          ✓  wait=1.26h  p95=3.51h  fairness=0.551  jobs=10000  (5s)
+  Window done in 29s  |  Elapsed: 11.1min  |  ETA: 14.1min
+
+----------------------------------------------------------------------------
+WINDOW 12/25 [P3W2]  Period 3  jobs [384,378 → 394,378]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=0.00h  p95=0.02h  fairness=0.139  jobs=10000  invalids=0  (10s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_214432/render_P3W2_PPO.txt
+  [2] FirstFit        ✓  wait=0.00h  p95=0.00h  fairness=0.042  jobs=10000  (3s)
+  [3] LoadBalance     ✓  wait=0.00h  p95=0.00h  fairness=0.040  jobs=10000  (3s)
+  [4] WorstFit        ✓  wait=0.01h  p95=0.02h  fairness=0.045  jobs=10000  (3s)
+  [5] Random          ✓  wait=0.03h  p95=0.09h  fairness=0.471  jobs=10000  (5s)
+  Window done in 24s  |  Elapsed: 11.5min  |  ETA: 12.4min
+
+----------------------------------------------------------------------------
+WINDOW 13/25 [P3W3]  Period 3  jobs [410,405 → 420,405]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=0.02h  p95=0.00h  fairness=0.006  jobs=10000  invalids=0  (10s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_214432/render_P3W3_PPO.txt
+  [2] FirstFit        ✓  wait=0.02h  p95=0.00h  fairness=0.006  jobs=10000  (2s)
+  [3] LoadBalance     ✓  wait=0.02h  p95=0.00h  fairness=0.006  jobs=10000  (2s)
+  [4] WorstFit        ✓  wait=7.47h  p95=11.32h  fairness=0.684  jobs=10000  (8s)
+  [5] Random          ✓  wait=0.28h  p95=0.51h  fairness=0.178  jobs=10000  (6s)
+  Window done in 29s  |  Elapsed: 12.0min  |  ETA: 11.0min
+
+----------------------------------------------------------------------------
+WINDOW 14/25 [P3W4]  Period 3  jobs [436,432 → 446,432]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=6.06h  p95=16.73h  fairness=0.631  jobs=10000  invalids=0  (16s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_214432/render_P3W4_PPO.txt
+  [2] FirstFit        ✓  wait=6.46h  p95=17.15h  fairness=0.620  jobs=10000  (8s)
+  [3] LoadBalance     ✓  wait=6.52h  p95=17.15h  fairness=0.621  jobs=10000  (8s)
+  [4] WorstFit        ✓  wait=12.02h  p95=25.10h  fairness=0.677  jobs=10000  (10s)
+  [5] Random          ✓  wait=12.12h  p95=25.55h  fairness=0.677  jobs=10000  (10s)
+  Window done in 52s  |  Elapsed: 12.8min  |  ETA: 10.1min
+
+----------------------------------------------------------------------------
+WINDOW 15/25 [P3W5]  Period 3  jobs [462,459 → 472,459]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=0.28h  p95=1.70h  fairness=0.103  jobs=10000  invalids=0  (11s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_214432/render_P3W5_PPO.txt
+  [2] FirstFit        ✓  wait=0.27h  p95=2.15h  fairness=0.103  jobs=10000  (4s)
+  [3] LoadBalance     ✓  wait=0.28h  p95=2.11h  fairness=0.113  jobs=10000  (4s)
+  [4] WorstFit        ✓  wait=3.74h  p95=10.44h  fairness=0.466  jobs=10000  (7s)
+  [5] Random          ✓  wait=2.20h  p95=7.08h  fairness=0.418  jobs=10000  (6s)
+  Window done in 31s  |  Elapsed: 13.3min  |  ETA: 8.9min
+
+----------------------------------------------------------------------------
+WINDOW 16/25 [P4W1]  Period 4  jobs [524,513 → 534,513]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=16.35h  p95=23.77h  fairness=0.906  jobs=10000  invalids=0  (32s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_214432/render_P4W1_PPO.txt
+  [2] FirstFit        ✓  wait=6.80h  p95=15.35h  fairness=0.632  jobs=10000  (17s)
+  [3] LoadBalance     ✓  wait=6.81h  p95=15.35h  fairness=0.633  jobs=10000  (17s)
+  [4] WorstFit        ✓  wait=2.03h  p95=9.93h  fairness=0.254  jobs=10000  (7s)
+  [5] Random          ✓  wait=2.11h  p95=10.05h  fairness=0.265  jobs=10000  (8s)
+  Window done in 81s  |  Elapsed: 14.7min  |  ETA: 8.3min
+
+----------------------------------------------------------------------------
+WINDOW 17/25 [P4W2]  Period 4  jobs [550,540 → 560,540]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=0.00h  p95=0.00h  fairness=0.000  jobs=10000  invalids=0  (10s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_214432/render_P4W2_PPO.txt
+  [2] FirstFit        ✓  wait=0.00h  p95=0.00h  fairness=0.000  jobs=10000  (2s)
+  [3] LoadBalance     ✓  wait=0.00h  p95=0.00h  fairness=0.000  jobs=10000  (2s)
+  [4] WorstFit        ✓  wait=0.01h  p95=0.03h  fairness=0.036  jobs=10000  (3s)
+  [5] Random          ✓  wait=0.02h  p95=0.06h  fairness=0.119  jobs=10000  (3s)
+  Window done in 19s  |  Elapsed: 15.0min  |  ETA: 7.1min
+
+----------------------------------------------------------------------------
+WINDOW 18/25 [P4W3]  Period 4  jobs [576,567 → 586,567]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=0.00h  p95=0.00h  fairness=0.000  jobs=10000  invalids=0  (10s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_214432/render_P4W3_PPO.txt
+  [2] FirstFit        ✓  wait=0.00h  p95=0.00h  fairness=0.000  jobs=10000  (2s)
+  [3] LoadBalance     ✓  wait=0.00h  p95=0.00h  fairness=0.000  jobs=10000  (2s)
+  [4] WorstFit        ✓  wait=0.01h  p95=0.00h  fairness=0.027  jobs=10000  (2s)
+  [5] Random          ✓  wait=0.15h  p95=1.66h  fairness=0.079  jobs=10000  (3s)
+  Window done in 20s  |  Elapsed: 15.3min  |  ETA: 6.0min
+
+----------------------------------------------------------------------------
+WINDOW 19/25 [P4W4]  Period 4  jobs [602,594 → 612,594]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=0.02h  p95=0.14h  fairness=0.101  jobs=10000  invalids=0  (10s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_214432/render_P4W4_PPO.txt
+  [2] FirstFit        ✓  wait=0.00h  p95=0.00h  fairness=0.003  jobs=10000  (2s)
+  [3] LoadBalance     ✓  wait=0.00h  p95=0.00h  fairness=0.003  jobs=10000  (2s)
+  [4] WorstFit        ✓  wait=0.62h  p95=4.36h  fairness=0.166  jobs=10000  (3s)
+  [5] Random          ✓  wait=0.29h  p95=2.02h  fairness=0.154  jobs=10000  (3s)
+  Window done in 21s  |  Elapsed: 15.7min  |  ETA: 5.0min
+
+----------------------------------------------------------------------------
+WINDOW 20/25 [P4W5]  Period 4  jobs [628,621 → 638,621]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=0.00h  p95=0.00h  fairness=0.007  jobs=10000  invalids=0  (10s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_214432/render_P4W5_PPO.txt
+  [2] FirstFit        ✓  wait=0.00h  p95=0.00h  fairness=0.000  jobs=10000  (2s)
+  [3] LoadBalance     ✓  wait=0.00h  p95=0.00h  fairness=0.000  jobs=10000  (2s)
+  [4] WorstFit        ✓  wait=0.33h  p95=0.32h  fairness=0.064  jobs=10000  (8s)
+  [5] Random          ✓  wait=0.26h  p95=1.06h  fairness=0.215  jobs=10000  (6s)
+  Window done in 28s  |  Elapsed: 16.1min  |  ETA: 4.0min
+
+----------------------------------------------------------------------------
+WINDOW 21/25 [P5W1]  Period 5  jobs [690,675 → 700,675]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=0.00h  p95=0.00h  fairness=0.007  jobs=10000  invalids=0  (10s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_214432/render_P5W1_PPO.txt
+  [2] FirstFit        ✓  wait=0.00h  p95=0.00h  fairness=0.000  jobs=10000  (2s)
+  [3] LoadBalance     ✓  wait=0.00h  p95=0.00h  fairness=0.000  jobs=10000  (2s)
+  [4] WorstFit        ✓  wait=1.88h  p95=13.65h  fairness=0.162  jobs=10000  (4s)
+  [5] Random          ✓  wait=1.30h  p95=7.61h  fairness=0.220  jobs=10000  (3s)
+  Window done in 21s  |  Elapsed: 16.5min  |  ETA: 3.1min
+
+----------------------------------------------------------------------------
+WINDOW 22/25 [P5W2]  Period 5  jobs [716,702 → 726,702]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=0.08h  p95=0.32h  fairness=0.345  jobs=10000  invalids=0  (11s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_214432/render_P5W2_PPO.txt
+  [2] FirstFit        ✓  wait=0.00h  p95=0.01h  fairness=0.022  jobs=10000  (2s)
+  [3] LoadBalance     ✓  wait=0.00h  p95=0.01h  fairness=0.024  jobs=10000  (2s)
+  [4] WorstFit        ✓  wait=2.93h  p95=11.31h  fairness=0.435  jobs=10000  (6s)
+  [5] Random          ✓  wait=3.98h  p95=12.47h  fairness=0.548  jobs=10000  (6s)
+  Window done in 29s  |  Elapsed: 17.0min  |  ETA: 2.3min
+
+----------------------------------------------------------------------------
+WINDOW 23/25 [P5W3]  Period 5  jobs [742,729 → 752,729]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=3.09h  p95=12.68h  fairness=0.313  jobs=10000  invalids=0  (12s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_214432/render_P5W3_PPO.txt
+  [2] FirstFit        ✓  wait=5.62h  p95=24.92h  fairness=0.263  jobs=10000  (5s)
+  [3] LoadBalance     ✓  wait=4.57h  p95=20.29h  fairness=0.269  jobs=10000  (5s)
+  [4] WorstFit        ✓  wait=7.25h  p95=23.30h  fairness=0.414  jobs=10000  (6s)
+  [5] Random          ✓  wait=7.34h  p95=23.13h  fairness=0.421  jobs=10000  (6s)
+  Window done in 34s  |  Elapsed: 17.5min  |  ETA: 1.5min
+
+----------------------------------------------------------------------------
+WINDOW 24/25 [P5W4]  Period 5  jobs [768,756 → 778,756]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=20.18h  p95=45.19h  fairness=0.604  jobs=10000  invalids=0  (18s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_214432/render_P5W4_PPO.txt
+  [2] FirstFit        ✓  wait=19.72h  p95=48.93h  fairness=0.548  jobs=10000  (9s)
+  [3] LoadBalance     ✓  wait=16.84h  p95=42.91h  fairness=0.528  jobs=10000  (9s)
+  [4] WorstFit        ✓  wait=22.62h  p95=58.14h  fairness=0.530  jobs=10000  (9s)
+  [5] Random          ✓  wait=22.47h  p95=55.23h  fairness=0.558  jobs=10000  (9s)
+  Window done in 56s  |  Elapsed: 18.5min  |  ETA: 0.8min
+
+----------------------------------------------------------------------------
+WINDOW 25/25 [P5W5]  Period 5  jobs [794,783 → 804,783]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=0.04h  p95=0.17h  fairness=0.253  jobs=10000  invalids=0  (11s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_214432/render_P5W5_PPO.txt
+  [2] FirstFit        ✓  wait=0.00h  p95=0.01h  fairness=0.075  jobs=10000  (3s)
+  [3] LoadBalance     ✓  wait=0.00h  p95=0.01h  fairness=0.075  jobs=10000  (3s)
+  [4] WorstFit        ✓  wait=0.20h  p95=0.37h  fairness=0.469  jobs=10000  (9s)
+  [5] Random          ✓  wait=0.02h  p95=0.10h  fairness=0.104  jobs=10000  (3s)
+  Window done in 29s  |  Elapsed: 19.0min  |  ETA: 0.0min
+
+==========================================================================================================================================
+AVERAGED RESULTS (25 windows x 10,000 jobs)
+==========================================================================================================================================
+Method                Wait(h)  P95Wait  Slowdown   CoreW%   MemW%  Fairness   Std%   Lrg%   Hug%   GPU%  avgInf    Jobs  DefR  DefE   DefF
+------------------------------------------------------------------------------------------------------------------------------------------
+PPO                      8.22    18.24    208.41     73.2    17.6     0.343    8.3   12.5    8.6    9.6    0.7    9999   266   266      0
+FirstFit                 7.65    17.21    195.04     73.2    19.9     0.280    8.0   13.4   13.3   14.2    0.0    9999     0     0      0
+LoadBalance              7.31    16.40    186.15     73.2    20.5     0.282    7.9   14.4   14.2   14.3    0.0    9999     0     0      0
+WorstFit                10.06    22.23    271.54     73.2    30.1     0.421    6.7   20.0   21.3   23.3    0.0    9999     0     0      0
+Random                   9.24    21.34    256.43     73.2    28.6     0.408    6.9   18.6   20.8   21.4    0.0    9999    50    50      0
+
+=========================================================================================================
+PPO vs First-Fit  (averaged across all windows)
+=========================================================================================================
+
+----------------------------------------------------------------------------
+DISTRIBUTION ACROSS ALL WINDOWS  [Wait time (h)]  (mean ± std  |  min → max)
+----------------------------------------------------------------------------
+  PPO                          8.22 ± 13.85  |    0.00 →  55.93
+  FirstFit                     7.65 ± 13.12  |    0.00 →  50.72
+  LoadBalance                  7.31 ± 12.86  |    0.00 →  50.73
+  WorstFit                    10.06 ± 13.55  |    0.01 →  50.72
+  Random                       9.24 ± 13.15  |    0.02 →  50.81
+
+----------------------------------------------------------------------------
+DISTRIBUTION ACROSS ALL WINDOWS  [P95 wait time (h)]  (mean ± std  |  min → max)
+----------------------------------------------------------------------------
+  PPO                         18.24 ± 25.52  |    0.00 → 101.54
+  FirstFit                    17.21 ± 24.02  |    0.00 →  94.84
+  LoadBalance                 16.40 ± 23.59  |    0.00 →  94.84
+  WorstFit                    22.23 ± 24.62  |    0.00 →  94.85
+  Random                      21.34 ± 24.80  |    0.06 →  95.10
+
+----------------------------------------------------------------------------
+DISTRIBUTION ACROSS ALL WINDOWS  [Slowdown]  (mean ± std  |  min → max)
+----------------------------------------------------------------------------
+  PPO                        208.41 ± 448.71  |    1.00 → 2019.47
+  FirstFit                   195.04 ± 420.41  |    1.00 → 1816.02
+  LoadBalance                186.15 ± 414.69  |    1.00 → 1816.28
+  WorstFit                   271.54 ± 432.78  |    1.03 → 1816.01
+  Random                     256.43 ± 435.59  |    1.69 → 1821.83
+
+----------------------------------------------------------------------------
+PER-PERIOD BREAKDOWN  [avg_wait_time_h]
+----------------------------------------------------------------------------
+  Period 1:
+    PPO                   wait=5.56h  p95=22.76h  slowdown=99.02
+    FirstFit              wait=6.03h  p95=18.09h  slowdown=87.11
+    LoadBalance           wait=5.35h  p95=17.54h  slowdown=80.79
+    WorstFit              wait=7.73h  p95=22.15h  slowdown=156.03
+    Random                wait=7.60h  p95=22.67h  slowdown=130.06
+  Period 2:
+    PPO                   wait=26.21h  p95=47.91h  slowdown=734.67
+    FirstFit              wait=24.40h  p95=45.99h  slowdown=679.49
+    LoadBalance           wait=24.16h  p95=44.59h  slowdown=676.49
+    WorstFit              wait=30.05h  p95=54.33h  slowdown=757.86
+    Random                wait=27.82h  p95=54.03h  slowdown=725.00
+  Period 3:
+    PPO                   wait=1.36h  p95=4.05h  slowdown=52.29
+    FirstFit              wait=1.40h  p95=4.15h  slowdown=49.82
+    LoadBalance           wait=1.41h  p95=4.14h  slowdown=49.83
+    WorstFit              wait=4.97h  p95=10.37h  slowdown=183.44
+    Random                wait=3.18h  p95=7.35h  slowdown=110.16
+  Period 4:
+    PPO                   wait=3.27h  p95=4.78h  slowdown=20.00
+    FirstFit              wait=1.36h  p95=3.07h  slowdown=10.55
+    LoadBalance           wait=1.36h  p95=3.07h  slowdown=10.56
+    WorstFit              wait=0.60h  p95=2.93h  slowdown=5.75
+    Random                wait=0.56h  p95=2.97h  slowdown=7.05
+  Period 5:
+    PPO                   wait=4.68h  p95=11.67h  slowdown=136.09
+    FirstFit              wait=5.07h  p95=14.77h  slowdown=148.23
+    LoadBalance           wait=4.28h  p95=12.65h  slowdown=113.08
+    WorstFit              wait=6.98h  p95=21.35h  slowdown=254.61
+    Random                wait=7.02h  p95=19.71h  slowdown=309.88
+
+----------------------------------------------------------------------------
+PER-WINDOW DETAIL  [wait_h]
+----------------------------------------------------------------------------
+Method                  P1W1    P1W2    P1W3    P1W4    P1W5    P2W1    P2W2    P2W3    P2W4    P2W5    P3W1    P3W2    P3W3    P3W4    P3W5    P4W1    P4W2    P4W3    P4W4    P4W5    P5W1    P5W2    P5W3    P5W4    P5W5
+PPO                     1.6h   18.3h    0.8h    2.8h    4.4h    3.5h   55.9h   29.2h   37.1h    5.2h    0.4h    0.0h    0.0h    6.1h    0.3h   16.4h    0.0h    0.0h    0.0h    0.0h    0.0h    0.1h    3.1h   20.2h    0.0h
+FirstFit                0.7h   23.5h    0.3h    1.6h    4.0h    3.3h   50.7h   24.1h   38.6h    5.2h    0.2h    0.0h    0.0h    6.5h    0.3h    6.8h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    5.6h   19.7h    0.0h
+LoadBalance             1.2h   19.2h    0.7h    1.8h    4.0h    2.1h   50.7h   24.4h   38.6h    5.0h    0.2h    0.0h    0.0h    6.5h    0.3h    6.8h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    4.6h   16.8h    0.0h
+WorstFit                2.0h   15.8h    4.8h    7.9h    8.2h    2.6h   50.7h   24.7h   43.8h   28.4h    1.6h    0.0h    7.5h   12.0h    3.7h    2.0h    0.0h    0.0h    0.6h    0.3h    1.9h    2.9h    7.2h   22.6h    0.2h
+Random                  1.9h   16.6h    9.7h    2.5h    7.3h    2.2h   50.8h   24.9h   40.9h   20.3h    1.3h    0.0h    0.3h   12.1h    2.2h    2.1h    0.0h    0.1h    0.3h    0.3h    1.3h    4.0h    7.3h   22.5h    0.0h
+
+  Per-window  : /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_214432/eval14_per_window_20261012_214432.json
+  Averaged    : /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_214432/eval14_averaged_20261012_214432.json
+  By period   : /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_214432/eval14_by_period_20261012_214432.json
+
+----------------------------------------------------------------------------
+Generating plots...
+  Bar chart:   comparison_bar.png
+  Radar chart: comparison_radar.png
+  Utilization: utilization.png
+  Fairness:    fairness_bar.png
+  Plots saved → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_214432
+  Per-window wait: eval_per_window_wait.png
+  Plots       : /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_214432
+
+  Total time  : 19.0 min
+
+============================================================================
+STRATIFIED EVALUATION COMPLETE
+============================================================================
+  OK in 1171s  (min jobs completed: 9999)
+  Checkpoint: /home/jp_abreu/DRL-Project/checkpoints/ppo_eagle_v19{args.seed}/PPO_eagle-scheduler_afc35_00000_0_2026-07-30_01-50-40/checkpoint_000014/policies/default_policy/policy_state.pkl
+
+========================================================
+CONFIG  episode-jobs=20000  warmup=0
+Log     /home/jp_abreu/analyse_logs/eagle/test/run_176008/20000jobs_warmup0.log
+Started 2026-10-12 22:03:27
+========================================================
+2026-10-12 22:04:02,872	INFO worker.py:2023 -- Started a local Ray instance.
+/home/jp_abreu/venv/lib64/python3.11/site-packages/ray/_private/worker.py:2062: FutureWarning: Tip: In future versions of Ray, Ray will no longer override accelerator visible devices env var if num_gpus=0 or num_gpus=None (default). To enable this behavior and turn off this error message, set RAY_ACCEL_ENV_VAR_OVERRIDE_ON_ZERO=0
+  warnings.warn(
+[36m(pid=gcs_server)[0m [2026-10-12 22:04:26,312 E 3813163 3813163] (gcs_server) gcs_server.cc:303: Failed to establish connection to the event+metrics exporter agent. Events and metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+[33m(raylet)[0m [2026-10-12 22:04:32,799 E 3813471 3813471] (raylet) main.cc:979: Failed to establish connection to the metrics exporter agent. Metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+[36m(pid=3813520)[0m [2026-10-12 22:04:37,660 E 3813520 3813740] core_worker_process.cc:837: Failed to establish connection to the metrics exporter agent. Metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+[2026-10-12 22:04:37,665 E 3812268 3813519] core_worker_process.cc:837: Failed to establish connection to the metrics exporter agent. Metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+
+============================================================================
+EAGLE SETTRANSFORMER - STRATIFIED EVALUATION
+============================================================================
+
+Test set            : data/Eagle/processed/eagle_test.parquet
+Test jobs           : 830,812
+Period              : 2022-09-18 22:22:28 → 2023-02-21 23:20:14
+Episode jobs        : 20,000
+Periods             : 5
+Windows per period  : 5
+Total windows       : 25
+DQN comparison      : disabled (use --dqn to enable)
+Warmup utilization  : disabled
+
+Evaluation windows:
+  [P1W1] Period 1  jobs [24,360 → 44,360]
+  [P1W2] Period 1  jobs [48,720 → 68,720]
+  [P1W3] Period 1  jobs [73,080 → 93,080]
+  [P1W4] Period 1  jobs [97,440 → 117,440]
+  [P1W5] Period 1  jobs [121,800 → 141,800]
+  [P2W1] Period 2  jobs [190,522 → 210,522]
+  [P2W2] Period 2  jobs [214,882 → 234,882]
+  [P2W3] Period 2  jobs [239,242 → 259,242]
+  [P2W4] Period 2  jobs [263,602 → 283,602]
+  [P2W5] Period 2  jobs [287,962 → 307,962]
+  [P3W1] Period 3  jobs [356,684 → 376,684]
+  [P3W2] Period 3  jobs [381,044 → 401,044]
+  [P3W3] Period 3  jobs [405,404 → 425,404]
+  [P3W4] Period 3  jobs [429,764 → 449,764]
+  [P3W5] Period 3  jobs [454,124 → 474,124]
+  [P4W1] Period 4  jobs [522,846 → 542,846]
+  [P4W2] Period 4  jobs [547,206 → 567,206]
+  [P4W3] Period 4  jobs [571,566 → 591,566]
+  [P4W4] Period 4  jobs [595,926 → 615,926]
+  [P4W5] Period 4  jobs [620,286 → 640,286]
+  [P5W1] Period 5  jobs [689,008 → 709,008]
+  [P5W2] Period 5  jobs [713,368 → 733,368]
+  [P5W3] Period 5  jobs [737,728 → 757,728]
+  [P5W4] Period 5  jobs [762,088 → 782,088]
+  [P5W5] Period 5  jobs [786,448 → 806,448]
+
+Loading test dataset...
+  Dataset in object store: 27 MB (830,812 jobs)
+  [PPO] Experiment : PPO_eagle-scheduler_afc35_00000_0_2026-07-30_01-50-40
+  [PPO] Checkpoint : checkpoint_000014
+
+Loading PPO policy (once, reused across all windows)...
+  Loading policy from: /home/jp_abreu/DRL-Project/checkpoints/ppo_eagle_v19{args.seed}/PPO_eagle-scheduler_afc35_00000_0_2026-07-30_01-50-40/checkpoint_000014/policies/default_policy/policy_state.pkl
+  Inferred: mlp_input=420, rest_dim=36, obs_dim=388, n_actions=5
+[SetTransformer Eagle] obs_dim=388 | waiting_dim=224 | running_dim=128 | rest_dim=36 | mlp_input=420 | outputs=5
+  Matched keys: 18/18
+  set_transformer_eagle_ppo loaded (obs_dim=388, n_actions=5)
+
+
+----------------------------------------------------------------------------
+WINDOW 1/25 [P1W1]  Period 1  jobs [24,360 → 44,360]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=4.29h  p95=14.61h  fairness=0.411  jobs=20000  invalids=0  (30s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_220407/render_P1W1_PPO.txt
+  [2] FirstFit        ✓  wait=2.34h  p95=9.08h  fairness=0.354  jobs=20000  (12s)
+  [3] LoadBalance     ✓  wait=2.57h  p95=9.20h  fairness=0.373  jobs=20000  (13s)
+  [4] WorstFit        ✓  wait=4.89h  p95=16.56h  fairness=0.436  jobs=20000  (15s)
+  [5] Random          ✓  wait=4.72h  p95=15.75h  fairness=0.432  jobs=20000  (15s)
+  Window done in 85s  |  Elapsed: 1.6min  |  ETA: 38.9min
+
+----------------------------------------------------------------------------
+WINDOW 2/25 [P1W2]  Period 1  jobs [48,720 → 68,720]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=37.04h  p95=134.71h  fairness=0.386  jobs=19999  invalids=0  (41s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_220407/render_P1W2_PPO.txt
+  [2] FirstFit        ✓  wait=47.53h  p95=161.64h  fairness=0.420  jobs=19999  (46s)
+  [3] LoadBalance     ✓  wait=41.86h  p95=147.56h  fairness=0.403  jobs=19999  (29s)
+  [4] WorstFit        ✓  wait=37.22h  p95=146.78h  fairness=0.353  jobs=19999  (24s)
+  [5] Random          ✓  wait=36.29h  p95=138.88h  fairness=0.354  jobs=19999  (24s)
+  Window done in 164s  |  Elapsed: 4.4min  |  ETA: 50.1min
+
+----------------------------------------------------------------------------
+WINDOW 3/25 [P1W3]  Period 1  jobs [73,080 → 93,080]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=1.16h  p95=5.44h  fairness=0.215  jobs=19999  invalids=0  (26s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_220407/render_P1W3_PPO.txt
+  [2] FirstFit        ✓  wait=0.62h  p95=4.53h  fairness=0.160  jobs=19999  (9s)
+  [3] LoadBalance     ✓  wait=1.01h  p95=5.38h  fairness=0.223  jobs=19999  (10s)
+  [4] WorstFit        ✓  wait=3.21h  p95=11.81h  fairness=0.390  jobs=19999  (12s)
+  [5] Random          ✓  wait=1.54h  p95=8.88h  fairness=0.257  jobs=19999  (10s)
+  Window done in 67s  |  Elapsed: 5.5min  |  ETA: 40.2min
+
+----------------------------------------------------------------------------
+WINDOW 4/25 [P1W4]  Period 1  jobs [97,440 → 117,440]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=6.45h  p95=19.60h  fairness=0.523  jobs=20000  invalids=0  (32s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_220407/render_P1W4_PPO.txt
+  [2] FirstFit        ✓  wait=7.00h  p95=19.75h  fairness=0.497  jobs=20000  (16s)
+  [3] LoadBalance     ✓  wait=6.46h  p95=19.99h  fairness=0.527  jobs=20000  (17s)
+  [4] WorstFit        ✓  wait=14.11h  p95=25.67h  fairness=0.784  jobs=20000  (30s)
+  [5] Random          ✓  wait=10.57h  p95=25.17h  fairness=0.686  jobs=20000  (20s)
+  Window done in 116s  |  Elapsed: 7.4min  |  ETA: 39.0min
+
+----------------------------------------------------------------------------
+WINDOW 5/25 [P1W5]  Period 1  jobs [121,800 → 141,800]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=8.89h  p95=63.49h  fairness=0.123  jobs=20000  invalids=0  (26s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_220407/render_P1W5_PPO.txt
+  [2] FirstFit        ✓  wait=8.61h  p95=66.46h  fairness=0.116  jobs=20000  (10s)
+  [3] LoadBalance     ✓  wait=8.22h  p95=59.95h  fairness=0.123  jobs=20000  (11s)
+  [4] WorstFit        ✓  wait=9.61h  p95=62.31h  fairness=0.156  jobs=20000  (17s)
+  [5] Random          ✓  wait=10.70h  p95=64.00h  fairness=0.182  jobs=20000  (20s)
+  Window done in 84s  |  Elapsed: 8.8min  |  ETA: 35.3min
+
+----------------------------------------------------------------------------
+WINDOW 6/25 [P2W1]  Period 2  jobs [190,522 → 210,522]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=14.19h  p95=39.91h  fairness=0.538  jobs=20000  invalids=0  (38s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_220407/render_P2W1_PPO.txt
+  [2] FirstFit        ✓  wait=11.85h  p95=34.30h  fairness=0.530  jobs=20000  (22s)
+  [3] LoadBalance     ✓  wait=7.37h  p95=27.10h  fairness=0.396  jobs=20000  (16s)
+  [4] WorstFit        ✓  wait=11.69h  p95=43.21h  fairness=0.423  jobs=20000  (20s)
+  [5] Random          ✓  wait=8.46h  p95=31.67h  fairness=0.390  jobs=20000  (17s)
+  Window done in 113s  |  Elapsed: 10.7min  |  ETA: 33.9min
+
+----------------------------------------------------------------------------
+WINDOW 7/25 [P2W2]  Period 2  jobs [214,882 → 234,882]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=66.02h  p95=115.02h  fairness=0.670  jobs=19999  invalids=0  (61s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_220407/render_P2W2_PPO.txt
+  [2] FirstFit        ✓  wait=60.63h  p95=108.97h  fairness=0.645  jobs=19999  (43s)
+  [3] LoadBalance     ✓  wait=60.13h  p95=106.97h  fairness=0.648  jobs=19999  (44s)
+  [4] WorstFit        ✓  wait=81.44h  p95=138.22h  fairness=0.685  jobs=19999  (48s)
+  [5] Random          ✓  wait=80.86h  p95=136.69h  fairness=0.695  jobs=19999  (50s)
+  Window done in 246s  |  Elapsed: 14.8min  |  ETA: 38.1min
+
+----------------------------------------------------------------------------
+WINDOW 8/25 [P2W3]  Period 2  jobs [239,242 → 259,242]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=24.33h  p95=48.33h  fairness=0.650  jobs=20000  invalids=0  (60s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_220407/render_P2W3_PPO.txt
+  [2] FirstFit        ✓  wait=19.69h  p95=42.30h  fairness=0.634  jobs=20000  (41s)
+  [3] LoadBalance     ✓  wait=21.80h  p95=44.68h  fairness=0.643  jobs=20000  (43s)
+  [4] WorstFit        ✓  wait=26.94h  p95=53.44h  fairness=0.654  jobs=20000  (44s)
+  [5] Random          ✓  wait=25.26h  p95=50.53h  fairness=0.652  jobs=20000  (44s)
+  Window done in 232s  |  Elapsed: 18.7min  |  ETA: 39.7min
+
+----------------------------------------------------------------------------
+WINDOW 9/25 [P2W4]  Period 2  jobs [263,602 → 283,602]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=36.06h  p95=85.84h  fairness=0.561  jobs=20000  invalids=0  (52s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_220407/render_P2W4_PPO.txt
+  [2] FirstFit        ✓  wait=51.12h  p95=115.23h  fairness=0.570  jobs=20000  (38s)
+  [3] LoadBalance     ✓  wait=45.63h  p95=104.95h  fairness=0.570  jobs=20000  (38s)
+  [4] WorstFit        ✓  wait=47.74h  p95=109.66h  fairness=0.602  jobs=20000  (40s)
+  [5] Random          ✓  wait=46.46h  p95=106.29h  fairness=0.593  jobs=20000  (40s)
+  Window done in 209s  |  Elapsed: 22.2min  |  ETA: 39.4min
+
+----------------------------------------------------------------------------
+WINDOW 10/25 [P2W5]  Period 2  jobs [287,962 → 307,962]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=7.32h  p95=19.40h  fairness=0.501  jobs=19996  invalids=0  (49s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_220407/render_P2W5_PPO.txt
+  [2] FirstFit        ✓  wait=7.12h  p95=19.24h  fairness=0.492  jobs=19996  (32s)
+  [3] LoadBalance     ✓  wait=10.52h  p95=26.94h  fairness=0.519  jobs=19996  (32s)
+  [4] WorstFit        ✓  wait=24.09h  p95=52.48h  fairness=0.693  jobs=19996  (42s)
+  [5] Random          ✓  wait=23.16h  p95=44.45h  fairness=0.682  jobs=19996  (37s)
+  Window done in 193s  |  Elapsed: 25.4min  |  ETA: 38.1min
+
+----------------------------------------------------------------------------
+WINDOW 11/25 [P3W1]  Period 3  jobs [356,684 → 376,684]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=0.74h  p95=1.32h  fairness=0.680  jobs=20000  invalids=0  (35s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_220407/render_P3W1_PPO.txt
+  [2] FirstFit        ✓  wait=0.38h  p95=0.86h  fairness=0.511  jobs=20000  (18s)
+  [3] LoadBalance     ✓  wait=0.38h  p95=0.86h  fairness=0.511  jobs=20000  (18s)
+  [4] WorstFit        ✓  wait=2.01h  p95=3.00h  fairness=0.725  jobs=20000  (24s)
+  [5] Random          ✓  wait=1.71h  p95=2.52h  fairness=0.743  jobs=20000  (24s)
+  Window done in 118s  |  Elapsed: 27.3min  |  ETA: 34.8min
+
+----------------------------------------------------------------------------
+WINDOW 12/25 [P3W2]  Period 3  jobs [381,044 → 401,044]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=0.01h  p95=0.03h  fairness=0.263  jobs=20000  invalids=0  (21s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_220407/render_P3W2_PPO.txt
+  [2] FirstFit        ✓  wait=0.00h  p95=0.01h  fairness=0.098  jobs=20000  (6s)
+  [3] LoadBalance     ✓  wait=0.00h  p95=0.01h  fairness=0.085  jobs=20000  (6s)
+  [4] WorstFit        ✓  wait=0.68h  p95=2.18h  fairness=0.318  jobs=20000  (11s)
+  [5] Random          ✓  wait=1.67h  p95=5.16h  fairness=0.334  jobs=20000  (14s)
+  Window done in 58s  |  Elapsed: 28.3min  |  ETA: 30.7min
+
+----------------------------------------------------------------------------
+WINDOW 13/25 [P3W3]  Period 3  jobs [405,404 → 425,404]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=6.95h  p95=27.74h  fairness=0.315  jobs=20000  invalids=0  (59s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_220407/render_P3W3_PPO.txt
+  [2] FirstFit        ✓  wait=7.52h  p95=28.39h  fairness=0.317  jobs=20000  (30s)
+  [3] LoadBalance     ✓  wait=7.61h  p95=28.38h  fairness=0.318  jobs=20000  (30s)
+  [4] WorstFit        ✓  wait=10.80h  p95=33.71h  fairness=0.385  jobs=20000  (58s)
+  [5] Random          ✓  wait=8.45h  p95=38.55h  fairness=0.239  jobs=20000  (67s)
+  Window done in 244s  |  Elapsed: 32.4min  |  ETA: 29.9min
+
+----------------------------------------------------------------------------
+WINDOW 14/25 [P3W4]  Period 3  jobs [429,764 → 449,764]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=4.46h  p95=13.70h  fairness=0.456  jobs=20000  invalids=0  (30s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_220407/render_P3W4_PPO.txt
+  [2] FirstFit        ✓  wait=4.82h  p95=15.03h  fairness=0.460  jobs=20000  (16s)
+  [3] LoadBalance     ✓  wait=5.18h  p95=15.70h  fairness=0.467  jobs=20000  (15s)
+  [4] WorstFit        ✓  wait=14.12h  p95=30.42h  fairness=0.587  jobs=20000  (24s)
+  [5] Random          ✓  wait=18.65h  p95=39.51h  fairness=0.585  jobs=20000  (26s)
+  Window done in 111s  |  Elapsed: 34.2min  |  ETA: 26.9min
+
+----------------------------------------------------------------------------
+WINDOW 15/25 [P3W5]  Period 3  jobs [454,124 → 474,124]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=51.70h  p95=77.47h  fairness=0.782  jobs=20000  invalids=0  (90s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_220407/render_P3W5_PPO.txt
+  [2] FirstFit        ✓  wait=51.66h  p95=77.21h  fairness=0.784  jobs=20000  (73s)
+  [3] LoadBalance     ✓  wait=55.42h  p95=81.25h  fairness=0.776  jobs=20000  (73s)
+  [4] WorstFit        ✓  wait=89.68h  p95=133.64h  fairness=0.757  jobs=20000  (88s)
+  [5] Random          ✓  wait=74.21h  p95=101.86h  fairness=0.813  jobs=20000  (73s)
+  Window done in 397s  |  Elapsed: 40.8min  |  ETA: 27.2min
+
+----------------------------------------------------------------------------
+WINDOW 16/25 [P4W1]  Period 4  jobs [522,846 → 542,846]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=19.25h  p95=40.39h  fairness=0.596  jobs=20000  invalids=0  (58s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_220407/render_P4W1_PPO.txt
+  [2] FirstFit        ✓  wait=12.88h  p95=30.36h  fairness=0.547  jobs=20000  (39s)
+  [3] LoadBalance     ✓  wait=12.74h  p95=30.36h  fairness=0.545  jobs=20000  (39s)
+  [4] WorstFit        ✓  wait=16.17h  p95=32.13h  fairness=0.673  jobs=20000  (43s)
+  [5] Random          ✓  wait=18.96h  p95=39.48h  fairness=0.633  jobs=20000  (43s)
+  Window done in 220s  |  Elapsed: 44.5min  |  ETA: 25.0min
+
+----------------------------------------------------------------------------
+WINDOW 17/25 [P4W2]  Period 4  jobs [547,206 → 567,206]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=0.00h  p95=0.00h  fairness=0.005  jobs=20000  invalids=0  (19s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_220407/render_P4W2_PPO.txt
+  [2] FirstFit        ✓  wait=0.00h  p95=0.00h  fairness=0.005  jobs=20000  (4s)
+  [3] LoadBalance     ✓  wait=0.00h  p95=0.00h  fairness=0.005  jobs=20000  (4s)
+  [4] WorstFit        ✓  wait=0.33h  p95=2.07h  fairness=0.169  jobs=20000  (7s)
+  [5] Random          ✓  wait=0.91h  p95=5.45h  fairness=0.184  jobs=20000  (10s)
+  Window done in 45s  |  Elapsed: 45.2min  |  ETA: 21.3min
+
+----------------------------------------------------------------------------
+WINDOW 18/25 [P4W3]  Period 4  jobs [571,566 → 591,566]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=0.01h  p95=0.00h  fairness=0.020  jobs=20000  invalids=0  (20s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_220407/render_P4W3_PPO.txt
+  [2] FirstFit        ✓  wait=0.00h  p95=0.00h  fairness=0.017  jobs=20000  (5s)
+  [3] LoadBalance     ✓  wait=0.00h  p95=0.00h  fairness=0.017  jobs=20000  (5s)
+  [4] WorstFit        ✓  wait=0.19h  p95=1.58h  fairness=0.121  jobs=20000  (7s)
+  [5] Random          ✓  wait=0.61h  p95=3.83h  fairness=0.189  jobs=20000  (8s)
+  Window done in 46s  |  Elapsed: 46.0min  |  ETA: 17.9min
+
+----------------------------------------------------------------------------
+WINDOW 19/25 [P4W4]  Period 4  jobs [595,926 → 615,926]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=1.83h  p95=14.60h  fairness=0.150  jobs=20000  invalids=0  (25s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_220407/render_P4W4_PPO.txt
+  [2] FirstFit        ✓  wait=0.00h  p95=0.00h  fairness=0.018  jobs=20000  (4s)
+  [3] LoadBalance     ✓  wait=0.00h  p95=0.00h  fairness=0.019  jobs=20000  (5s)
+  [4] WorstFit        ✓  wait=1.95h  p95=14.94h  fairness=0.186  jobs=20000  (10s)
+  [5] Random          ✓  wait=0.53h  p95=5.67h  fairness=0.117  jobs=20000  (8s)
+  Window done in 51s  |  Elapsed: 46.9min  |  ETA: 14.8min
+
+----------------------------------------------------------------------------
+WINDOW 20/25 [P4W5]  Period 4  jobs [620,286 → 640,286]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=11.23h  p95=20.42h  fairness=0.619  jobs=20000  invalids=0  (41s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_220407/render_P4W5_PPO.txt
+  [2] FirstFit        ✓  wait=11.06h  p95=20.42h  fairness=0.615  jobs=20000  (26s)
+  [3] LoadBalance     ✓  wait=10.88h  p95=20.42h  fairness=0.610  jobs=20000  (27s)
+  [4] WorstFit        ✓  wait=14.14h  p95=25.58h  fairness=0.621  jobs=20000  (28s)
+  [5] Random          ✓  wait=20.83h  p95=37.11h  fairness=0.599  jobs=20000  (29s)
+  Window done in 151s  |  Elapsed: 49.4min  |  ETA: 12.3min
+
+----------------------------------------------------------------------------
+WINDOW 21/25 [P5W1]  Period 5  jobs [689,008 → 709,008]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=0.01h  p95=0.07h  fairness=0.071  jobs=20000  invalids=0  (20s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_220407/render_P5W1_PPO.txt
+  [2] FirstFit        ✓  wait=0.01h  p95=0.00h  fairness=0.023  jobs=20000  (5s)
+  [3] LoadBalance     ✓  wait=0.02h  p95=0.18h  fairness=0.124  jobs=20000  (6s)
+  [4] WorstFit        ✓  wait=2.02h  p95=4.99h  fairness=0.386  jobs=20000  (16s)
+  [5] Random          ✓  wait=4.94h  p95=14.29h  fairness=0.478  jobs=20000  (17s)
+  Window done in 65s  |  Elapsed: 50.5min  |  ETA: 9.6min
+
+----------------------------------------------------------------------------
+WINDOW 22/25 [P5W2]  Period 5  jobs [713,368 → 733,368]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=0.11h  p95=0.54h  fairness=0.245  jobs=20000  invalids=0  (23s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_220407/render_P5W2_PPO.txt
+  [2] FirstFit        ✓  wait=0.00h  p95=0.01h  fairness=0.015  jobs=20000  (5s)
+  [3] LoadBalance     ✓  wait=0.01h  p95=0.05h  fairness=0.112  jobs=20000  (5s)
+  [4] WorstFit        ✓  wait=1.82h  p95=6.67h  fairness=0.397  jobs=20000  (13s)
+  [5] Random          ✓  wait=2.74h  p95=13.41h  fairness=0.357  jobs=20000  (14s)
+  Window done in 60s  |  Elapsed: 51.5min  |  ETA: 7.0min
+
+----------------------------------------------------------------------------
+WINDOW 23/25 [P5W3]  Period 5  jobs [737,728 → 757,728]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=4.78h  p95=12.68h  fairness=0.055  jobs=20000  invalids=0  (29s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_220407/render_P5W3_PPO.txt
+  [2] FirstFit        ✓  wait=9.28h  p95=24.96h  fairness=0.113  jobs=20000  (15s)
+  [3] LoadBalance     ✓  wait=7.79h  p95=20.30h  fairness=0.088  jobs=20000  (13s)
+  [4] WorstFit        ✓  wait=10.77h  p95=23.10h  fairness=0.119  jobs=20000  (17s)
+  [5] Random          ✓  wait=11.73h  p95=26.04h  fairness=0.132  jobs=20000  (18s)
+  Window done in 92s  |  Elapsed: 53.0min  |  ETA: 4.6min
+
+----------------------------------------------------------------------------
+WINDOW 24/25 [P5W4]  Period 5  jobs [762,088 → 782,088]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=16.04h  p95=40.53h  fairness=0.475  jobs=20000  invalids=0  (36s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_220407/render_P5W4_PPO.txt
+  [2] FirstFit        ✓  wait=16.14h  p95=44.81h  fairness=0.431  jobs=20000  (20s)
+  [3] LoadBalance     ✓  wait=16.52h  p95=46.37h  fairness=0.434  jobs=20000  (20s)
+  [4] WorstFit        ✓  wait=14.89h  p95=40.06h  fairness=0.449  jobs=20000  (20s)
+  [5] Random          ✓  wait=18.13h  p95=50.06h  fairness=0.457  jobs=20000  (21s)
+  Window done in 117s  |  Elapsed: 54.9min  |  ETA: 2.3min
+
+----------------------------------------------------------------------------
+WINDOW 25/25 [P5W5]  Period 5  jobs [786,448 → 806,448]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=0.29h  p95=1.12h  fairness=0.134  jobs=20000  invalids=0  (26s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_220407/render_P5W5_PPO.txt
+  [2] FirstFit        ✓  wait=0.14h  p95=0.35h  fairness=0.036  jobs=20000  (9s)
+  [3] LoadBalance     ✓  wait=0.14h  p95=0.35h  fairness=0.036  jobs=20000  (9s)
+  [4] WorstFit        ✓  wait=0.81h  p95=2.54h  fairness=0.131  jobs=20000  (12s)
+  [5] Random          ✓  wait=0.35h  p95=0.73h  fairness=0.070  jobs=20000  (10s)
+  Window done in 65s  |  Elapsed: 56.0min  |  ETA: 0.0min
+
+==========================================================================================================================================
+AVERAGED RESULTS (25 windows x 20,000 jobs)
+==========================================================================================================================================
+Method                Wait(h)  P95Wait  Slowdown   CoreW%   MemW%  Fairness   Std%   Lrg%   Hug%   GPU%  avgInf    Jobs  DefR  DefE   DefF
+------------------------------------------------------------------------------------------------------------------------------------------
+PPO                     12.93    31.88    315.63     73.3    18.7     0.378   15.6   15.7   11.0   19.9    0.7   19999   968   968      0
+FirstFit                13.22    32.96    325.10     73.3    19.4     0.336   14.9   17.0   16.6   24.9    0.0   19999     0     0      0
+LoadBalance             12.89    31.88    318.18     73.3    20.0     0.343   14.6   19.8   19.8   25.8    0.0   19999     0     0      0
+WorstFit                17.65    40.67    419.88     73.3    28.4     0.448   12.2   28.4   30.2   36.8    0.0   19999     0     0      0
+Random                  17.30    40.24    437.71     73.3    26.8     0.434   12.5   27.1   29.5   36.1    0.0   19999   112   112      0
+
+=========================================================================================================
+PPO vs First-Fit  (averaged across all windows)
+=========================================================================================================
+
+----------------------------------------------------------------------------
+DISTRIBUTION ACROSS ALL WINDOWS  [Wait time (h)]  (mean ± std  |  min → max)
+----------------------------------------------------------------------------
+  PPO                         12.93 ± 17.16  |    0.00 →  66.02
+  FirstFit                    13.22 ± 18.19  |    0.00 →  60.63
+  LoadBalance                 12.89 ± 17.69  |    0.00 →  60.13
+  WorstFit                    17.65 ± 23.19  |    0.19 →  89.68
+  Random                      17.30 ± 21.22  |    0.35 →  80.86
+
+----------------------------------------------------------------------------
+DISTRIBUTION ACROSS ALL WINDOWS  [P95 wait time (h)]  (mean ± std  |  min → max)
+----------------------------------------------------------------------------
+  PPO                         31.88 ± 36.51  |    0.00 → 134.71
+  FirstFit                    32.96 ± 41.64  |    0.00 → 161.64
+  LoadBalance                 31.88 ± 38.96  |    0.00 → 147.56
+  WorstFit                    40.67 ± 43.74  |    1.58 → 146.78
+  Random                      40.24 ± 39.71  |    0.73 → 138.88
+
+----------------------------------------------------------------------------
+DISTRIBUTION ACROSS ALL WINDOWS  [Slowdown]  (mean ± std  |  min → max)
+----------------------------------------------------------------------------
+  PPO                        315.63 ± 527.22  |    1.04 → 2217.73
+  FirstFit                   325.10 ± 572.60  |    1.01 → 2527.91
+  LoadBalance                318.18 ± 559.53  |    1.01 → 2467.32
+  WorstFit                   419.88 ± 584.40  |    2.13 → 2296.14
+  Random                     437.71 ± 589.92  |    4.45 → 2264.81
+
+----------------------------------------------------------------------------
+PER-PERIOD BREAKDOWN  [avg_wait_time_h]
+----------------------------------------------------------------------------
+  Period 1:
+    PPO                   wait=11.57h  p95=47.57h  slowdown=501.88
+    FirstFit              wait=13.22h  p95=52.29h  slowdown=557.39
+    LoadBalance           wait=12.03h  p95=48.41h  slowdown=542.08
+    WorstFit              wait=13.81h  p95=52.63h  slowdown=576.70
+    Random                wait=12.77h  p95=50.54h  slowdown=541.16
+  Period 2:
+    PPO                   wait=29.58h  p95=61.70h  slowdown=621.94
+    FirstFit              wait=30.08h  p95=64.01h  slowdown=622.12
+    LoadBalance           wait=29.09h  p95=62.13h  slowdown=588.92
+    WorstFit              wait=38.38h  p95=79.40h  slowdown=768.69
+    Random                wait=36.84h  p95=73.93h  slowdown=744.45
+  Period 3:
+    PPO                   wait=12.77h  p95=24.05h  slowdown=180.05
+    FirstFit              wait=12.88h  p95=24.30h  slowdown=181.11
+    LoadBalance           wait=13.72h  p95=25.24h  slowdown=192.45
+    WorstFit              wait=23.46h  p95=40.59h  slowdown=369.32
+    Random                wait=20.94h  p95=37.52h  slowdown=353.14
+  Period 4:
+    PPO                   wait=6.46h  p95=15.08h  slowdown=145.66
+    FirstFit              wait=4.79h  p95=10.16h  slowdown=129.01
+    LoadBalance           wait=4.73h  p95=10.16h  slowdown=126.36
+    WorstFit              wait=6.55h  p95=15.26h  slowdown=179.45
+    Random                wait=8.37h  p95=18.31h  slowdown=264.00
+  Period 5:
+    PPO                   wait=4.25h  p95=10.99h  slowdown=128.65
+    FirstFit              wait=5.11h  p95=14.02h  slowdown=135.86
+    LoadBalance           wait=4.90h  p95=13.45h  slowdown=141.11
+    WorstFit              wait=6.06h  p95=15.47h  slowdown=205.27
+    Random                wait=7.58h  p95=20.90h  slowdown=285.79
+
+----------------------------------------------------------------------------
+PER-WINDOW DETAIL  [wait_h]
+----------------------------------------------------------------------------
+Method                  P1W1    P1W2    P1W3    P1W4    P1W5    P2W1    P2W2    P2W3    P2W4    P2W5    P3W1    P3W2    P3W3    P3W4    P3W5    P4W1    P4W2    P4W3    P4W4    P4W5    P5W1    P5W2    P5W3    P5W4    P5W5
+PPO                     4.3h   37.0h    1.2h    6.5h    8.9h   14.2h   66.0h   24.3h   36.1h    7.3h    0.7h    0.0h    7.0h    4.5h   51.7h   19.3h    0.0h    0.0h    1.8h   11.2h    0.0h    0.1h    4.8h   16.0h    0.3h
+FirstFit                2.3h   47.5h    0.6h    7.0h    8.6h   11.9h   60.6h   19.7h   51.1h    7.1h    0.4h    0.0h    7.5h    4.8h   51.7h   12.9h    0.0h    0.0h    0.0h   11.1h    0.0h    0.0h    9.3h   16.1h    0.1h
+LoadBalance             2.6h   41.9h    1.0h    6.5h    8.2h    7.4h   60.1h   21.8h   45.6h   10.5h    0.4h    0.0h    7.6h    5.2h   55.4h   12.7h    0.0h    0.0h    0.0h   10.9h    0.0h    0.0h    7.8h   16.5h    0.1h
+WorstFit                4.9h   37.2h    3.2h   14.1h    9.6h   11.7h   81.4h   26.9h   47.7h   24.1h    2.0h    0.7h   10.8h   14.1h   89.7h   16.2h    0.3h    0.2h    1.9h   14.1h    2.0h    1.8h   10.8h   14.9h    0.8h
+Random                  4.7h   36.3h    1.5h   10.6h   10.7h    8.5h   80.9h   25.3h   46.5h   23.2h    1.7h    1.7h    8.5h   18.7h   74.2h   19.0h    0.9h    0.6h    0.5h   20.8h    4.9h    2.7h   11.7h   18.1h    0.4h
+
+  Per-window  : /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_220407/eval14_per_window_20261012_220407.json
+  Averaged    : /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_220407/eval14_averaged_20261012_220407.json
+  By period   : /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_220407/eval14_by_period_20261012_220407.json
+
+----------------------------------------------------------------------------
+Generating plots...
+  Bar chart:   comparison_bar.png
+  Radar chart: comparison_radar.png
+  Utilization: utilization.png
+  Fairness:    fairness_bar.png
+  Plots saved → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_220407
+  Per-window wait: eval_per_window_wait.png
+  Plots       : /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_220407
+
+  Total time  : 56.1 min
+
+============================================================================
+STRATIFIED EVALUATION COMPLETE
+============================================================================
+  OK in 3395s  (min jobs completed: 19996)
+  Checkpoint: /home/jp_abreu/DRL-Project/checkpoints/ppo_eagle_v19{args.seed}/PPO_eagle-scheduler_afc35_00000_0_2026-07-30_01-50-40/checkpoint_000014/policies/default_policy/policy_state.pkl
+
+========================================================
+CONFIG  episode-jobs=10000  warmup=0.5
+Log     /home/jp_abreu/analyse_logs/eagle/test/run_176008/10000jobs_warmup0.5.log
+Started 2026-10-12 23:00:07
+========================================================
+2026-10-12 23:00:42,047	INFO worker.py:2023 -- Started a local Ray instance.
+/home/jp_abreu/venv/lib64/python3.11/site-packages/ray/_private/worker.py:2062: FutureWarning: Tip: In future versions of Ray, Ray will no longer override accelerator visible devices env var if num_gpus=0 or num_gpus=None (default). To enable this behavior and turn off this error message, set RAY_ACCEL_ENV_VAR_OVERRIDE_ON_ZERO=0
+  warnings.warn(
+[36m(pid=gcs_server)[0m [2026-10-12 23:01:05,615 E 3926350 3926350] (gcs_server) gcs_server.cc:303: Failed to establish connection to the event+metrics exporter agent. Events and metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+[33m(raylet)[0m [2026-10-12 23:01:11,988 E 3926639 3926639] (raylet) main.cc:979: Failed to establish connection to the metrics exporter agent. Metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+[2026-10-12 23:01:16,847 E 3925447 3926687] core_worker_process.cc:837: Failed to establish connection to the metrics exporter agent. Metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+[36m(pid=3926688)[0m [2026-10-12 23:01:16,843 E 3926688 3926907] core_worker_process.cc:837: Failed to establish connection to the metrics exporter agent. Metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+
+============================================================================
+EAGLE SETTRANSFORMER - STRATIFIED EVALUATION
+============================================================================
+
+Test set            : data/Eagle/processed/eagle_test.parquet
+Test jobs           : 830,812
+Period              : 2022-09-18 22:22:28 → 2023-02-21 23:20:14
+Episode jobs        : 10,000
+Periods             : 5
+Windows per period  : 5
+Total windows       : 25
+DQN comparison      : disabled (use --dqn to enable)
+Warmup utilization  : 50%
+
+Evaluation windows:
+  [P1W1] Period 1  jobs [26,027 → 36,027]
+  [P1W2] Period 1  jobs [52,054 → 62,054]
+  [P1W3] Period 1  jobs [78,081 → 88,081]
+  [P1W4] Period 1  jobs [104,108 → 114,108]
+  [P1W5] Period 1  jobs [130,135 → 140,135]
+  [P2W1] Period 2  jobs [192,189 → 202,189]
+  [P2W2] Period 2  jobs [218,216 → 228,216]
+  [P2W3] Period 2  jobs [244,243 → 254,243]
+  [P2W4] Period 2  jobs [270,270 → 280,270]
+  [P2W5] Period 2  jobs [296,297 → 306,297]
+  [P3W1] Period 3  jobs [358,351 → 368,351]
+  [P3W2] Period 3  jobs [384,378 → 394,378]
+  [P3W3] Period 3  jobs [410,405 → 420,405]
+  [P3W4] Period 3  jobs [436,432 → 446,432]
+  [P3W5] Period 3  jobs [462,459 → 472,459]
+  [P4W1] Period 4  jobs [524,513 → 534,513]
+  [P4W2] Period 4  jobs [550,540 → 560,540]
+  [P4W3] Period 4  jobs [576,567 → 586,567]
+  [P4W4] Period 4  jobs [602,594 → 612,594]
+  [P4W5] Period 4  jobs [628,621 → 638,621]
+  [P5W1] Period 5  jobs [690,675 → 700,675]
+  [P5W2] Period 5  jobs [716,702 → 726,702]
+  [P5W3] Period 5  jobs [742,729 → 752,729]
+  [P5W4] Period 5  jobs [768,756 → 778,756]
+  [P5W5] Period 5  jobs [794,783 → 804,783]
+
+Loading test dataset...
+  Dataset in object store: 27 MB (830,812 jobs)
+  [PPO] Experiment : PPO_eagle-scheduler_afc35_00000_0_2026-07-30_01-50-40
+  [PPO] Checkpoint : checkpoint_000014
+
+Loading PPO policy (once, reused across all windows)...
+  Loading policy from: /home/jp_abreu/DRL-Project/checkpoints/ppo_eagle_v19{args.seed}/PPO_eagle-scheduler_afc35_00000_0_2026-07-30_01-50-40/checkpoint_000014/policies/default_policy/policy_state.pkl
+  Inferred: mlp_input=420, rest_dim=36, obs_dim=388, n_actions=5
+[SetTransformer Eagle] obs_dim=388 | waiting_dim=224 | running_dim=128 | rest_dim=36 | mlp_input=420 | outputs=5
+  Matched keys: 18/18
+  set_transformer_eagle_ppo loaded (obs_dim=388, n_actions=5)
+
+
+----------------------------------------------------------------------------
+WINDOW 1/25 [P1W1]  Period 1  jobs [26,027 → 36,027]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=1.64h  p95=10.65h  fairness=0.214  jobs=10000  invalids=0  (13s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_230047/render_P1W1_PPO.txt
+  [2] FirstFit        ✓  wait=0.86h  p95=5.64h  fairness=0.184  jobs=10000  (5s)
+  [3] LoadBalance     ✓  wait=0.95h  p95=6.02h  fairness=0.195  jobs=10000  (5s)
+  [4] WorstFit        ✓  wait=1.71h  p95=7.48h  fairness=0.342  jobs=10000  (6s)
+  [5] Random          ✓  wait=1.88h  p95=9.57h  fairness=0.303  jobs=10000  (7s)
+  Window done in 37s  |  Elapsed: 0.8min  |  ETA: 19.3min
+
+----------------------------------------------------------------------------
+WINDOW 2/25 [P1W2]  Period 1  jobs [52,054 → 62,054]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=17.63h  p95=29.88h  fairness=0.738  jobs=10000  invalids=0  (20s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_230047/render_P1W2_PPO.txt
+  [2] FirstFit        ✓  wait=28.09h  p95=45.21h  fairness=0.716  jobs=10000  (12s)
+  [3] LoadBalance     ✓  wait=17.66h  p95=30.27h  fairness=0.717  jobs=10000  (12s)
+  [4] WorstFit        ✓  wait=18.26h  p95=29.88h  fairness=0.753  jobs=10000  (12s)
+  [5] Random          ✓  wait=17.85h  p95=29.56h  fairness=0.738  jobs=10000  (12s)
+  Window done in 68s  |  Elapsed: 1.9min  |  ETA: 22.3min
+
+----------------------------------------------------------------------------
+WINDOW 3/25 [P1W3]  Period 1  jobs [78,081 → 88,081]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=0.88h  p95=4.90h  fairness=0.244  jobs=9999  invalids=0  (12s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_230047/render_P1W3_PPO.txt
+  [2] FirstFit        ✓  wait=0.31h  p95=2.50h  fairness=0.128  jobs=9999  (4s)
+  [3] LoadBalance     ✓  wait=1.00h  p95=6.03h  fairness=0.192  jobs=9999  (4s)
+  [4] WorstFit        ✓  wait=4.01h  p95=13.93h  fairness=0.366  jobs=9999  (5s)
+  [5] Random          ✓  wait=2.40h  p95=9.38h  fairness=0.361  jobs=9999  (5s)
+  Window done in 31s  |  Elapsed: 2.5min  |  ETA: 18.0min
+
+----------------------------------------------------------------------------
+WINDOW 4/25 [P1W4]  Period 1  jobs [104,108 → 114,108]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=2.79h  p95=15.53h  fairness=0.214  jobs=10000  invalids=0  (13s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_230047/render_P1W4_PPO.txt
+  [2] FirstFit        ✓  wait=1.64h  p95=12.56h  fairness=0.116  jobs=10000  (5s)
+  [3] LoadBalance     ✓  wait=1.86h  p95=11.23h  fairness=0.120  jobs=10000  (5s)
+  [4] WorstFit        ✓  wait=2.62h  p95=17.68h  fairness=0.161  jobs=10000  (6s)
+  [5] Random          ✓  wait=3.05h  p95=17.86h  fairness=0.223  jobs=10000  (6s)
+  Window done in 35s  |  Elapsed: 3.0min  |  ETA: 15.9min
+
+----------------------------------------------------------------------------
+WINDOW 5/25 [P1W5]  Period 1  jobs [130,135 → 140,135]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=4.39h  p95=51.78h  fairness=0.092  jobs=10000  invalids=0  (12s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_230047/render_P1W5_PPO.txt
+  [2] FirstFit        ✓  wait=3.96h  p95=34.70h  fairness=0.087  jobs=10000  (5s)
+  [3] LoadBalance     ✓  wait=4.01h  p95=34.70h  fairness=0.090  jobs=10000  (5s)
+  [4] WorstFit        ✓  wait=7.22h  p95=34.34h  fairness=0.263  jobs=10000  (12s)
+  [5] Random          ✓  wait=6.06h  p95=32.80h  fairness=0.213  jobs=10000  (11s)
+  Window done in 45s  |  Elapsed: 3.8min  |  ETA: 15.2min
+
+----------------------------------------------------------------------------
+WINDOW 6/25 [P2W1]  Period 2  jobs [192,189 → 202,189]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=4.61h  p95=14.36h  fairness=0.455  jobs=10000  invalids=0  (15s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_230047/render_P2W1_PPO.txt
+  [2] FirstFit        ✓  wait=4.32h  p95=13.82h  fairness=0.436  jobs=10000  (8s)
+  [3] LoadBalance     ✓  wait=3.11h  p95=10.79h  fairness=0.391  jobs=10000  (8s)
+  [4] WorstFit        ✓  wait=3.37h  p95=10.81h  fairness=0.441  jobs=10000  (7s)
+  [5] Random          ✓  wait=3.40h  p95=10.82h  fairness=0.459  jobs=10000  (8s)
+  Window done in 46s  |  Elapsed: 4.5min  |  ETA: 14.4min
+
+----------------------------------------------------------------------------
+WINDOW 7/25 [P2W2]  Period 2  jobs [218,216 → 228,216]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=58.30h  p95=103.39h  fairness=0.684  jobs=10000  invalids=0  (24s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_230047/render_P2W2_PPO.txt
+  [2] FirstFit        ✓  wait=53.99h  p95=98.11h  fairness=0.668  jobs=10000  (16s)
+  [3] LoadBalance     ✓  wait=53.99h  p95=98.12h  fairness=0.668  jobs=10000  (16s)
+  [4] WorstFit        ✓  wait=54.05h  p95=98.36h  fairness=0.668  jobs=10000  (16s)
+  [5] Random          ✓  wait=54.10h  p95=98.33h  fairness=0.668  jobs=10000  (16s)
+  Window done in 89s  |  Elapsed: 6.0min  |  ETA: 15.5min
+
+----------------------------------------------------------------------------
+WINDOW 8/25 [P2W3]  Period 2  jobs [244,243 → 254,243]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=30.55h  p95=48.57h  fairness=0.796  jobs=10000  invalids=0  (28s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_230047/render_P2W3_PPO.txt
+  [2] FirstFit        ✓  wait=25.26h  p95=42.61h  fairness=0.776  jobs=10000  (19s)
+  [3] LoadBalance     ✓  wait=25.18h  p95=42.69h  fairness=0.776  jobs=10000  (19s)
+  [4] WorstFit        ✓  wait=25.12h  p95=42.87h  fairness=0.775  jobs=10000  (19s)
+  [5] Random          ✓  wait=25.26h  p95=43.01h  fairness=0.776  jobs=10000  (19s)
+  Window done in 104s  |  Elapsed: 7.8min  |  ETA: 16.5min
+
+----------------------------------------------------------------------------
+WINDOW 9/25 [P2W4]  Period 2  jobs [270,270 → 280,270]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=37.49h  p95=68.72h  fairness=0.743  jobs=10000  invalids=0  (30s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_230047/render_P2W4_PPO.txt
+  [2] FirstFit        ✓  wait=37.14h  p95=68.35h  fairness=0.740  jobs=10000  (22s)
+  [3] LoadBalance     ✓  wait=37.14h  p95=68.35h  fairness=0.740  jobs=10000  (22s)
+  [4] WorstFit        ✓  wait=48.07h  p95=81.52h  fairness=0.769  jobs=10000  (22s)
+  [5] Random          ✓  wait=42.27h  p95=72.31h  fairness=0.768  jobs=10000  (22s)
+  Window done in 118s  |  Elapsed: 9.7min  |  ETA: 17.3min
+
+----------------------------------------------------------------------------
+WINDOW 10/25 [P2W5]  Period 2  jobs [296,297 → 306,297]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=5.21h  p95=10.75h  fairness=0.669  jobs=10000  invalids=0  (18s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_230047/render_P2W5_PPO.txt
+  [2] FirstFit        ✓  wait=5.20h  p95=11.83h  fairness=0.661  jobs=10000  (9s)
+  [3] LoadBalance     ✓  wait=6.16h  p95=12.90h  fairness=0.694  jobs=10000  (9s)
+  [4] WorstFit        ✓  wait=22.00h  p95=40.64h  fairness=0.687  jobs=10000  (34s)
+  [5] Random          ✓  wait=20.75h  p95=50.13h  fairness=0.564  jobs=10000  (46s)
+  Window done in 115s  |  Elapsed: 11.7min  |  ETA: 17.5min
+
+----------------------------------------------------------------------------
+WINDOW 11/25 [P3W1]  Period 3  jobs [358,351 → 368,351]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=0.52h  p95=1.91h  fairness=0.506  jobs=10000  invalids=0  (12s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_230047/render_P3W1_PPO.txt
+  [2] FirstFit        ✓  wait=0.27h  p95=1.43h  fairness=0.253  jobs=10000  (4s)
+  [3] LoadBalance     ✓  wait=0.27h  p95=1.43h  fairness=0.254  jobs=10000  (5s)
+  [4] WorstFit        ✓  wait=1.57h  p95=4.65h  fairness=0.578  jobs=10000  (6s)
+  [5] Random          ✓  wait=1.46h  p95=2.98h  fairness=0.605  jobs=10000  (6s)
+  Window done in 33s  |  Elapsed: 12.2min  |  ETA: 15.5min
+
+----------------------------------------------------------------------------
+WINDOW 12/25 [P3W2]  Period 3  jobs [384,378 → 394,378]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=0.07h  p95=0.15h  fairness=0.674  jobs=10000  invalids=0  (14s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_230047/render_P3W2_PPO.txt
+  [2] FirstFit        ✓  wait=0.02h  p95=0.06h  fairness=0.441  jobs=10000  (5s)
+  [3] LoadBalance     ✓  wait=0.02h  p95=0.05h  fairness=0.427  jobs=10000  (5s)
+  [4] WorstFit        ✓  wait=0.02h  p95=0.07h  fairness=0.511  jobs=10000  (6s)
+  [5] Random          ✓  wait=0.16h  p95=0.27h  fairness=0.832  jobs=10000  (9s)
+  Window done in 40s  |  Elapsed: 12.9min  |  ETA: 13.9min
+
+----------------------------------------------------------------------------
+WINDOW 13/25 [P3W3]  Period 3  jobs [410,405 → 420,405]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=0.02h  p95=0.00h  fairness=0.006  jobs=10000  invalids=0  (10s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_230047/render_P3W3_PPO.txt
+  [2] FirstFit        ✓  wait=0.02h  p95=0.00h  fairness=0.006  jobs=10000  (3s)
+  [3] LoadBalance     ✓  wait=0.02h  p95=0.00h  fairness=0.006  jobs=10000  (3s)
+  [4] WorstFit        ✓  wait=2.87h  p95=4.16h  fairness=0.691  jobs=10000  (8s)
+  [5] Random          ✓  wait=0.14h  p95=0.19h  fairness=0.062  jobs=10000  (5s)
+  Window done in 30s  |  Elapsed: 13.4min  |  ETA: 12.3min
+
+----------------------------------------------------------------------------
+WINDOW 14/25 [P3W4]  Period 3  jobs [436,432 → 446,432]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=6.17h  p95=16.81h  fairness=0.639  jobs=10000  invalids=0  (16s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_230047/render_P3W4_PPO.txt
+  [2] FirstFit        ✓  wait=6.74h  p95=17.52h  fairness=0.634  jobs=10000  (9s)
+  [3] LoadBalance     ✓  wait=6.97h  p95=18.45h  fairness=0.626  jobs=10000  (9s)
+  [4] WorstFit        ✓  wait=11.41h  p95=24.89h  fairness=0.701  jobs=10000  (11s)
+  [5] Random          ✓  wait=10.18h  p95=22.36h  fairness=0.693  jobs=10000  (11s)
+  Window done in 55s  |  Elapsed: 14.3min  |  ETA: 11.2min
+
+----------------------------------------------------------------------------
+WINDOW 15/25 [P3W5]  Period 3  jobs [462,459 → 472,459]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=0.28h  p95=1.70h  fairness=0.107  jobs=10000  invalids=0  (11s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_230047/render_P3W5_PPO.txt
+  [2] FirstFit        ✓  wait=0.25h  p95=1.88h  fairness=0.107  jobs=10000  (4s)
+  [3] LoadBalance     ✓  wait=0.52h  p95=3.44h  fairness=0.147  jobs=10000  (4s)
+  [4] WorstFit        ✓  wait=3.50h  p95=9.75h  fairness=0.462  jobs=10000  (7s)
+  [5] Random          ✓  wait=3.15h  p95=9.05h  fairness=0.463  jobs=10000  (7s)
+  Window done in 33s  |  Elapsed: 14.8min  |  ETA: 9.9min
+
+----------------------------------------------------------------------------
+WINDOW 16/25 [P4W1]  Period 4  jobs [524,513 → 534,513]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=16.88h  p95=24.04h  fairness=0.918  jobs=10000  invalids=0  (35s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_230047/render_P4W1_PPO.txt
+  [2] FirstFit        ✓  wait=6.32h  p95=15.80h  fairness=0.591  jobs=10000  (15s)
+  [3] LoadBalance     ✓  wait=6.32h  p95=15.80h  fairness=0.591  jobs=10000  (15s)
+  [4] WorstFit        ✓  wait=6.25h  p95=15.81h  fairness=0.581  jobs=10000  (15s)
+  [5] Random          ✓  wait=6.30h  p95=15.83h  fairness=0.587  jobs=10000  (15s)
+  Window done in 94s  |  Elapsed: 16.4min  |  ETA: 9.2min
+
+----------------------------------------------------------------------------
+WINDOW 17/25 [P4W2]  Period 4  jobs [550,540 → 560,540]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=0.00h  p95=0.00h  fairness=0.000  jobs=10000  invalids=0  (10s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_230047/render_P4W2_PPO.txt
+  [2] FirstFit        ✓  wait=0.00h  p95=0.00h  fairness=0.000  jobs=10000  (3s)
+  [3] LoadBalance     ✓  wait=0.00h  p95=0.00h  fairness=0.000  jobs=10000  (3s)
+  [4] WorstFit        ✓  wait=0.01h  p95=0.02h  fairness=0.035  jobs=10000  (3s)
+  [5] Random          ✓  wait=0.08h  p95=0.14h  fairness=0.546  jobs=10000  (6s)
+  Window done in 24s  |  Elapsed: 16.8min  |  ETA: 7.9min
+
+----------------------------------------------------------------------------
+WINDOW 18/25 [P4W3]  Period 4  jobs [576,567 → 586,567]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=0.00h  p95=0.00h  fairness=0.000  jobs=10000  invalids=0  (11s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_230047/render_P4W3_PPO.txt
+  [2] FirstFit        ✓  wait=0.00h  p95=0.00h  fairness=0.000  jobs=10000  (3s)
+  [3] LoadBalance     ✓  wait=0.00h  p95=0.00h  fairness=0.000  jobs=10000  (3s)
+  [4] WorstFit        ✓  wait=0.01h  p95=0.02h  fairness=0.037  jobs=10000  (3s)
+  [5] Random          ✓  wait=1.92h  p95=12.84h  fairness=0.156  jobs=10000  (4s)
+  Window done in 24s  |  Elapsed: 17.2min  |  ETA: 6.7min
+
+----------------------------------------------------------------------------
+WINDOW 19/25 [P4W4]  Period 4  jobs [602,594 → 612,594]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=0.02h  p95=0.14h  fairness=0.089  jobs=10000  invalids=0  (11s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_230047/render_P4W4_PPO.txt
+  [2] FirstFit        ✓  wait=0.00h  p95=0.00h  fairness=0.004  jobs=10000  (3s)
+  [3] LoadBalance     ✓  wait=0.00h  p95=0.00h  fairness=0.004  jobs=10000  (3s)
+  [4] WorstFit        ✓  wait=0.52h  p95=3.69h  fairness=0.159  jobs=10000  (4s)
+  [5] Random          ✓  wait=0.18h  p95=1.15h  fairness=0.200  jobs=10000  (4s)
+  Window done in 27s  |  Elapsed: 17.6min  |  ETA: 5.6min
+
+----------------------------------------------------------------------------
+WINDOW 20/25 [P4W5]  Period 4  jobs [628,621 → 638,621]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=0.00h  p95=0.00h  fairness=0.010  jobs=10000  invalids=0  (10s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_230047/render_P4W5_PPO.txt
+  [2] FirstFit        ✓  wait=0.00h  p95=0.00h  fairness=0.005  jobs=10000  (2s)
+  [3] LoadBalance     ✓  wait=0.00h  p95=0.00h  fairness=0.005  jobs=10000  (3s)
+  [4] WorstFit        ✓  wait=0.13h  p95=0.30h  fairness=0.422  jobs=10000  (7s)
+  [5] Random          ✓  wait=0.79h  p95=3.18h  fairness=0.309  jobs=10000  (5s)
+  Window done in 28s  |  Elapsed: 18.1min  |  ETA: 4.5min
+
+----------------------------------------------------------------------------
+WINDOW 21/25 [P5W1]  Period 5  jobs [690,675 → 700,675]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=0.00h  p95=0.00h  fairness=0.010  jobs=10000  invalids=0  (11s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_230047/render_P5W1_PPO.txt
+  [2] FirstFit        ✓  wait=0.00h  p95=0.00h  fairness=0.000  jobs=10000  (3s)
+  [3] LoadBalance     ✓  wait=0.00h  p95=0.00h  fairness=0.000  jobs=10000  (3s)
+  [4] WorstFit        ✓  wait=2.06h  p95=14.64h  fairness=0.171  jobs=10000  (5s)
+  [5] Random          ✓  wait=1.47h  p95=9.49h  fairness=0.216  jobs=10000  (4s)
+  Window done in 26s  |  Elapsed: 18.5min  |  ETA: 3.5min
+
+----------------------------------------------------------------------------
+WINDOW 22/25 [P5W2]  Period 5  jobs [716,702 → 726,702]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=0.08h  p95=0.32h  fairness=0.345  jobs=10000  invalids=0  (12s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_230047/render_P5W2_PPO.txt
+  [2] FirstFit        ✓  wait=0.00h  p95=0.01h  fairness=0.022  jobs=10000  (3s)
+  [3] LoadBalance     ✓  wait=0.00h  p95=0.01h  fairness=0.024  jobs=10000  (3s)
+  [4] WorstFit        ✓  wait=2.46h  p95=8.95h  fairness=0.451  jobs=10000  (7s)
+  [5] Random          ✓  wait=5.82h  p95=17.59h  fairness=0.535  jobs=10000  (8s)
+  Window done in 33s  |  Elapsed: 19.1min  |  ETA: 2.6min
+
+----------------------------------------------------------------------------
+WINDOW 23/25 [P5W3]  Period 5  jobs [742,729 → 752,729]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=3.09h  p95=12.68h  fairness=0.313  jobs=10000  invalids=0  (12s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_230047/render_P5W3_PPO.txt
+  [2] FirstFit        ✓  wait=5.62h  p95=24.92h  fairness=0.263  jobs=10000  (5s)
+  [3] LoadBalance     ✓  wait=4.57h  p95=20.29h  fairness=0.269  jobs=10000  (5s)
+  [4] WorstFit        ✓  wait=8.59h  p95=25.85h  fairness=0.448  jobs=10000  (6s)
+  [5] Random          ✓  wait=7.34h  p95=23.13h  fairness=0.421  jobs=10000  (6s)
+  Window done in 34s  |  Elapsed: 19.7min  |  ETA: 1.7min
+
+----------------------------------------------------------------------------
+WINDOW 24/25 [P5W4]  Period 5  jobs [768,756 → 778,756]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=20.18h  p95=45.19h  fairness=0.604  jobs=10000  invalids=0  (19s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_230047/render_P5W4_PPO.txt
+  [2] FirstFit        ✓  wait=19.72h  p95=48.93h  fairness=0.548  jobs=10000  (9s)
+  [3] LoadBalance     ✓  wait=24.06h  p95=59.81h  fairness=0.523  jobs=10000  (10s)
+  [4] WorstFit        ✓  wait=16.76h  p95=41.74h  fairness=0.529  jobs=10000  (9s)
+  [5] Random          ✓  wait=20.76h  p95=52.61h  fairness=0.537  jobs=10000  (9s)
+  Window done in 57s  |  Elapsed: 20.6min  |  ETA: 0.9min
+
+----------------------------------------------------------------------------
+WINDOW 25/25 [P5W5]  Period 5  jobs [794,783 → 804,783]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=0.04h  p95=0.17h  fairness=0.253  jobs=10000  invalids=0  (11s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_230047/render_P5W5_PPO.txt
+  [2] FirstFit        ✓  wait=0.00h  p95=0.01h  fairness=0.075  jobs=10000  (3s)
+  [3] LoadBalance     ✓  wait=0.00h  p95=0.01h  fairness=0.075  jobs=10000  (3s)
+  [4] WorstFit        ✓  wait=0.19h  p95=0.38h  fairness=0.566  jobs=10000  (9s)
+  [5] Random          ✓  wait=0.04h  p95=0.30h  fairness=0.149  jobs=10000  (4s)
+  Window done in 30s  |  Elapsed: 21.1min  |  ETA: 0.0min
+
+==========================================================================================================================================
+AVERAGED RESULTS (25 windows x 10,000 jobs)
+==========================================================================================================================================
+Method                Wait(h)  P95Wait  Slowdown   CoreW%   MemW%  Fairness   Std%   Lrg%   Hug%   GPU%  avgInf    Jobs  DefR  DefE   DefF
+------------------------------------------------------------------------------------------------------------------------------------------
+PPO                      8.43    18.47    215.05     73.2    17.5     0.373    9.1   13.4    9.8   10.7    0.7    9999   292   292      0
+FirstFit                 7.99    17.83    208.25     73.2    19.4     0.298    8.8   14.6   14.3   15.3    0.0    9999     0     0      0
+LoadBalance              7.75    17.62    202.17     73.2    19.9     0.301    8.6   15.7   15.4   15.3    0.0    9999     0     0      0
+WorstFit                 9.71    21.30    256.84     73.2    27.5     0.463    7.6   20.3   21.4   22.7    0.0    9999     0     0      0
+Random                   9.47    21.80    259.40     73.2    26.2     0.455    7.7   19.2   20.8   21.5    0.0    9999    58    58      0
+
+=========================================================================================================
+PPO vs First-Fit  (averaged across all windows)
+=========================================================================================================
+
+----------------------------------------------------------------------------
+DISTRIBUTION ACROSS ALL WINDOWS  [Wait time (h)]  (mean ± std  |  min → max)
+----------------------------------------------------------------------------
+  PPO                          8.43 ± 14.27  |    0.00 →  58.30
+  FirstFit                     7.99 ± 13.71  |    0.00 →  53.99
+  LoadBalance                  7.75 ± 13.41  |    0.00 →  53.99
+  WorstFit                     9.71 ± 14.10  |    0.01 →  54.05
+  Random                       9.47 ± 13.57  |    0.04 →  54.10
+
+----------------------------------------------------------------------------
+DISTRIBUTION ACROSS ALL WINDOWS  [P95 wait time (h)]  (mean ± std  |  min → max)
+----------------------------------------------------------------------------
+  PPO                         18.47 ± 25.76  |    0.00 → 103.39
+  FirstFit                    17.83 ± 24.91  |    0.00 →  98.11
+  LoadBalance                 17.62 ± 24.95  |    0.00 →  98.12
+  WorstFit                    21.30 ± 24.45  |    0.02 →  98.36
+  Random                      21.80 ± 24.22  |    0.14 →  98.33
+
+----------------------------------------------------------------------------
+DISTRIBUTION ACROSS ALL WINDOWS  [Slowdown]  (mean ± std  |  min → max)
+----------------------------------------------------------------------------
+  PPO                        215.05 ± 469.16  |    1.00 → 2141.22
+  FirstFit                   208.25 ± 451.09  |    1.00 → 1991.20
+  LoadBalance                202.17 ± 449.71  |    1.00 → 1991.38
+  WorstFit                   256.84 ± 458.99  |    1.07 → 1996.29
+  Random                     259.40 ± 457.17  |    2.16 → 1996.64
+
+----------------------------------------------------------------------------
+PER-PERIOD BREAKDOWN  [avg_wait_time_h]
+----------------------------------------------------------------------------
+  Period 1:
+    PPO                   wait=5.47h  p95=22.55h  slowdown=97.12
+    FirstFit              wait=6.97h  p95=20.12h  slowdown=110.37
+    LoadBalance           wait=5.10h  p95=17.65h  slowdown=77.06
+    WorstFit              wait=6.76h  p95=20.66h  slowdown=105.14
+    Random                wait=6.25h  p95=19.83h  slowdown=105.04
+  Period 2:
+    PPO                   wait=27.23h  p95=49.16h  slowdown=766.70
+    FirstFit              wait=25.18h  p95=46.94h  slowdown=720.87
+    LoadBalance           wait=25.12h  p95=46.57h  slowdown=718.18
+    WorstFit              wait=30.52h  p95=54.84h  slowdown=792.12
+    Random                wait=29.15h  p95=54.92h  slowdown=752.47
+  Period 3:
+    PPO                   wait=1.41h  p95=4.11h  slowdown=54.94
+    FirstFit              wait=1.46h  p95=4.18h  slowdown=53.19
+    LoadBalance           wait=1.56h  p95=4.67h  slowdown=53.42
+    WorstFit              wait=3.88h  p95=8.70h  slowdown=131.76
+    Random                wait=3.02h  p95=6.97h  slowdown=91.17
+  Period 4:
+    PPO                   wait=3.38h  p95=4.84h  slowdown=20.40
+    FirstFit              wait=1.26h  p95=3.16h  slowdown=8.59
+    LoadBalance           wait=1.26h  p95=3.16h  slowdown=8.59
+    WorstFit              wait=1.38h  p95=3.97h  slowdown=10.28
+    Random                wait=1.85h  p95=6.63h  slowdown=21.97
+  Period 5:
+    PPO                   wait=4.68h  p95=11.67h  slowdown=136.10
+    FirstFit              wait=5.07h  p95=14.77h  slowdown=148.23
+    LoadBalance           wait=5.73h  p95=16.02h  slowdown=153.61
+    WorstFit              wait=6.01h  p95=18.31h  slowdown=244.88
+    Random                wait=7.09h  p95=20.63h  slowdown=326.33
+
+----------------------------------------------------------------------------
+PER-WINDOW DETAIL  [wait_h]
+----------------------------------------------------------------------------
+Method                  P1W1    P1W2    P1W3    P1W4    P1W5    P2W1    P2W2    P2W3    P2W4    P2W5    P3W1    P3W2    P3W3    P3W4    P3W5    P4W1    P4W2    P4W3    P4W4    P4W5    P5W1    P5W2    P5W3    P5W4    P5W5
+PPO                     1.6h   17.6h    0.9h    2.8h    4.4h    4.6h   58.3h   30.6h   37.5h    5.2h    0.5h    0.1h    0.0h    6.2h    0.3h   16.9h    0.0h    0.0h    0.0h    0.0h    0.0h    0.1h    3.1h   20.2h    0.0h
+FirstFit                0.9h   28.1h    0.3h    1.6h    4.0h    4.3h   54.0h   25.3h   37.1h    5.2h    0.3h    0.0h    0.0h    6.7h    0.2h    6.3h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    5.6h   19.7h    0.0h
+LoadBalance             1.0h   17.7h    1.0h    1.9h    4.0h    3.1h   54.0h   25.2h   37.1h    6.2h    0.3h    0.0h    0.0h    7.0h    0.5h    6.3h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    4.6h   24.1h    0.0h
+WorstFit                1.7h   18.3h    4.0h    2.6h    7.2h    3.4h   54.1h   25.1h   48.1h   22.0h    1.6h    0.0h    2.9h   11.4h    3.5h    6.2h    0.0h    0.0h    0.5h    0.1h    2.1h    2.5h    8.6h   16.8h    0.2h
+Random                  1.9h   17.9h    2.4h    3.1h    6.1h    3.4h   54.1h   25.3h   42.3h   20.8h    1.5h    0.2h    0.1h   10.2h    3.1h    6.3h    0.1h    1.9h    0.2h    0.8h    1.5h    5.8h    7.3h   20.8h    0.0h
+
+  Per-window  : /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_230047/eval14_per_window_20261012_230047.json
+  Averaged    : /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_230047/eval14_averaged_20261012_230047.json
+  By period   : /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_230047/eval14_by_period_20261012_230047.json
+
+----------------------------------------------------------------------------
+Generating plots...
+  Bar chart:   comparison_bar.png
+  Radar chart: comparison_radar.png
+  Utilization: utilization.png
+  Fairness:    fairness_bar.png
+  Plots saved → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_230047
+  Per-window wait: eval_per_window_wait.png
+  Plots       : /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_230047
+
+  Total time  : 21.2 min
+
+============================================================================
+STRATIFIED EVALUATION COMPLETE
+============================================================================
+  OK in 1300s  (min jobs completed: 9999)
+  Checkpoint: /home/jp_abreu/DRL-Project/checkpoints/ppo_eagle_v19{args.seed}/PPO_eagle-scheduler_afc35_00000_0_2026-07-30_01-50-40/checkpoint_000014/policies/default_policy/policy_state.pkl
+
+========================================================
+CONFIG  episode-jobs=10000  warmup=0.8
+Log     /home/jp_abreu/analyse_logs/eagle/test/run_176008/10000jobs_warmup0.8.log
+Started 2026-10-12 23:21:51
+========================================================
+2026-10-12 23:22:26,580	INFO worker.py:2023 -- Started a local Ray instance.
+/home/jp_abreu/venv/lib64/python3.11/site-packages/ray/_private/worker.py:2062: FutureWarning: Tip: In future versions of Ray, Ray will no longer override accelerator visible devices env var if num_gpus=0 or num_gpus=None (default). To enable this behavior and turn off this error message, set RAY_ACCEL_ENV_VAR_OVERRIDE_ON_ZERO=0
+  warnings.warn(
+[36m(pid=gcs_server)[0m [2026-10-12 23:22:50,044 E 3969831 3969831] (gcs_server) gcs_server.cc:303: Failed to establish connection to the event+metrics exporter agent. Events and metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+[33m(raylet)[0m [2026-10-12 23:22:56,520 E 3970135 3970135] (raylet) main.cc:979: Failed to establish connection to the metrics exporter agent. Metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+[2026-10-12 23:23:01,538 E 3968931 3970183] core_worker_process.cc:837: Failed to establish connection to the metrics exporter agent. Metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+[36m(pid=3970184)[0m [2026-10-12 23:23:01,533 E 3970184 3970407] core_worker_process.cc:837: Failed to establish connection to the metrics exporter agent. Metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+
+============================================================================
+EAGLE SETTRANSFORMER - STRATIFIED EVALUATION
+============================================================================
+
+Test set            : data/Eagle/processed/eagle_test.parquet
+Test jobs           : 830,812
+Period              : 2022-09-18 22:22:28 → 2023-02-21 23:20:14
+Episode jobs        : 10,000
+Periods             : 5
+Windows per period  : 5
+Total windows       : 25
+DQN comparison      : disabled (use --dqn to enable)
+Warmup utilization  : 80%
+
+Evaluation windows:
+  [P1W1] Period 1  jobs [26,027 → 36,027]
+  [P1W2] Period 1  jobs [52,054 → 62,054]
+  [P1W3] Period 1  jobs [78,081 → 88,081]
+  [P1W4] Period 1  jobs [104,108 → 114,108]
+  [P1W5] Period 1  jobs [130,135 → 140,135]
+  [P2W1] Period 2  jobs [192,189 → 202,189]
+  [P2W2] Period 2  jobs [218,216 → 228,216]
+  [P2W3] Period 2  jobs [244,243 → 254,243]
+  [P2W4] Period 2  jobs [270,270 → 280,270]
+  [P2W5] Period 2  jobs [296,297 → 306,297]
+  [P3W1] Period 3  jobs [358,351 → 368,351]
+  [P3W2] Period 3  jobs [384,378 → 394,378]
+  [P3W3] Period 3  jobs [410,405 → 420,405]
+  [P3W4] Period 3  jobs [436,432 → 446,432]
+  [P3W5] Period 3  jobs [462,459 → 472,459]
+  [P4W1] Period 4  jobs [524,513 → 534,513]
+  [P4W2] Period 4  jobs [550,540 → 560,540]
+  [P4W3] Period 4  jobs [576,567 → 586,567]
+  [P4W4] Period 4  jobs [602,594 → 612,594]
+  [P4W5] Period 4  jobs [628,621 → 638,621]
+  [P5W1] Period 5  jobs [690,675 → 700,675]
+  [P5W2] Period 5  jobs [716,702 → 726,702]
+  [P5W3] Period 5  jobs [742,729 → 752,729]
+  [P5W4] Period 5  jobs [768,756 → 778,756]
+  [P5W5] Period 5  jobs [794,783 → 804,783]
+
+Loading test dataset...
+  Dataset in object store: 27 MB (830,812 jobs)
+  [PPO] Experiment : PPO_eagle-scheduler_afc35_00000_0_2026-07-30_01-50-40
+  [PPO] Checkpoint : checkpoint_000014
+
+Loading PPO policy (once, reused across all windows)...
+  Loading policy from: /home/jp_abreu/DRL-Project/checkpoints/ppo_eagle_v19{args.seed}/PPO_eagle-scheduler_afc35_00000_0_2026-07-30_01-50-40/checkpoint_000014/policies/default_policy/policy_state.pkl
+  Inferred: mlp_input=420, rest_dim=36, obs_dim=388, n_actions=5
+[SetTransformer Eagle] obs_dim=388 | waiting_dim=224 | running_dim=128 | rest_dim=36 | mlp_input=420 | outputs=5
+  Matched keys: 18/18
+  set_transformer_eagle_ppo loaded (obs_dim=388, n_actions=5)
+
+
+----------------------------------------------------------------------------
+WINDOW 1/25 [P1W1]  Period 1  jobs [26,027 → 36,027]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=2.06h  p95=10.65h  fairness=0.301  jobs=10000  invalids=0  (14s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_232231/render_P1W1_PPO.txt
+  [2] FirstFit        ✓  wait=1.60h  p95=8.43h  fairness=0.271  jobs=10000  (6s)
+  [3] LoadBalance     ✓  wait=1.73h  p95=9.35h  fairness=0.268  jobs=10000  (6s)
+  [4] WorstFit        ✓  wait=2.27h  p95=10.92h  fairness=0.329  jobs=10000  (7s)
+  [5] Random          ✓  wait=2.01h  p95=9.54h  fairness=0.328  jobs=10000  (7s)
+  Window done in 41s  |  Elapsed: 0.9min  |  ETA: 21.1min
+
+----------------------------------------------------------------------------
+WINDOW 2/25 [P1W2]  Period 1  jobs [52,054 → 62,054]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=18.10h  p95=30.51h  fairness=0.742  jobs=10000  invalids=0  (20s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_232231/render_P1W2_PPO.txt
+  [2] FirstFit        ✓  wait=17.50h  p95=31.62h  fairness=0.693  jobs=10000  (12s)
+  [3] LoadBalance     ✓  wait=17.49h  p95=29.50h  fairness=0.719  jobs=10000  (12s)
+  [4] WorstFit        ✓  wait=18.32h  p95=30.78h  fairness=0.724  jobs=10000  (12s)
+  [5] Random          ✓  wait=16.66h  p95=28.75h  fairness=0.718  jobs=10000  (12s)
+  Window done in 67s  |  Elapsed: 2.0min  |  ETA: 23.0min
+
+----------------------------------------------------------------------------
+WINDOW 3/25 [P1W3]  Period 1  jobs [78,081 → 88,081]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=1.30h  p95=5.16h  fairness=0.324  jobs=9999  invalids=0  (13s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_232231/render_P1W3_PPO.txt
+  [2] FirstFit        ✓  wait=0.48h  p95=3.10h  fairness=0.179  jobs=9999  (4s)
+  [3] LoadBalance     ✓  wait=1.39h  p95=8.75h  fairness=0.220  jobs=9999  (5s)
+  [4] WorstFit        ✓  wait=3.58h  p95=13.49h  fairness=0.387  jobs=9999  (5s)
+  [5] Random          ✓  wait=2.41h  p95=10.54h  fairness=0.325  jobs=9999  (5s)
+  Window done in 32s  |  Elapsed: 2.5min  |  ETA: 18.6min
+
+----------------------------------------------------------------------------
+WINDOW 4/25 [P1W4]  Period 1  jobs [104,108 → 114,108]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=2.79h  p95=15.53h  fairness=0.214  jobs=10000  invalids=0  (13s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_232231/render_P1W4_PPO.txt
+  [2] FirstFit        ✓  wait=1.64h  p95=12.56h  fairness=0.116  jobs=10000  (6s)
+  [3] LoadBalance     ✓  wait=1.79h  p95=12.14h  fairness=0.124  jobs=10000  (6s)
+  [4] WorstFit        ✓  wait=2.79h  p95=16.70h  fairness=0.210  jobs=10000  (6s)
+  [5] Random          ✓  wait=2.73h  p95=16.21h  fairness=0.240  jobs=10000  (6s)
+  Window done in 37s  |  Elapsed: 3.2min  |  ETA: 16.6min
+
+----------------------------------------------------------------------------
+WINDOW 5/25 [P1W5]  Period 1  jobs [130,135 → 140,135]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=4.39h  p95=51.78h  fairness=0.092  jobs=10000  invalids=0  (13s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_232231/render_P1W5_PPO.txt
+  [2] FirstFit        ✓  wait=3.96h  p95=34.70h  fairness=0.087  jobs=10000  (5s)
+  [3] LoadBalance     ✓  wait=3.46h  p95=33.03h  fairness=0.084  jobs=10000  (5s)
+  [4] WorstFit        ✓  wait=6.68h  p95=33.77h  fairness=0.238  jobs=10000  (12s)
+  [5] Random          ✓  wait=6.09h  p95=32.93h  fairness=0.211  jobs=10000  (12s)
+  Window done in 46s  |  Elapsed: 3.9min  |  ETA: 15.7min
+
+----------------------------------------------------------------------------
+WINDOW 6/25 [P2W1]  Period 2  jobs [192,189 → 202,189]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=5.40h  p95=16.48h  fairness=0.464  jobs=10000  invalids=0  (16s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_232231/render_P2W1_PPO.txt
+  [2] FirstFit        ✓  wait=5.12h  p95=14.80h  fairness=0.469  jobs=10000  (9s)
+  [3] LoadBalance     ✓  wait=4.01h  p95=13.36h  fairness=0.419  jobs=10000  (9s)
+  [4] WorstFit        ✓  wait=4.92h  p95=13.86h  fairness=0.479  jobs=10000  (8s)
+  [5] Random          ✓  wait=4.02h  p95=13.50h  fairness=0.429  jobs=10000  (8s)
+  Window done in 50s  |  Elapsed: 4.8min  |  ETA: 15.1min
+
+----------------------------------------------------------------------------
+WINDOW 7/25 [P2W2]  Period 2  jobs [218,216 → 228,216]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=60.19h  p95=105.58h  fairness=0.698  jobs=10000  invalids=0  (25s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_232231/render_P2W2_PPO.txt
+  [2] FirstFit        ✓  wait=56.22h  p95=100.42h  fairness=0.685  jobs=10000  (17s)
+  [3] LoadBalance     ✓  wait=56.23h  p95=100.42h  fairness=0.685  jobs=10000  (17s)
+  [4] WorstFit        ✓  wait=56.14h  p95=100.07h  fairness=0.685  jobs=10000  (17s)
+  [5] Random          ✓  wait=56.28h  p95=100.47h  fairness=0.685  jobs=10000  (17s)
+  Window done in 92s  |  Elapsed: 6.3min  |  ETA: 16.2min
+
+----------------------------------------------------------------------------
+WINDOW 8/25 [P2W3]  Period 2  jobs [244,243 → 254,243]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=30.80h  p95=49.04h  fairness=0.797  jobs=10000  invalids=0  (29s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_232231/render_P2W3_PPO.txt
+  [2] FirstFit        ✓  wait=25.62h  p95=43.46h  fairness=0.779  jobs=10000  (20s)
+  [3] LoadBalance     ✓  wait=25.92h  p95=43.46h  fairness=0.781  jobs=10000  (20s)
+  [4] WorstFit        ✓  wait=25.76h  p95=43.52h  fairness=0.779  jobs=10000  (20s)
+  [5] Random          ✓  wait=25.81h  p95=43.54h  fairness=0.780  jobs=10000  (20s)
+  Window done in 109s  |  Elapsed: 8.1min  |  ETA: 17.2min
+
+----------------------------------------------------------------------------
+WINDOW 9/25 [P2W4]  Period 2  jobs [270,270 → 280,270]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=37.98h  p95=69.26h  fairness=0.748  jobs=10000  invalids=0  (32s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_232231/render_P2W4_PPO.txt
+  [2] FirstFit        ✓  wait=37.77h  p95=69.05h  fairness=0.746  jobs=10000  (24s)
+  [3] LoadBalance     ✓  wait=37.77h  p95=69.05h  fairness=0.746  jobs=10000  (24s)
+  [4] WorstFit        ✓  wait=41.69h  p95=70.75h  fairness=0.774  jobs=10000  (24s)
+  [5] Random          ✓  wait=41.64h  p95=70.69h  fairness=0.774  jobs=10000  (24s)
+  Window done in 127s  |  Elapsed: 10.2min  |  ETA: 18.2min
+
+----------------------------------------------------------------------------
+WINDOW 10/25 [P2W5]  Period 2  jobs [296,297 → 306,297]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=5.21h  p95=10.75h  fairness=0.669  jobs=10000  invalids=0  (18s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_232231/render_P2W5_PPO.txt
+  [2] FirstFit        ✓  wait=5.20h  p95=11.83h  fairness=0.661  jobs=10000  (9s)
+  [3] LoadBalance     ✓  wait=5.89h  p95=12.34h  fairness=0.683  jobs=10000  (9s)
+  [4] WorstFit        ✓  wait=20.53h  p95=40.24h  fairness=0.652  jobs=10000  (47s)
+  [5] Random          ✓  wait=21.26h  p95=50.94h  fairness=0.570  jobs=10000  (40s)
+  Window done in 123s  |  Elapsed: 12.3min  |  ETA: 18.4min
+
+----------------------------------------------------------------------------
+WINDOW 11/25 [P3W1]  Period 3  jobs [358,351 → 368,351]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=0.63h  p95=1.97h  fairness=0.580  jobs=10000  invalids=0  (13s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_232231/render_P3W1_PPO.txt
+  [2] FirstFit        ✓  wait=0.34h  p95=1.43h  fairness=0.333  jobs=10000  (5s)
+  [3] LoadBalance     ✓  wait=0.34h  p95=1.43h  fairness=0.334  jobs=10000  (5s)
+  [4] WorstFit        ✓  wait=1.56h  p95=4.37h  fairness=0.624  jobs=10000  (7s)
+  [5] Random          ✓  wait=1.33h  p95=2.60h  fairness=0.650  jobs=10000  (7s)
+  Window done in 37s  |  Elapsed: 12.9min  |  ETA: 16.4min
+
+----------------------------------------------------------------------------
+WINDOW 12/25 [P3W2]  Period 3  jobs [384,378 → 394,378]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=0.36h  p95=0.58h  fairness=0.790  jobs=10000  invalids=0  (20s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_232231/render_P3W2_PPO.txt
+  [2] FirstFit        ✓  wait=0.20h  p95=0.32h  fairness=0.815  jobs=10000  (12s)
+  [3] LoadBalance     ✓  wait=0.20h  p95=0.32h  fairness=0.816  jobs=10000  (12s)
+  [4] WorstFit        ✓  wait=0.23h  p95=0.35h  fairness=0.824  jobs=10000  (13s)
+  [5] Random          ✓  wait=0.39h  p95=0.55h  fairness=0.597  jobs=10000  (14s)
+  Window done in 70s  |  Elapsed: 14.1min  |  ETA: 15.2min
+
+----------------------------------------------------------------------------
+WINDOW 13/25 [P3W3]  Period 3  jobs [410,405 → 420,405]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=0.02h  p95=0.01h  fairness=0.007  jobs=10000  invalids=0  (11s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_232231/render_P3W3_PPO.txt
+  [2] FirstFit        ✓  wait=0.02h  p95=0.00h  fairness=0.006  jobs=10000  (3s)
+  [3] LoadBalance     ✓  wait=0.02h  p95=0.00h  fairness=0.006  jobs=10000  (3s)
+  [4] WorstFit        ✓  wait=0.28h  p95=0.51h  fairness=0.178  jobs=10000  (7s)
+  [5] Random          ✓  wait=2.23h  p95=3.15h  fairness=0.664  jobs=10000  (9s)
+  Window done in 34s  |  Elapsed: 14.6min  |  ETA: 13.5min
+
+----------------------------------------------------------------------------
+WINDOW 14/25 [P3W4]  Period 3  jobs [436,432 → 446,432]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=6.63h  p95=17.34h  fairness=0.661  jobs=10000  invalids=0  (17s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_232231/render_P3W4_PPO.txt
+  [2] FirstFit        ✓  wait=6.74h  p95=17.43h  fairness=0.644  jobs=10000  (9s)
+  [3] LoadBalance     ✓  wait=6.94h  p95=17.57h  fairness=0.645  jobs=10000  (9s)
+  [4] WorstFit        ✓  wait=12.82h  p95=25.93h  fairness=0.722  jobs=10000  (12s)
+  [5] Random          ✓  wait=9.76h  p95=21.51h  fairness=0.727  jobs=10000  (11s)
+  Window done in 58s  |  Elapsed: 15.6min  |  ETA: 12.3min
+
+----------------------------------------------------------------------------
+WINDOW 15/25 [P3W5]  Period 3  jobs [462,459 → 472,459]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=0.29h  p95=1.70h  fairness=0.109  jobs=10000  invalids=0  (11s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_232231/render_P3W5_PPO.txt
+  [2] FirstFit        ✓  wait=0.26h  p95=1.88h  fairness=0.111  jobs=10000  (4s)
+  [3] LoadBalance     ✓  wait=0.28h  p95=2.01h  fairness=0.121  jobs=10000  (4s)
+  [4] WorstFit        ✓  wait=3.25h  p95=8.96h  fairness=0.495  jobs=10000  (7s)
+  [5] Random          ✓  wait=2.16h  p95=6.76h  fairness=0.441  jobs=10000  (6s)
+  Window done in 33s  |  Elapsed: 16.2min  |  ETA: 10.8min
+
+----------------------------------------------------------------------------
+WINDOW 16/25 [P4W1]  Period 4  jobs [524,513 → 534,513]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=17.00h  p95=24.04h  fairness=0.923  jobs=10000  invalids=0  (35s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_232231/render_P4W1_PPO.txt
+  [2] FirstFit        ✓  wait=10.15h  p95=17.06h  fairness=0.799  jobs=10000  (22s)
+  [3] LoadBalance     ✓  wait=10.02h  p95=17.06h  fairness=0.785  jobs=10000  (22s)
+  [4] WorstFit        ✓  wait=7.13h  p95=17.04h  fairness=0.620  jobs=10000  (17s)
+  [5] Random          ✓  wait=7.12h  p95=17.10h  fairness=0.618  jobs=10000  (17s)
+  Window done in 113s  |  Elapsed: 18.0min  |  ETA: 10.1min
+
+----------------------------------------------------------------------------
+WINDOW 17/25 [P4W2]  Period 4  jobs [550,540 → 560,540]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=0.00h  p95=0.01h  fairness=0.095  jobs=10000  invalids=0  (10s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_232231/render_P4W2_PPO.txt
+  [2] FirstFit        ✓  wait=0.00h  p95=0.00h  fairness=0.000  jobs=10000  (3s)
+  [3] LoadBalance     ✓  wait=0.00h  p95=0.00h  fairness=0.000  jobs=10000  (3s)
+  [4] WorstFit        ✓  wait=0.01h  p95=0.03h  fairness=0.048  jobs=10000  (3s)
+  [5] Random          ✓  wait=0.57h  p95=0.92h  fairness=0.650  jobs=10000  (8s)
+  Window done in 27s  |  Elapsed: 18.5min  |  ETA: 8.7min
+
+----------------------------------------------------------------------------
+WINDOW 18/25 [P4W3]  Period 4  jobs [576,567 → 586,567]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=0.05h  p95=0.11h  fairness=0.521  jobs=10000  invalids=0  (12s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_232231/render_P4W3_PPO.txt
+  [2] FirstFit        ✓  wait=0.01h  p95=0.03h  fairness=0.339  jobs=10000  (4s)
+  [3] LoadBalance     ✓  wait=0.01h  p95=0.03h  fairness=0.331  jobs=10000  (4s)
+  [4] WorstFit        ✓  wait=0.01h  p95=0.04h  fairness=0.188  jobs=10000  (4s)
+  [5] Random          ✓  wait=0.16h  p95=0.30h  fairness=0.545  jobs=10000  (7s)
+  Window done in 31s  |  Elapsed: 19.0min  |  ETA: 7.4min
+
+----------------------------------------------------------------------------
+WINDOW 19/25 [P4W4]  Period 4  jobs [602,594 → 612,594]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=0.04h  p95=0.14h  fairness=0.261  jobs=10000  invalids=0  (13s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_232231/render_P4W4_PPO.txt
+  [2] FirstFit        ✓  wait=0.01h  p95=0.02h  fairness=0.013  jobs=10000  (4s)
+  [3] LoadBalance     ✓  wait=0.01h  p95=0.02h  fairness=0.013  jobs=10000  (5s)
+  [4] WorstFit        ✓  wait=0.20h  p95=1.40h  fairness=0.177  jobs=10000  (5s)
+  [5] Random          ✓  wait=0.09h  p95=0.21h  fairness=0.300  jobs=10000  (6s)
+  Window done in 33s  |  Elapsed: 19.6min  |  ETA: 6.2min
+
+----------------------------------------------------------------------------
+WINDOW 20/25 [P4W5]  Period 4  jobs [628,621 → 638,621]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=0.00h  p95=0.00h  fairness=0.011  jobs=10000  invalids=0  (10s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_232231/render_P4W5_PPO.txt
+  [2] FirstFit        ✓  wait=0.00h  p95=0.00h  fairness=0.009  jobs=10000  (3s)
+  [3] LoadBalance     ✓  wait=0.00h  p95=0.00h  fairness=0.009  jobs=10000  (3s)
+  [4] WorstFit        ✓  wait=0.08h  p95=0.18h  fairness=0.290  jobs=10000  (7s)
+  [5] Random          ✓  wait=0.42h  p95=1.76h  fairness=0.230  jobs=10000  (7s)
+  Window done in 29s  |  Elapsed: 20.1min  |  ETA: 5.0min
+
+----------------------------------------------------------------------------
+WINDOW 21/25 [P5W1]  Period 5  jobs [690,675 → 700,675]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=0.00h  p95=0.01h  fairness=0.029  jobs=10000  invalids=0  (11s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_232231/render_P5W1_PPO.txt
+  [2] FirstFit        ✓  wait=0.00h  p95=0.00h  fairness=0.018  jobs=10000  (4s)
+  [3] LoadBalance     ✓  wait=0.00h  p95=0.00h  fairness=0.017  jobs=10000  (4s)
+  [4] WorstFit        ✓  wait=2.54h  p95=12.29h  fairness=0.291  jobs=10000  (6s)
+  [5] Random          ✓  wait=1.64h  p95=8.41h  fairness=0.241  jobs=10000  (5s)
+  Window done in 31s  |  Elapsed: 20.6min  |  ETA: 3.9min
+
+----------------------------------------------------------------------------
+WINDOW 22/25 [P5W2]  Period 5  jobs [716,702 → 726,702]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=0.08h  p95=0.32h  fairness=0.349  jobs=10000  invalids=0  (12s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_232231/render_P5W2_PPO.txt
+  [2] FirstFit        ✓  wait=0.00h  p95=0.01h  fairness=0.017  jobs=10000  (3s)
+  [3] LoadBalance     ✓  wait=0.00h  p95=0.01h  fairness=0.018  jobs=10000  (3s)
+  [4] WorstFit        ✓  wait=1.94h  p95=7.16h  fairness=0.452  jobs=10000  (7s)
+  [5] Random          ✓  wait=4.04h  p95=14.77h  fairness=0.419  jobs=10000  (8s)
+  Window done in 34s  |  Elapsed: 21.1min  |  ETA: 2.9min
+
+----------------------------------------------------------------------------
+WINDOW 23/25 [P5W3]  Period 5  jobs [742,729 → 752,729]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=3.09h  p95=12.68h  fairness=0.313  jobs=10000  invalids=0  (13s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_232231/render_P5W3_PPO.txt
+  [2] FirstFit        ✓  wait=5.62h  p95=24.92h  fairness=0.263  jobs=10000  (5s)
+  [3] LoadBalance     ✓  wait=4.57h  p95=20.29h  fairness=0.269  jobs=10000  (5s)
+  [4] WorstFit        ✓  wait=5.49h  p95=21.99h  fairness=0.367  jobs=10000  (7s)
+  [5] Random          ✓  wait=5.72h  p95=21.16h  fairness=0.348  jobs=10000  (5s)
+  Window done in 35s  |  Elapsed: 21.7min  |  ETA: 1.9min
+
+----------------------------------------------------------------------------
+WINDOW 24/25 [P5W4]  Period 5  jobs [768,756 → 778,756]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=20.38h  p95=45.27h  fairness=0.605  jobs=10000  invalids=0  (18s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_232231/render_P5W4_PPO.txt
+  [2] FirstFit        ✓  wait=19.72h  p95=48.93h  fairness=0.548  jobs=10000  (9s)
+  [3] LoadBalance     ✓  wait=22.48h  p95=57.59h  fairness=0.522  jobs=10000  (10s)
+  [4] WorstFit        ✓  wait=16.78h  p95=41.18h  fairness=0.540  jobs=10000  (10s)
+  [5] Random          ✓  wait=20.71h  p95=50.99h  fairness=0.555  jobs=10000  (10s)
+  Window done in 57s  |  Elapsed: 22.7min  |  ETA: 0.9min
+
+----------------------------------------------------------------------------
+WINDOW 25/25 [P5W5]  Period 5  jobs [794,783 → 804,783]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=0.04h  p95=0.17h  fairness=0.253  jobs=10000  invalids=0  (11s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_232231/render_P5W5_PPO.txt
+  [2] FirstFit        ✓  wait=0.00h  p95=0.01h  fairness=0.075  jobs=10000  (3s)
+  [3] LoadBalance     ✓  wait=0.00h  p95=0.01h  fairness=0.075  jobs=10000  (3s)
+  [4] WorstFit        ✓  wait=1.05h  p95=1.45h  fairness=0.892  jobs=10000  (12s)
+  [5] Random          ✓  wait=0.15h  p95=0.34h  fairness=0.583  jobs=10000  (9s)
+  Window done in 39s  |  Elapsed: 23.3min  |  ETA: 0.0min
+
+==========================================================================================================================================
+AVERAGED RESULTS (25 windows x 10,000 jobs)
+==========================================================================================================================================
+Method                Wait(h)  P95Wait  Slowdown   CoreW%   MemW%  Fairness   Std%   Lrg%   Hug%   GPU%  avgInf    Jobs  DefR  DefE   DefF
+------------------------------------------------------------------------------------------------------------------------------------------
+PPO                      8.67    18.76    221.97     73.2    17.6     0.422    9.6   14.0   10.5   11.5    0.7    9999   292   292      0
+FirstFit                 7.93    17.68    207.20     73.2    20.3     0.347    9.3   15.1   14.8   15.8    0.0    9999     0     0      0
+LoadBalance              8.02    17.91    207.07     73.2    20.4     0.348    9.0   16.2   15.8   15.9    0.0    9999     0     0      0
+WorstFit                 9.44    20.68    249.88     73.2    24.8     0.478    8.2   20.3   20.9   22.3    0.0    9999     0     0      0
+Random                   9.42    21.11    260.11     73.2    24.6     0.505    8.4   19.6   20.9   21.6    0.0    9999    63    63      0
+
+=========================================================================================================
+PPO vs First-Fit  (averaged across all windows)
+=========================================================================================================
+
+----------------------------------------------------------------------------
+DISTRIBUTION ACROSS ALL WINDOWS  [Wait time (h)]  (mean ± std  |  min → max)
+----------------------------------------------------------------------------
+  PPO                          8.67 ± 14.57  |    0.00 →  60.19
+  FirstFit                     7.93 ± 13.60  |    0.00 →  56.22
+  LoadBalance                  8.02 ± 13.72  |    0.00 →  56.23
+  WorstFit                     9.44 ± 13.75  |    0.01 →  56.14
+  Random                       9.42 ± 13.84  |    0.09 →  56.28
+
+----------------------------------------------------------------------------
+DISTRIBUTION ACROSS ALL WINDOWS  [P95 wait time (h)]  (mean ± std  |  min → max)
+----------------------------------------------------------------------------
+  PPO                         18.76 ± 26.09  |    0.00 → 105.58
+  FirstFit                    17.68 ± 24.77  |    0.00 → 100.42
+  LoadBalance                 17.91 ± 25.03  |    0.00 → 100.42
+  WorstFit                    20.68 ± 23.79  |    0.03 → 100.07
+  Random                      21.11 ± 24.63  |    0.21 → 100.47
+
+----------------------------------------------------------------------------
+DISTRIBUTION ACROSS ALL WINDOWS  [Slowdown]  (mean ± std  |  min → max)
+----------------------------------------------------------------------------
+  PPO                        221.97 ± 484.79  |    1.04 → 2232.98
+  FirstFit                   207.20 ± 464.94  |    1.00 → 2093.74
+  LoadBalance                207.07 ± 464.39  |    1.00 → 2093.95
+  WorstFit                   249.88 ± 457.04  |    1.41 → 2091.51
+  Random                     260.11 ± 464.03  |    3.97 → 2094.98
+
+----------------------------------------------------------------------------
+PER-PERIOD BREAKDOWN  [avg_wait_time_h]
+----------------------------------------------------------------------------
+  Period 1:
+    PPO                   wait=5.73h  p95=22.73h  slowdown=100.42
+    FirstFit              wait=5.04h  p95=18.08h  slowdown=76.84
+    LoadBalance           wait=5.17h  p95=18.55h  slowdown=80.63
+    WorstFit              wait=6.73h  p95=21.13h  slowdown=110.12
+    Random                wait=5.98h  p95=19.59h  slowdown=100.36
+  Period 2:
+    PPO                   wait=27.91h  p95=50.22h  slowdown=787.19
+    FirstFit              wait=25.99h  p95=47.91h  slowdown=743.25
+    LoadBalance           wait=25.96h  p95=47.73h  slowdown=743.51
+    WorstFit              wait=29.81h  p95=53.69h  slowdown=774.90
+    Random                wait=29.80h  p95=55.83h  slowdown=772.81
+  Period 3:
+    PPO                   wait=1.59h  p95=4.32h  slowdown=63.38
+    FirstFit              wait=1.51h  p95=4.21h  slowdown=54.02
+    LoadBalance           wait=1.56h  p95=4.27h  slowdown=55.41
+    WorstFit              wait=3.63h  p95=8.02h  slowdown=121.76
+    Random                wait=3.18h  p95=6.91h  slowdown=113.62
+  Period 4:
+    PPO                   wait=3.42h  p95=4.86h  slowdown=21.28
+    FirstFit              wait=2.03h  p95=3.42h  slowdown=13.65
+    LoadBalance           wait=2.01h  p95=3.42h  slowdown=13.51
+    WorstFit              wait=1.49h  p95=3.74h  slowdown=10.70
+    Random                wait=1.67h  p95=4.06h  slowdown=24.02
+  Period 5:
+    PPO                   wait=4.72h  p95=11.69h  slowdown=137.60
+    FirstFit              wait=5.07h  p95=14.77h  slowdown=148.24
+    LoadBalance           wait=5.41h  p95=15.58h  slowdown=142.27
+    WorstFit              wait=5.56h  p95=16.82h  slowdown=231.92
+    Random                wait=6.45h  p95=19.14h  slowdown=289.77
+
+----------------------------------------------------------------------------
+PER-WINDOW DETAIL  [wait_h]
+----------------------------------------------------------------------------
+Method                  P1W1    P1W2    P1W3    P1W4    P1W5    P2W1    P2W2    P2W3    P2W4    P2W5    P3W1    P3W2    P3W3    P3W4    P3W5    P4W1    P4W2    P4W3    P4W4    P4W5    P5W1    P5W2    P5W3    P5W4    P5W5
+PPO                     2.1h   18.1h    1.3h    2.8h    4.4h    5.4h   60.2h   30.8h   38.0h    5.2h    0.6h    0.4h    0.0h    6.6h    0.3h   17.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.1h    3.1h   20.4h    0.0h
+FirstFit                1.6h   17.5h    0.5h    1.6h    4.0h    5.1h   56.2h   25.6h   37.8h    5.2h    0.3h    0.2h    0.0h    6.7h    0.3h   10.1h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    5.6h   19.7h    0.0h
+LoadBalance             1.7h   17.5h    1.4h    1.8h    3.5h    4.0h   56.2h   25.9h   37.8h    5.9h    0.3h    0.2h    0.0h    6.9h    0.3h   10.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    4.6h   22.5h    0.0h
+WorstFit                2.3h   18.3h    3.6h    2.8h    6.7h    4.9h   56.1h   25.8h   41.7h   20.5h    1.6h    0.2h    0.3h   12.8h    3.3h    7.1h    0.0h    0.0h    0.2h    0.1h    2.5h    1.9h    5.5h   16.8h    1.1h
+Random                  2.0h   16.7h    2.4h    2.7h    6.1h    4.0h   56.3h   25.8h   41.6h   21.3h    1.3h    0.4h    2.2h    9.8h    2.2h    7.1h    0.6h    0.2h    0.1h    0.4h    1.6h    4.0h    5.7h   20.7h    0.2h
+
+  Per-window  : /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_232231/eval14_per_window_20261012_232231.json
+  Averaged    : /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_232231/eval14_averaged_20261012_232231.json
+  By period   : /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_232231/eval14_by_period_20261012_232231.json
+
+----------------------------------------------------------------------------
+Generating plots...
+  Bar chart:   comparison_bar.png
+  Radar chart: comparison_radar.png
+  Utilization: utilization.png
+  Fairness:    fairness_bar.png
+  Plots saved → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_232231
+  Per-window wait: eval_per_window_wait.png
+  Plots       : /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_232231
+
+  Total time  : 23.4 min
+
+============================================================================
+STRATIFIED EVALUATION COMPLETE
+============================================================================
+  OK in 1432s  (min jobs completed: 9999)
+  Checkpoint: /home/jp_abreu/DRL-Project/checkpoints/ppo_eagle_v19{args.seed}/PPO_eagle-scheduler_afc35_00000_0_2026-07-30_01-50-40/checkpoint_000014/policies/default_policy/policy_state.pkl
+
+========================================================
+CONFIG  episode-jobs=20000  warmup=0.8
+Log     /home/jp_abreu/analyse_logs/eagle/test/run_176008/20000jobs_warmup0.8.log
+Started 2026-10-12 23:45:47
+========================================================
+2026-10-12 23:46:23,044	INFO worker.py:2023 -- Started a local Ray instance.
+/home/jp_abreu/venv/lib64/python3.11/site-packages/ray/_private/worker.py:2062: FutureWarning: Tip: In future versions of Ray, Ray will no longer override accelerator visible devices env var if num_gpus=0 or num_gpus=None (default). To enable this behavior and turn off this error message, set RAY_ACCEL_ENV_VAR_OVERRIDE_ON_ZERO=0
+  warnings.warn(
+[36m(pid=gcs_server)[0m [2026-10-12 23:46:46,597 E 4017942 4017942] (gcs_server) gcs_server.cc:303: Failed to establish connection to the event+metrics exporter agent. Events and metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+[33m(raylet)[0m [2026-10-12 23:46:52,972 E 4018231 4018231] (raylet) main.cc:979: Failed to establish connection to the metrics exporter agent. Metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+[36m(pid=4018280)[0m [2026-10-12 23:46:57,827 E 4018280 4018514] core_worker_process.cc:837: Failed to establish connection to the metrics exporter agent. Metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+[2026-10-12 23:46:57,833 E 4017026 4018279] core_worker_process.cc:837: Failed to establish connection to the metrics exporter agent. Metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+
+============================================================================
+EAGLE SETTRANSFORMER - STRATIFIED EVALUATION
+============================================================================
+
+Test set            : data/Eagle/processed/eagle_test.parquet
+Test jobs           : 830,812
+Period              : 2022-09-18 22:22:28 → 2023-02-21 23:20:14
+Episode jobs        : 20,000
+Periods             : 5
+Windows per period  : 5
+Total windows       : 25
+DQN comparison      : disabled (use --dqn to enable)
+Warmup utilization  : 80%
+
+Evaluation windows:
+  [P1W1] Period 1  jobs [24,360 → 44,360]
+  [P1W2] Period 1  jobs [48,720 → 68,720]
+  [P1W3] Period 1  jobs [73,080 → 93,080]
+  [P1W4] Period 1  jobs [97,440 → 117,440]
+  [P1W5] Period 1  jobs [121,800 → 141,800]
+  [P2W1] Period 2  jobs [190,522 → 210,522]
+  [P2W2] Period 2  jobs [214,882 → 234,882]
+  [P2W3] Period 2  jobs [239,242 → 259,242]
+  [P2W4] Period 2  jobs [263,602 → 283,602]
+  [P2W5] Period 2  jobs [287,962 → 307,962]
+  [P3W1] Period 3  jobs [356,684 → 376,684]
+  [P3W2] Period 3  jobs [381,044 → 401,044]
+  [P3W3] Period 3  jobs [405,404 → 425,404]
+  [P3W4] Period 3  jobs [429,764 → 449,764]
+  [P3W5] Period 3  jobs [454,124 → 474,124]
+  [P4W1] Period 4  jobs [522,846 → 542,846]
+  [P4W2] Period 4  jobs [547,206 → 567,206]
+  [P4W3] Period 4  jobs [571,566 → 591,566]
+  [P4W4] Period 4  jobs [595,926 → 615,926]
+  [P4W5] Period 4  jobs [620,286 → 640,286]
+  [P5W1] Period 5  jobs [689,008 → 709,008]
+  [P5W2] Period 5  jobs [713,368 → 733,368]
+  [P5W3] Period 5  jobs [737,728 → 757,728]
+  [P5W4] Period 5  jobs [762,088 → 782,088]
+  [P5W5] Period 5  jobs [786,448 → 806,448]
+
+Loading test dataset...
+  Dataset in object store: 27 MB (830,812 jobs)
+  [PPO] Experiment : PPO_eagle-scheduler_afc35_00000_0_2026-07-30_01-50-40
+  [PPO] Checkpoint : checkpoint_000014
+
+Loading PPO policy (once, reused across all windows)...
+  Loading policy from: /home/jp_abreu/DRL-Project/checkpoints/ppo_eagle_v19{args.seed}/PPO_eagle-scheduler_afc35_00000_0_2026-07-30_01-50-40/checkpoint_000014/policies/default_policy/policy_state.pkl
+  Inferred: mlp_input=420, rest_dim=36, obs_dim=388, n_actions=5
+[SetTransformer Eagle] obs_dim=388 | waiting_dim=224 | running_dim=128 | rest_dim=36 | mlp_input=420 | outputs=5
+  Matched keys: 18/18
+  set_transformer_eagle_ppo loaded (obs_dim=388, n_actions=5)
+
+
+----------------------------------------------------------------------------
+WINDOW 1/25 [P1W1]  Period 1  jobs [24,360 → 44,360]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=4.29h  p95=14.60h  fairness=0.411  jobs=20000  invalids=0  (32s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_234628/render_P1W1_PPO.txt
+  [2] FirstFit        ✓  wait=2.34h  p95=9.08h  fairness=0.354  jobs=20000  (14s)
+  [3] LoadBalance     ✓  wait=2.70h  p95=9.33h  fairness=0.383  jobs=20000  (14s)
+  [4] WorstFit        ✓  wait=5.03h  p95=16.93h  fairness=0.436  jobs=20000  (17s)
+  [5] Random          ✓  wait=4.40h  p95=14.35h  fairness=0.442  jobs=20000  (17s)
+  Window done in 94s  |  Elapsed: 1.8min  |  ETA: 42.3min
+
+----------------------------------------------------------------------------
+WINDOW 2/25 [P1W2]  Period 1  jobs [48,720 → 68,720]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=37.04h  p95=134.71h  fairness=0.386  jobs=19999  invalids=0  (42s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_234628/render_P1W2_PPO.txt
+  [2] FirstFit        ✓  wait=47.53h  p95=161.64h  fairness=0.420  jobs=19999  (46s)
+  [3] LoadBalance     ✓  wait=41.86h  p95=147.56h  fairness=0.403  jobs=19999  (30s)
+  [4] WorstFit        ✓  wait=37.22h  p95=146.78h  fairness=0.353  jobs=19999  (25s)
+  [5] Random          ✓  wait=36.29h  p95=138.88h  fairness=0.354  jobs=19999  (24s)
+  Window done in 167s  |  Elapsed: 4.6min  |  ETA: 52.4min
+
+----------------------------------------------------------------------------
+WINDOW 3/25 [P1W3]  Period 1  jobs [73,080 → 93,080]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=1.74h  p95=6.99h  fairness=0.312  jobs=19999  invalids=0  (29s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_234628/render_P1W3_PPO.txt
+  [2] FirstFit        ✓  wait=1.20h  p95=5.29h  fairness=0.252  jobs=19999  (11s)
+  [3] LoadBalance     ✓  wait=1.45h  p95=5.62h  fairness=0.298  jobs=19999  (12s)
+  [4] WorstFit        ✓  wait=2.72h  p95=11.38h  fairness=0.359  jobs=19999  (13s)
+  [5] Random          ✓  wait=2.32h  p95=9.03h  fairness=0.387  jobs=19999  (13s)
+  Window done in 77s  |  Elapsed: 5.8min  |  ETA: 42.8min
+
+----------------------------------------------------------------------------
+WINDOW 4/25 [P1W4]  Period 1  jobs [97,440 → 117,440]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=9.16h  p95=23.38h  fairness=0.663  jobs=20000  invalids=0  (37s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_234628/render_P1W4_PPO.txt
+  [2] FirstFit        ✓  wait=9.08h  p95=23.32h  fairness=0.572  jobs=20000  (20s)
+  [3] LoadBalance     ✓  wait=9.23h  p95=24.85h  fairness=0.624  jobs=20000  (21s)
+  [4] WorstFit        ✓  wait=11.44h  p95=23.83h  fairness=0.709  jobs=20000  (21s)
+  [5] Random          ✓  wait=12.07h  p95=27.09h  fairness=0.636  jobs=20000  (21s)
+  Window done in 121s  |  Elapsed: 7.9min  |  ETA: 41.2min
+
+----------------------------------------------------------------------------
+WINDOW 5/25 [P1W5]  Period 1  jobs [121,800 → 141,800]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=8.89h  p95=63.49h  fairness=0.123  jobs=20000  invalids=0  (28s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_234628/render_P1W5_PPO.txt
+  [2] FirstFit        ✓  wait=8.61h  p95=66.46h  fairness=0.116  jobs=20000  (12s)
+  [3] LoadBalance     ✓  wait=8.06h  p95=59.81h  fairness=0.119  jobs=20000  (12s)
+  [4] WorstFit        ✓  wait=10.00h  p95=64.14h  fairness=0.163  jobs=20000  (21s)
+  [5] Random          ✓  wait=10.31h  p95=63.59h  fairness=0.172  jobs=20000  (22s)
+  Window done in 95s  |  Elapsed: 9.4min  |  ETA: 37.8min
+
+----------------------------------------------------------------------------
+WINDOW 6/25 [P2W1]  Period 2  jobs [190,522 → 210,522]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=15.19h  p95=40.22h  fairness=0.617  jobs=20000  invalids=0  (47s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_234628/render_P2W1_PPO.txt
+  [2] FirstFit        ✓  wait=13.27h  p95=34.30h  fairness=0.600  jobs=20000  (23s)
+  [3] LoadBalance     ✓  wait=8.52h  p95=26.85h  fairness=0.465  jobs=20000  (17s)
+  [4] WorstFit        ✓  wait=14.86h  p95=43.81h  fairness=0.532  jobs=20000  (23s)
+  [5] Random          ✓  wait=14.31h  p95=42.57h  fairness=0.526  jobs=20000  (22s)
+  Window done in 132s  |  Elapsed: 11.6min  |  ETA: 36.9min
+
+----------------------------------------------------------------------------
+WINDOW 7/25 [P2W2]  Period 2  jobs [214,882 → 234,882]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=66.54h  p95=116.55h  fairness=0.667  jobs=19999  invalids=0  (62s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_234628/render_P2W2_PPO.txt
+  [2] FirstFit        ✓  wait=59.59h  p95=106.95h  fairness=0.649  jobs=19999  (44s)
+  [3] LoadBalance     ✓  wait=60.33h  p95=109.09h  fairness=0.648  jobs=19999  (44s)
+  [4] WorstFit        ✓  wait=88.82h  p95=147.24h  fairness=0.707  jobs=19999  (53s)
+  [5] Random          ✓  wait=79.17h  p95=132.60h  fairness=0.700  jobs=19999  (50s)
+  Window done in 253s  |  Elapsed: 15.9min  |  ETA: 40.8min
+
+----------------------------------------------------------------------------
+WINDOW 8/25 [P2W3]  Period 2  jobs [239,242 → 259,242]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=24.29h  p95=48.32h  fairness=0.655  jobs=20000  invalids=0  (62s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_234628/render_P2W3_PPO.txt
+  [2] FirstFit        ✓  wait=19.75h  p95=42.30h  fairness=0.639  jobs=20000  (44s)
+  [3] LoadBalance     ✓  wait=22.42h  p95=45.87h  fairness=0.646  jobs=20000  (44s)
+  [4] WorstFit        ✓  wait=27.04h  p95=53.48h  fairness=0.657  jobs=20000  (46s)
+  [5] Random          ✓  wait=26.22h  p95=52.11h  fairness=0.658  jobs=20000  (46s)
+  Window done in 242s  |  Elapsed: 19.9min  |  ETA: 42.3min
+
+----------------------------------------------------------------------------
+WINDOW 9/25 [P2W4]  Period 2  jobs [263,602 → 283,602]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=36.06h  p95=85.84h  fairness=0.561  jobs=20000  invalids=0  (53s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_234628/render_P2W4_PPO.txt
+  [2] FirstFit        ✓  wait=51.12h  p95=115.23h  fairness=0.570  jobs=20000  (39s)
+  [3] LoadBalance     ✓  wait=45.63h  p95=104.95h  fairness=0.570  jobs=20000  (39s)
+  [4] WorstFit        ✓  wait=47.16h  p95=106.73h  fairness=0.606  jobs=20000  (40s)
+  [5] Random          ✓  wait=57.06h  p95=120.37h  fairness=0.623  jobs=20000  (42s)
+  Window done in 213s  |  Elapsed: 23.4min  |  ETA: 41.7min
+
+----------------------------------------------------------------------------
+WINDOW 10/25 [P2W5]  Period 2  jobs [287,962 → 307,962]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=7.32h  p95=19.40h  fairness=0.501  jobs=19996  invalids=0  (51s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_234628/render_P2W5_PPO.txt
+  [2] FirstFit        ✓  wait=7.12h  p95=19.24h  fairness=0.492  jobs=19996  (33s)
+  [3] LoadBalance     ✓  wait=10.29h  p95=26.22h  fairness=0.516  jobs=19996  (32s)
+  [4] WorstFit        ✓  wait=23.83h  p95=55.58h  fairness=0.611  jobs=19996  (36s)
+  [5] Random          ✓  wait=15.06h  p95=30.65h  fairness=0.644  jobs=19996  (28s)
+  Window done in 180s  |  Elapsed: 26.5min  |  ETA: 39.7min
+
+----------------------------------------------------------------------------
+WINDOW 11/25 [P3W1]  Period 3  jobs [356,684 → 376,684]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=0.95h  p95=2.04h  fairness=0.729  jobs=20000  invalids=0  (39s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_234628/render_P3W1_PPO.txt
+  [2] FirstFit        ✓  wait=0.57h  p95=1.89h  fairness=0.556  jobs=20000  (21s)
+  [3] LoadBalance     ✓  wait=0.57h  p95=1.89h  fairness=0.556  jobs=20000  (21s)
+  [4] WorstFit        ✓  wait=1.82h  p95=2.41h  fairness=0.820  jobs=20000  (27s)
+  [5] Random          ✓  wait=2.69h  p95=3.82h  fairness=0.801  jobs=20000  (28s)
+  Window done in 137s  |  Elapsed: 28.7min  |  ETA: 36.6min
+
+----------------------------------------------------------------------------
+WINDOW 12/25 [P3W2]  Period 3  jobs [381,044 → 401,044]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=0.33h  p95=0.82h  fairness=0.521  jobs=20000  invalids=0  (39s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_234628/render_P3W2_PPO.txt
+  [2] FirstFit        ✓  wait=0.20h  p95=0.46h  fairness=0.524  jobs=20000  (22s)
+  [3] LoadBalance     ✓  wait=0.19h  p95=0.46h  fairness=0.524  jobs=20000  (22s)
+  [4] WorstFit        ✓  wait=0.90h  p95=2.19h  fairness=0.519  jobs=20000  (27s)
+  [5] Random          ✓  wait=1.00h  p95=2.11h  fairness=0.624  jobs=20000  (29s)
+  Window done in 140s  |  Elapsed: 31.1min  |  ETA: 33.6min
+
+----------------------------------------------------------------------------
+WINDOW 13/25 [P3W3]  Period 3  jobs [405,404 → 425,404]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=7.44h  p95=28.31h  fairness=0.344  jobs=20000  invalids=0  (80s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_234628/render_P3W3_PPO.txt
+  [2] FirstFit        ✓  wait=7.85h  p95=29.08h  fairness=0.343  jobs=20000  (40s)
+  [3] LoadBalance     ✓  wait=8.14h  p95=29.32h  fairness=0.346  jobs=20000  (42s)
+  [4] WorstFit        ✓  wait=13.26h  p95=50.41h  fairness=0.308  jobs=20000  (42s)
+  [5] Random          ✓  wait=6.46h  p95=33.97h  fairness=0.211  jobs=20000  (54s)
+  Window done in 257s  |  Elapsed: 35.3min  |  ETA: 32.6min
+
+----------------------------------------------------------------------------
+WINDOW 14/25 [P3W4]  Period 3  jobs [429,764 → 449,764]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=4.49h  p95=13.70h  fairness=0.462  jobs=20000  invalids=0  (32s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_234628/render_P3W4_PPO.txt
+  [2] FirstFit        ✓  wait=4.85h  p95=15.03h  fairness=0.465  jobs=20000  (17s)
+  [3] LoadBalance     ✓  wait=4.90h  p95=15.13h  fairness=0.464  jobs=20000  (18s)
+  [4] WorstFit        ✓  wait=15.44h  p95=33.54h  fairness=0.582  jobs=20000  (27s)
+  [5] Random          ✓  wait=12.63h  p95=28.65h  fairness=0.576  jobs=20000  (25s)
+  Window done in 118s  |  Elapsed: 37.3min  |  ETA: 29.3min
+
+----------------------------------------------------------------------------
+WINDOW 15/25 [P3W5]  Period 3  jobs [454,124 → 474,124]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=54.51h  p95=79.41h  fairness=0.790  jobs=20000  invalids=0  (98s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_234628/render_P3W5_PPO.txt
+  [2] FirstFit        ✓  wait=54.19h  p95=79.15h  fairness=0.790  jobs=20000  (82s)
+  [3] LoadBalance     ✓  wait=53.02h  p95=87.89h  fairness=0.747  jobs=20000  (176s)
+  [4] WorstFit        ✓  wait=92.44h  p95=135.43h  fairness=0.774  jobs=20000  (87s)
+  [5] Random          ✓  wait=87.65h  p95=127.96h  fairness=0.777  jobs=20000  (74s)
+  Window done in 517s  |  Elapsed: 45.9min  |  ETA: 30.6min
+
+----------------------------------------------------------------------------
+WINDOW 16/25 [P4W1]  Period 4  jobs [522,846 → 542,846]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=20.34h  p95=40.69h  fairness=0.635  jobs=20000  invalids=0  (64s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_234628/render_P4W1_PPO.txt
+  [2] FirstFit        ✓  wait=17.50h  p95=37.72h  fairness=0.584  jobs=20000  (43s)
+  [3] LoadBalance     ✓  wait=17.76h  p95=38.24h  fairness=0.585  jobs=20000  (43s)
+  [4] WorstFit        ✓  wait=18.34h  p95=38.42h  fairness=0.610  jobs=20000  (45s)
+  [5] Random          ✓  wait=18.44h  p95=38.28h  fairness=0.623  jobs=20000  (45s)
+  Window done in 240s  |  Elapsed: 49.9min  |  ETA: 28.1min
+
+----------------------------------------------------------------------------
+WINDOW 17/25 [P4W2]  Period 4  jobs [547,206 → 567,206]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=0.01h  p95=0.06h  fairness=0.050  jobs=20000  invalids=0  (21s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_234628/render_P4W2_PPO.txt
+  [2] FirstFit        ✓  wait=0.00h  p95=0.02h  fairness=0.018  jobs=20000  (6s)
+  [3] LoadBalance     ✓  wait=0.00h  p95=0.02h  fairness=0.016  jobs=20000  (6s)
+  [4] WorstFit        ✓  wait=0.21h  p95=1.22h  fairness=0.189  jobs=20000  (9s)
+  [5] Random          ✓  wait=0.67h  p95=3.63h  fairness=0.218  jobs=20000  (11s)
+  Window done in 54s  |  Elapsed: 50.8min  |  ETA: 23.9min
+
+----------------------------------------------------------------------------
+WINDOW 18/25 [P4W3]  Period 4  jobs [571,566 → 591,566]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=0.01h  p95=0.03h  fairness=0.040  jobs=20000  invalids=0  (22s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_234628/render_P4W3_PPO.txt
+  [2] FirstFit        ✓  wait=0.00h  p95=0.01h  fairness=0.021  jobs=20000  (7s)
+  [3] LoadBalance     ✓  wait=0.00h  p95=0.01h  fairness=0.021  jobs=20000  (7s)
+  [4] WorstFit        ✓  wait=0.47h  p95=2.79h  fairness=0.176  jobs=20000  (10s)
+  [5] Random          ✓  wait=1.09h  p95=6.76h  fairness=0.192  jobs=20000  (11s)
+  Window done in 57s  |  Elapsed: 51.8min  |  ETA: 20.1min
+
+----------------------------------------------------------------------------
+WINDOW 19/25 [P4W4]  Period 4  jobs [595,926 → 615,926]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=1.83h  p95=14.60h  fairness=0.151  jobs=20000  invalids=0  (26s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_234628/render_P4W4_PPO.txt
+  [2] FirstFit        ✓  wait=0.00h  p95=0.00h  fairness=0.019  jobs=20000  (6s)
+  [3] LoadBalance     ✓  wait=0.00h  p95=0.00h  fairness=0.020  jobs=20000  (6s)
+  [4] WorstFit        ✓  wait=1.95h  p95=14.94h  fairness=0.186  jobs=20000  (12s)
+  [5] Random          ✓  wait=0.48h  p95=5.27h  fairness=0.101  jobs=20000  (9s)
+  Window done in 60s  |  Elapsed: 52.8min  |  ETA: 16.7min
+
+----------------------------------------------------------------------------
+WINDOW 20/25 [P4W5]  Period 4  jobs [620,286 → 640,286]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=11.24h  p95=20.42h  fairness=0.620  jobs=20000  invalids=0  (44s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_234628/render_P4W5_PPO.txt
+  [2] FirstFit        ✓  wait=11.06h  p95=20.42h  fairness=0.615  jobs=20000  (28s)
+  [3] LoadBalance     ✓  wait=10.88h  p95=20.42h  fairness=0.610  jobs=20000  (29s)
+  [4] WorstFit        ✓  wait=20.47h  p95=36.38h  fairness=0.606  jobs=20000  (30s)
+  [5] Random          ✓  wait=20.79h  p95=35.94h  fairness=0.628  jobs=20000  (31s)
+  Window done in 163s  |  Elapsed: 55.5min  |  ETA: 13.9min
+
+----------------------------------------------------------------------------
+WINDOW 21/25 [P5W1]  Period 5  jobs [689,008 → 709,008]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=0.02h  p95=0.07h  fairness=0.102  jobs=20000  invalids=0  (22s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_234628/render_P5W1_PPO.txt
+  [2] FirstFit        ✓  wait=0.01h  p95=0.01h  fairness=0.025  jobs=20000  (7s)
+  [3] LoadBalance     ✓  wait=0.02h  p95=0.18h  fairness=0.127  jobs=20000  (8s)
+  [4] WorstFit        ✓  wait=1.21h  p95=5.78h  fairness=0.311  jobs=20000  (14s)
+  [5] Random          ✓  wait=0.83h  p95=4.13h  fairness=0.256  jobs=20000  (13s)
+  Window done in 65s  |  Elapsed: 56.6min  |  ETA: 10.8min
+
+----------------------------------------------------------------------------
+WINDOW 22/25 [P5W2]  Period 5  jobs [713,368 → 733,368]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=0.12h  p95=0.54h  fairness=0.299  jobs=20000  invalids=0  (26s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_234628/render_P5W2_PPO.txt
+  [2] FirstFit        ✓  wait=0.01h  p95=0.06h  fairness=0.222  jobs=20000  (7s)
+  [3] LoadBalance     ✓  wait=0.02h  p95=0.09h  fairness=0.223  jobs=20000  (8s)
+  [4] WorstFit        ✓  wait=2.13h  p95=9.26h  fairness=0.367  jobs=20000  (15s)
+  [5] Random          ✓  wait=2.54h  p95=9.54h  fairness=0.438  jobs=20000  (16s)
+  Window done in 72s  |  Elapsed: 57.8min  |  ETA: 7.9min
+
+----------------------------------------------------------------------------
+WINDOW 23/25 [P5W3]  Period 5  jobs [737,728 → 757,728]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=4.79h  p95=12.68h  fairness=0.055  jobs=20000  invalids=0  (30s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_234628/render_P5W3_PPO.txt
+  [2] FirstFit        ✓  wait=9.28h  p95=24.96h  fairness=0.113  jobs=20000  (17s)
+  [3] LoadBalance     ✓  wait=7.79h  p95=20.30h  fairness=0.088  jobs=20000  (15s)
+  [4] WorstFit        ✓  wait=10.78h  p95=23.10h  fairness=0.119  jobs=20000  (18s)
+  [5] Random          ✓  wait=7.41h  p95=15.35h  fairness=0.061  jobs=20000  (14s)
+  Window done in 94s  |  Elapsed: 59.3min  |  ETA: 5.2min
+
+----------------------------------------------------------------------------
+WINDOW 24/25 [P5W4]  Period 5  jobs [762,088 → 782,088]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=16.04h  p95=40.53h  fairness=0.475  jobs=20000  invalids=0  (37s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_234628/render_P5W4_PPO.txt
+  [2] FirstFit        ✓  wait=16.14h  p95=44.81h  fairness=0.431  jobs=20000  (20s)
+  [3] LoadBalance     ✓  wait=17.40h  p95=49.01h  fairness=0.433  jobs=20000  (21s)
+  [4] WorstFit        ✓  wait=14.83h  p95=40.31h  fairness=0.438  jobs=20000  (20s)
+  [5] Random          ✓  wait=19.83h  p95=54.79h  fairness=0.445  jobs=20000  (22s)
+  Window done in 119s  |  Elapsed: 61.3min  |  ETA: 2.6min
+
+----------------------------------------------------------------------------
+WINDOW 25/25 [P5W5]  Period 5  jobs [786,448 → 806,448]
+----------------------------------------------------------------------------
+  [1] PPO         ✓  wait=0.29h  p95=1.12h  fairness=0.136  jobs=20000  invalids=0  (26s)
+    Render → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_234628/render_P5W5_PPO.txt
+  [2] FirstFit        ✓  wait=0.14h  p95=0.36h  fairness=0.037  jobs=20000  (9s)
+  [3] LoadBalance     ✓  wait=0.14h  p95=0.36h  fairness=0.037  jobs=20000  (9s)
+  [4] WorstFit        ✓  wait=0.59h  p95=1.47h  fairness=0.082  jobs=20000  (12s)
+  [5] Random          ✓  wait=0.85h  p95=2.64h  fairness=0.133  jobs=20000  (12s)
+  Window done in 68s  |  Elapsed: 62.4min  |  ETA: 0.0min
+
+==========================================================================================================================================
+AVERAGED RESULTS (25 windows x 20,000 jobs)
+==========================================================================================================================================
+Method                Wait(h)  P95Wait  Slowdown   CoreW%   MemW%  Fairness   Std%   Lrg%   Hug%   GPU%  avgInf    Jobs  DefR  DefE   DefF
+------------------------------------------------------------------------------------------------------------------------------------------
+PPO                     13.32    32.34    321.22     73.3    18.6     0.412   16.3   16.8   12.3   21.1    0.7   19999  1129  1129      0
+FirstFit                13.66    33.51    328.43     73.3    19.8     0.377   15.7   18.2   17.7   25.9    0.0   19999     0     0      0
+LoadBalance             13.25    32.94    323.70     73.3    20.2     0.379   15.4   20.9   20.8   26.5    0.0   19999     0     0      0
+WorstFit                18.52    42.70    445.55     73.3    25.0     0.449   13.1   29.0   30.6   37.3    0.0   19999     0     0      0
+Random                  17.62    40.16    426.39     73.3    24.8     0.449   13.4   27.8   29.9   36.0    0.0   19999   128   128      0
+
+=========================================================================================================
+PPO vs First-Fit  (averaged across all windows)
+=========================================================================================================
+
+----------------------------------------------------------------------------
+DISTRIBUTION ACROSS ALL WINDOWS  [Wait time (h)]  (mean ± std  |  min → max)
+----------------------------------------------------------------------------
+  PPO                         13.32 ± 17.43  |    0.01 →  66.54
+  FirstFit                    13.66 ± 18.26  |    0.00 →  59.59
+  LoadBalance                 13.25 ± 17.46  |    0.00 →  60.33
+  WorstFit                    18.52 ± 24.31  |    0.21 →  92.44
+  Random                      17.62 ± 23.32  |    0.48 →  87.65
+
+----------------------------------------------------------------------------
+DISTRIBUTION ACROSS ALL WINDOWS  [P95 wait time (h)]  (mean ± std  |  min → max)
+----------------------------------------------------------------------------
+  PPO                         32.34 ± 36.61  |    0.03 → 134.71
+  FirstFit                    33.51 ± 41.47  |    0.00 → 161.64
+  LoadBalance                 32.94 ± 39.45  |    0.00 → 147.56
+  WorstFit                    42.70 ± 44.42  |    1.22 → 147.24
+  Random                      40.16 ± 42.96  |    2.11 → 138.88
+
+----------------------------------------------------------------------------
+DISTRIBUTION ACROSS ALL WINDOWS  [Slowdown]  (mean ± std  |  min → max)
+----------------------------------------------------------------------------
+  PPO                        321.22 ± 525.52  |    1.24 → 2217.73
+  FirstFit                   328.43 ± 570.34  |    1.01 → 2527.91
+  LoadBalance                323.70 ± 557.81  |    1.01 → 2467.32
+  WorstFit                   445.55 ± 622.49  |    3.76 → 2296.14
+  Random                     426.39 ± 603.69  |    5.65 → 2264.81
+
+----------------------------------------------------------------------------
+PER-PERIOD BREAKDOWN  [avg_wait_time_h]
+----------------------------------------------------------------------------
+  Period 1:
+    PPO                   wait=12.22h  p95=48.64h  slowdown=520.08
+    FirstFit              wait=13.75h  p95=53.16h  slowdown=565.55
+    LoadBalance           wait=12.66h  p95=49.43h  slowdown=557.58
+    WorstFit              wait=13.28h  p95=52.61h  slowdown=556.40
+    Random                wait=13.08h  p95=50.59h  slowdown=552.32
+  Period 2:
+    PPO                   wait=29.88h  p95=62.07h  slowdown=624.47
+    FirstFit              wait=30.17h  p95=63.61h  slowdown=621.37
+    LoadBalance           wait=29.44h  p95=62.60h  slowdown=590.06
+    WorstFit              wait=40.34h  p95=81.37h  slowdown=818.04
+    Random                wait=38.36h  p95=75.66h  slowdown=790.22
+  Period 3:
+    PPO                   wait=13.54h  p95=24.86h  slowdown=185.21
+    FirstFit              wait=13.53h  p95=25.12h  slowdown=184.65
+    LoadBalance           wait=13.37h  p95=26.94h  slowdown=189.27
+    WorstFit              wait=24.77h  p95=44.80h  slowdown=399.49
+    Random                wait=22.09h  p95=39.30h  slowdown=318.14
+  Period 4:
+    PPO                   wait=6.69h  p95=15.16h  slowdown=147.47
+    FirstFit              wait=5.71h  p95=11.63h  slowdown=134.58
+    LoadBalance           wait=5.73h  p95=11.74h  slowdown=132.25
+    WorstFit              wait=8.29h  p95=18.75h  slowdown=249.41
+    Random                wait=8.30h  p95=17.98h  slowdown=249.65
+  Period 5:
+    PPO                   wait=4.25h  p95=10.99h  slowdown=128.87
+    FirstFit              wait=5.12h  p95=14.04h  slowdown=136.01
+    LoadBalance           wait=5.07h  p95=13.99h  slowdown=149.32
+    WorstFit              wait=5.91h  p95=15.99h  slowdown=204.41
+    Random                wait=6.29h  p95=17.29h  slowdown=221.60
+
+----------------------------------------------------------------------------
+PER-WINDOW DETAIL  [wait_h]
+----------------------------------------------------------------------------
+Method                  P1W1    P1W2    P1W3    P1W4    P1W5    P2W1    P2W2    P2W3    P2W4    P2W5    P3W1    P3W2    P3W3    P3W4    P3W5    P4W1    P4W2    P4W3    P4W4    P4W5    P5W1    P5W2    P5W3    P5W4    P5W5
+PPO                     4.3h   37.0h    1.7h    9.2h    8.9h   15.2h   66.5h   24.3h   36.1h    7.3h    0.9h    0.3h    7.4h    4.5h   54.5h   20.3h    0.0h    0.0h    1.8h   11.2h    0.0h    0.1h    4.8h   16.0h    0.3h
+FirstFit                2.3h   47.5h    1.2h    9.1h    8.6h   13.3h   59.6h   19.8h   51.1h    7.1h    0.6h    0.2h    7.8h    4.8h   54.2h   17.5h    0.0h    0.0h    0.0h   11.1h    0.0h    0.0h    9.3h   16.1h    0.1h
+LoadBalance             2.7h   41.9h    1.4h    9.2h    8.1h    8.5h   60.3h   22.4h   45.6h   10.3h    0.6h    0.2h    8.1h    4.9h   53.0h   17.8h    0.0h    0.0h    0.0h   10.9h    0.0h    0.0h    7.8h   17.4h    0.1h
+WorstFit                5.0h   37.2h    2.7h   11.4h   10.0h   14.9h   88.8h   27.0h   47.2h   23.8h    1.8h    0.9h   13.3h   15.4h   92.4h   18.3h    0.2h    0.5h    1.9h   20.5h    1.2h    2.1h   10.8h   14.8h    0.6h
+Random                  4.4h   36.3h    2.3h   12.1h   10.3h   14.3h   79.2h   26.2h   57.1h   15.1h    2.7h    1.0h    6.5h   12.6h   87.7h   18.4h    0.7h    1.1h    0.5h   20.8h    0.8h    2.5h    7.4h   19.8h    0.9h
+
+  Per-window  : /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_234628/eval14_per_window_20261012_234628.json
+  Averaged    : /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_234628/eval14_averaged_20261012_234628.json
+  By period   : /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_234628/eval14_by_period_20261012_234628.json
+
+----------------------------------------------------------------------------
+Generating plots...
+  Bar chart:   comparison_bar.png
+  Radar chart: comparison_radar.png
+  Utilization: utilization.png
+  Fairness:    fairness_bar.png
+  Plots saved → /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_234628
+  Per-window wait: eval_per_window_wait.png
+  Plots       : /home/jp_abreu/DRL-Project/results/eagle/evaluation/plots14_20261012_234628
+
+  Total time  : 62.5 min
+
+============================================================================
+STRATIFIED EVALUATION COMPLETE
+============================================================================
+  OK in 3781s  (min jobs completed: 19996)
+  Checkpoint: /home/jp_abreu/DRL-Project/checkpoints/ppo_eagle_v19{args.seed}/PPO_eagle-scheduler_afc35_00000_0_2026-07-30_01-50-40/checkpoint_000014/policies/default_policy/policy_state.pkl
+
+========================================================
+SWEEP COMPLETE  2026-10-13 00:48:52
+Logs: /home/jp_abreu/analyse_logs/eagle/test/run_176008
+All 6 configs OK.

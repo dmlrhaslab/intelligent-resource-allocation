@@ -1,0 +1,3318 @@
+Python: /home/jp_abreu/venv/bin/python
+
+========================================================
+CONFIG  episode-jobs=5000  warmup=0
+Log     /home/jp_abreu/analyse_logs/eagle/test/run_176002/5000jobs_warmup0.log
+Started 2026-10-12 20:53:38
+========================================================
+2026-10-12 20:54:13,672	INFO worker.py:2023 -- Started a local Ray instance.
+/home/jp_abreu/venv/lib64/python3.11/site-packages/ray/_private/worker.py:2062: FutureWarning: Tip: In future versions of Ray, Ray will no longer override accelerator visible devices env var if num_gpus=0 or num_gpus=None (default). To enable this behavior and turn off this error message, set RAY_ACCEL_ENV_VAR_OVERRIDE_ON_ZERO=0
+  warnings.warn(
+[36m(pid=gcs_server)[0m [2026-10-12 20:54:37,044 E 2775332 2775332] (gcs_server) gcs_server.cc:303: Failed to establish connection to the event+metrics exporter agent. Events and metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+[33m(raylet)[0m [2026-10-12 20:54:43,633 E 2775627 2775627] (raylet) main.cc:979: Failed to establish connection to the metrics exporter agent. Metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+[2026-10-12 20:54:48,607 E 2774420 2775675] core_worker_process.cc:837: Failed to establish connection to the metrics exporter agent. Metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+[36m(pid=2775676)[0m [2026-10-12 20:54:48,601 E 2775676 2775898] core_worker_process.cc:837: Failed to establish connection to the metrics exporter agent. Metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+
+============================================================================
+EAGLE EVALUATION - Co-allocation (SetTransformer, stratified)
+============================================================================
+
+Test set            : data/Eagle/processed/eagle_test_coalloc.parquet
+Test jobs           : 830,173
+Period              : 2022-09-18 22:22:28 → 2023-02-21 23:20:14
+Episode jobs        : 5,000
+Periods             : 5
+Windows per period  : 5
+Total windows       : 25
+DQN comparison      : disabled (use --dqn to enable)
+Warmup              . 0.0 
+
+Evaluation windows:
+  [P1W1] Period 1  jobs [26,839 → 31,839]
+  [P1W2] Period 1  jobs [53,678 → 58,678]
+  [P1W3] Period 1  jobs [80,517 → 85,517]
+  [P1W4] Period 1  jobs [107,356 → 112,356]
+  [P1W5] Period 1  jobs [134,195 → 139,195]
+  [P2W1] Period 2  jobs [192,873 → 197,873]
+  [P2W2] Period 2  jobs [219,712 → 224,712]
+  [P2W3] Period 2  jobs [246,551 → 251,551]
+  [P2W4] Period 2  jobs [273,390 → 278,390]
+  [P2W5] Period 2  jobs [300,229 → 305,229]
+  [P3W1] Period 3  jobs [358,907 → 363,907]
+  [P3W2] Period 3  jobs [385,746 → 390,746]
+  [P3W3] Period 3  jobs [412,585 → 417,585]
+  [P3W4] Period 3  jobs [439,424 → 444,424]
+  [P3W5] Period 3  jobs [466,263 → 471,263]
+  [P4W1] Period 4  jobs [524,941 → 529,941]
+  [P4W2] Period 4  jobs [551,780 → 556,780]
+  [P4W3] Period 4  jobs [578,619 → 583,619]
+  [P4W4] Period 4  jobs [605,458 → 610,458]
+  [P4W5] Period 4  jobs [632,297 → 637,297]
+  [P5W1] Period 5  jobs [690,975 → 695,975]
+  [P5W2] Period 5  jobs [717,814 → 722,814]
+  [P5W3] Period 5  jobs [744,653 → 749,653]
+  [P5W4] Period 5  jobs [771,492 → 776,492]
+  [P5W5] Period 5  jobs [798,331 → 803,331]
+
+Loading test dataset...
+  Dataset in object store: 27 MB (830,173 jobs)
+  [PPO] Experiment : PPO_eagle-coalloc_416d3_00000_0_2026-08-03_00-38-25
+  [PPO] Checkpoint : checkpoint_000014
+
+Loading PPO policy (once, reused across all windows)...
+  Loading policy from: /home/jp_abreu/DRL-Project/checkpoints/ppo_eagle_coalloc_v7/PPO_eagle-coalloc_416d3_00000_0_2026-08-03_00-38-25/checkpoint_000014/policies/default_policy/policy_state.pkl
+  Inferred: mlp_input=440, rest_dim=56, obs_dim=408, n_actions=9
+[SetTransformer Eagle] obs_dim=408 | waiting_dim=224 | running_dim=128 | rest_dim=56 | mlp_input=440 | outputs=9
+  Matched keys: 18/18
+  set_transformer_eval_ppo loaded (obs_dim=408, n_actions=9)
+
+[EagleCoallocV2] obs_dim = 408
+
+  [PPO] Checkpoint obs_dim  = 408
+  [PPO] Environment obs_dim = 408
+  OK obs_dim matched
+
+
+----------------------------------------------------------------------------
+WINDOW 1/25 [P1W1]  Period 1  jobs [26,839 → 31,839]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 5000 jobs · wait=0.00h · half=13.3% · coloc=49.9% · defer=0.0% · invalids=0  (5000 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=5000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=5000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=5000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=5000  wait=0.00h
+  Window done in 13s  |  Elapsed: 0.4min  |  ETA: 10.1min
+
+----------------------------------------------------------------------------
+WINDOW 2/25 [P1W2]  Period 1  jobs [53,678 → 58,678]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 5000 jobs · wait=0.12h · half=42.4% · coloc=64.1% · defer=8.0% · invalids=0  (5433 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=5000  wait=0.13h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=5000  wait=0.10h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=5000  wait=0.10h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=5000  wait=0.14h
+  Window done in 14s  |  Elapsed: 0.7min  |  ETA: 7.6min
+
+----------------------------------------------------------------------------
+WINDOW 3/25 [P1W3]  Period 1  jobs [80,517 → 85,517]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 5000 jobs · wait=0.05h · half=53.9% · coloc=60.0% · defer=10.7% · invalids=0  (5596 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=5000  wait=0.06h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=5000  wait=0.01h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=5000  wait=0.01h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=5000  wait=0.08h
+  Window done in 14s  |  Elapsed: 0.9min  |  ETA: 6.6min
+
+----------------------------------------------------------------------------
+WINDOW 4/25 [P1W4]  Period 1  jobs [107,356 → 112,356]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 5000 jobs · wait=0.00h · half=84.6% · coloc=61.5% · defer=0.0% · invalids=0  (5000 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=5000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=5000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=5000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=5000  wait=9.22h
+  Window done in 17s  |  Elapsed: 1.2min  |  ETA: 6.2min
+
+----------------------------------------------------------------------------
+WINDOW 5/25 [P1W5]  Period 1  jobs [134,195 → 139,195]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 5000 jobs · wait=0.00h · half=25.7% · coloc=55.3% · defer=3.4% · invalids=0  (5174 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=5000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=5000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=5000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=5000  wait=0.00h
+  Window done in 12s  |  Elapsed: 1.4min  |  ETA: 5.5min
+
+----------------------------------------------------------------------------
+WINDOW 6/25 [P2W1]  Period 2  jobs [192,873 → 197,873]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 5000 jobs · wait=0.00h · half=56.9% · coloc=52.4% · defer=0.0% · invalids=0  (5000 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=5000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=5000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=5000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=5000  wait=0.75h
+  Window done in 15s  |  Elapsed: 1.6min  |  ETA: 5.2min
+
+----------------------------------------------------------------------------
+WINDOW 7/25 [P2W2]  Period 2  jobs [219,712 → 224,712]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 5000 jobs · wait=2.75h · half=45.8% · coloc=76.7% · defer=12.4% · invalids=0  (5709 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=5000  wait=3.56h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=5000  wait=2.30h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=5000  wait=2.30h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=5000  wait=3.08h
+  Window done in 28s  |  Elapsed: 2.1min  |  ETA: 5.4min
+
+----------------------------------------------------------------------------
+WINDOW 8/25 [P2W3]  Period 2  jobs [246,551 → 251,551]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 5000 jobs · wait=0.14h · half=66.8% · coloc=64.9% · defer=1.9% · invalids=0  (5098 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=5000  wait=0.44h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=5000  wait=0.03h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=5000  wait=0.01h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=5000  wait=0.28h
+  Window done in 20s  |  Elapsed: 2.4min  |  ETA: 5.2min
+
+----------------------------------------------------------------------------
+WINDOW 9/25 [P2W4]  Period 2  jobs [273,390 → 278,390]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 5000 jobs · wait=1.86h · half=44.8% · coloc=59.9% · defer=0.5% · invalids=0  (5025 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=5000  wait=1.77h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=5000  wait=1.44h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=5000  wait=2.11h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=5000  wait=1.89h
+  Window done in 30s  |  Elapsed: 2.9min  |  ETA: 5.2min
+
+----------------------------------------------------------------------------
+WINDOW 10/25 [P2W5]  Period 2  jobs [300,229 → 305,229]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 5000 jobs · wait=0.00h · half=78.0% · coloc=60.2% · defer=0.0% · invalids=0  (5000 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=5000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=5000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=5000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=5000  wait=2.36h
+  Window done in 16s  |  Elapsed: 3.2min  |  ETA: 4.8min
+
+----------------------------------------------------------------------------
+WINDOW 11/25 [P3W1]  Period 3  jobs [358,907 → 363,907]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 5000 jobs · wait=0.00h · half=87.8% · coloc=56.2% · defer=0.0% · invalids=0  (5000 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=5000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=5000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=5000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=5000  wait=0.00h
+  Window done in 11s  |  Elapsed: 3.4min  |  ETA: 4.3min
+
+----------------------------------------------------------------------------
+WINDOW 12/25 [P3W2]  Period 3  jobs [385,746 → 390,746]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 5000 jobs · wait=0.00h · half=100.0% · coloc=72.7% · defer=0.0% · invalids=0  (5000 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=5000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=5000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=5000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=5000  wait=0.00h
+  Window done in 12s  |  Elapsed: 3.6min  |  ETA: 3.9min
+
+----------------------------------------------------------------------------
+WINDOW 13/25 [P3W3]  Period 3  jobs [412,585 → 417,585]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 5000 jobs · wait=0.00h · half=92.3% · coloc=78.1% · defer=0.0% · invalids=0  (5000 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=5000  wait=0.04h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=5000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=5000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=5000  wait=0.05h
+  Window done in 11s  |  Elapsed: 3.8min  |  ETA: 3.5min
+
+----------------------------------------------------------------------------
+WINDOW 14/25 [P3W4]  Period 3  jobs [439,424 → 444,424]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 5000 jobs · wait=0.01h · half=66.5% · coloc=67.7% · defer=0.2% · invalids=0  (5008 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=5000  wait=0.94h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=5000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=5000  wait=0.46h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=5000  wait=0.85h
+  Window done in 21s  |  Elapsed: 4.1min  |  ETA: 3.2min
+
+----------------------------------------------------------------------------
+WINDOW 15/25 [P3W5]  Period 3  jobs [466,263 → 471,263]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 5000 jobs · wait=0.00h · half=47.7% · coloc=54.8% · defer=0.2% · invalids=0  (5009 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=5000  wait=0.01h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=5000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=5000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=5000  wait=0.09h
+  Window done in 12s  |  Elapsed: 4.3min  |  ETA: 2.9min
+
+----------------------------------------------------------------------------
+WINDOW 16/25 [P4W1]  Period 4  jobs [524,941 → 529,941]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 5000 jobs · wait=0.00h · half=10.0% · coloc=52.4% · defer=0.0% · invalids=0  (5000 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=5000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=5000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=5000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=5000  wait=0.00h
+  Window done in 12s  |  Elapsed: 4.5min  |  ETA: 2.5min
+
+----------------------------------------------------------------------------
+WINDOW 17/25 [P4W2]  Period 4  jobs [551,780 → 556,780]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 5000 jobs · wait=0.00h · half=61.7% · coloc=75.6% · defer=0.0% · invalids=0  (5000 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=5000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=5000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=5000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=5000  wait=0.00h
+  Window done in 11s  |  Elapsed: 4.7min  |  ETA: 2.2min
+
+----------------------------------------------------------------------------
+WINDOW 18/25 [P4W3]  Period 4  jobs [578,619 → 583,619]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 5000 jobs · wait=0.00h · half=90.6% · coloc=78.8% · defer=0.0% · invalids=0  (5000 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=5000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=5000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=5000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=5000  wait=0.15h
+  Window done in 10s  |  Elapsed: 4.9min  |  ETA: 1.9min
+
+----------------------------------------------------------------------------
+WINDOW 19/25 [P4W4]  Period 4  jobs [605,458 → 610,458]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 5000 jobs · wait=0.03h · half=63.2% · coloc=79.1% · defer=2.2% · invalids=0  (5114 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=5000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=5000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=5000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=5000  wait=0.07h
+  Window done in 12s  |  Elapsed: 5.1min  |  ETA: 1.6min
+
+----------------------------------------------------------------------------
+WINDOW 20/25 [P4W5]  Period 4  jobs [632,297 → 637,297]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 5000 jobs · wait=0.00h · half=95.4% · coloc=78.6% · defer=0.0% · invalids=0  (5000 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=5000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=5000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=5000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=5000  wait=1.65h
+  Window done in 11s  |  Elapsed: 5.3min  |  ETA: 1.3min
+
+----------------------------------------------------------------------------
+WINDOW 21/25 [P5W1]  Period 5  jobs [690,975 → 695,975]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 5000 jobs · wait=0.00h · half=93.8% · coloc=75.4% · defer=0.0% · invalids=0  (5000 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=5000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=5000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=5000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=5000  wait=0.01h
+  Window done in 11s  |  Elapsed: 5.4min  |  ETA: 1.0min
+
+----------------------------------------------------------------------------
+WINDOW 22/25 [P5W2]  Period 5  jobs [717,814 → 722,814]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 5000 jobs · wait=0.00h · half=56.8% · coloc=67.9% · defer=0.0% · invalids=0  (5000 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=5000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=5000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=5000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=5000  wait=7.99h
+  Window done in 13s  |  Elapsed: 5.7min  |  ETA: 0.8min
+
+----------------------------------------------------------------------------
+WINDOW 23/25 [P5W3]  Period 5  jobs [744,653 → 749,653]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 5000 jobs · wait=0.00h · half=60.1% · coloc=59.3% · defer=1.5% · invalids=0  (5076 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=5000  wait=0.02h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=5000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=5000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=5000  wait=0.74h
+  Window done in 12s  |  Elapsed: 5.9min  |  ETA: 0.5min
+
+----------------------------------------------------------------------------
+WINDOW 24/25 [P5W4]  Period 5  jobs [771,492 → 776,492]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 5000 jobs · wait=0.04h · half=68.4% · coloc=58.7% · defer=1.6% · invalids=0  (5079 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=5000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=5000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=5000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=5000  wait=0.39h
+  Window done in 14s  |  Elapsed: 6.1min  |  ETA: 0.3min
+
+----------------------------------------------------------------------------
+WINDOW 25/25 [P5W5]  Period 5  jobs [798,331 → 803,331]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 5000 jobs · wait=0.00h · half=88.3% · coloc=82.8% · defer=0.0% · invalids=0  (5000 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=5000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=5000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=5000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=5000  wait=0.00h
+  Window done in 11s  |  Elapsed: 6.3min  |  ETA: 0.0min
+
+===================================================================================================================
+AVERAGED RESULTS (25 windows × 5,000 jobs)
+===================================================================================================================
+Method                    Wait(h)   Slowdown     CoreW%      MemW%      Half%    ColocR%     Defer%   Invalids
+-------------------------------------------------------------------------------------------------------------------
+PPO                          0.20      7.445       69.7       37.3       63.8       65.7        1.7          0
+FirstFit                     0.28      9.673       71.9       55.1        0.0        0.0        0.0          0
+BestFitCoalloc               0.16      4.382       70.1       35.5       50.4       65.7        0.0          0
+GreedyCoalloc                0.20     11.454       69.7       37.2       63.2       66.7        0.0          0
+Random                       1.19     85.592       70.8       57.3       29.6       65.2        0.0          0
+===================================================================================================================
+
+=================================================================
+PPO Inference Latency
+=================================================================
+  Total inference time : 3.59 s
+  Avg per step         : 0.705 ms
+  P50 (median)         : 0.675 ms
+  P95                  : 0.713 ms
+  P99                  : 1.620 ms
+
+----------------------------------------------------------------------------
+DISTRIBUTION ACROSS ALL WINDOWS  [Wait time (h)]  (mean ± std  |  min → max)
+----------------------------------------------------------------------------
+  PPO                          0.20 ±  0.63  |    0.00 →   2.75
+  FirstFit                     0.28 ±  0.77  |    0.00 →   3.56
+  BestFitCoalloc               0.16 ±  0.52  |    0.00 →   2.30
+  GreedyCoalloc                0.20 ±  0.60  |    0.00 →   2.30
+  Random                       1.19 ±  2.34  |    0.00 →   9.22
+
+----------------------------------------------------------------------------
+DISTRIBUTION ACROSS ALL WINDOWS  [Slowdown]  (mean ± std  |  min → max)
+----------------------------------------------------------------------------
+  PPO                          7.45 ± 26.02  |    1.00 → 132.95
+  FirstFit                     9.67 ± 25.31  |    1.00 → 114.52
+  BestFitCoalloc               4.38 ± 13.28  |    1.00 →  67.43
+  GreedyCoalloc               11.45 ± 36.72  |    1.00 → 179.86
+  Random                      85.59 ± 323.91  |    1.00 → 1664.24
+
+----------------------------------------------------------------------------
+PER-PERIOD BREAKDOWN  [avg_wait_time_h]
+----------------------------------------------------------------------------
+  Period 1:
+    PPO                   wait=0.04h  slowdown=1.24
+    FirstFit              wait=0.04h  slowdown=1.26
+    BestFitCoalloc        wait=0.02h  slowdown=1.14
+    GreedyCoalloc         wait=0.02h  slowdown=1.14
+    Random                wait=1.89h  slowdown=5.64
+  Period 2:
+    PPO                   wait=0.95h  slowdown=32.62
+    FirstFit              wait=1.15h  slowdown=21.32
+    BestFitCoalloc        wait=0.75h  slowdown=17.76
+    GreedyCoalloc         wait=0.89h  slowdown=40.19
+    Random                wait=1.67h  slowdown=34.27
+  Period 3:
+    PPO                   wait=0.00h  slowdown=1.04
+    FirstFit              wait=0.20h  slowdown=23.78
+    BestFitCoalloc        wait=0.00h  slowdown=1.00
+    GreedyCoalloc         wait=0.09h  slowdown=13.93
+    Random                wait=0.20h  slowdown=21.67
+  Period 4:
+    PPO                   wait=0.01h  slowdown=1.01
+    FirstFit              wait=0.00h  slowdown=1.00
+    BestFitCoalloc        wait=0.00h  slowdown=1.00
+    GreedyCoalloc         wait=0.00h  slowdown=1.00
+    Random                wait=0.37h  slowdown=19.34
+  Period 5:
+    PPO                   wait=0.01h  slowdown=1.32
+    FirstFit              wait=0.00h  slowdown=1.01
+    BestFitCoalloc        wait=0.00h  slowdown=1.01
+    GreedyCoalloc         wait=0.00h  slowdown=1.01
+    Random                wait=1.83h  slowdown=347.03
+
+----------------------------------------------------------------------------
+PER-WINDOW DETAIL  [wait_h]
+----------------------------------------------------------------------------
+Method                    P1W1    P1W2    P1W3    P1W4    P1W5    P2W1    P2W2    P2W3    P2W4    P2W5    P3W1    P3W2    P3W3    P3W4    P3W5    P4W1    P4W2    P4W3    P4W4    P4W5    P5W1    P5W2    P5W3    P5W4    P5W5
+PPO                       0.0h    0.1h    0.0h    0.0h    0.0h    0.0h    2.7h    0.1h    1.9h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h
+FirstFit                  0.0h    0.1h    0.1h    0.0h    0.0h    0.0h    3.6h    0.4h    1.8h    0.0h    0.0h    0.0h    0.0h    0.9h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h
+BestFitCoalloc            0.0h    0.1h    0.0h    0.0h    0.0h    0.0h    2.3h    0.0h    1.4h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h
+GreedyCoalloc             0.0h    0.1h    0.0h    0.0h    0.0h    0.0h    2.3h    0.0h    2.1h    0.0h    0.0h    0.0h    0.0h    0.5h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h
+Random                    0.0h    0.1h    0.1h    9.2h    0.0h    0.8h    3.1h    0.3h    1.9h    2.4h    0.0h    0.0h    0.0h    0.9h    0.1h    0.0h    0.0h    0.1h    0.1h    1.7h    0.0h    8.0h    0.7h    0.4h    0.0h
+
+----------------------------------------------------------------------------
+Generating plots...
+  Bar chart:   comparison_bar.png
+  Radar chart: comparison_radar.png
+  Plots saved → /home/jp_abreu/DRL-Project/results/eagle/evaluation_coalloc/plots16_20261012_205419
+  Metrics saved: /home/jp_abreu/DRL-Project/results/eagle/evaluation_coalloc/plots16_20261012_205419/eval_averaged_20261012_205419.json
+  Plot → /home/jp_abreu/DRL-Project/results/eagle/evaluation_coalloc/plots16_20261012_205419/eval_ppo_action_dist.png
+  Per-window wait: eval_per_window_wait.png
+
+  Per-window : /home/jp_abreu/DRL-Project/results/eagle/evaluation_coalloc/plots16_20261012_205419/eval_per_window_20261012_205419.json
+  By period  : /home/jp_abreu/DRL-Project/results/eagle/evaluation_coalloc/plots16_20261012_205419/eval_by_period_20261012_205419.json
+  Plots      : /home/jp_abreu/DRL-Project/results/eagle/evaluation_coalloc/plots16_20261012_205419
+
+  Total time  : 6.3 min
+
+============================================================================
+EVALUATION COMPLETE
+============================================================================
+  OK in 410s  (min jobs completed: 5000)
+  Checkpoint: /home/jp_abreu/DRL-Project/checkpoints/ppo_eagle_coalloc_v7/PPO_eagle-coalloc_416d3_00000_0_2026-08-03_00-38-25/checkpoint_000014/policies/default_policy/policy_state.pkl
+
+========================================================
+CONFIG  episode-jobs=10000  warmup=0
+Log     /home/jp_abreu/analyse_logs/eagle/test/run_176002/10000jobs_warmup0.log
+Started 2026-10-12 21:00:32
+========================================================
+2026-10-12 21:01:08,161	INFO worker.py:2023 -- Started a local Ray instance.
+/home/jp_abreu/venv/lib64/python3.11/site-packages/ray/_private/worker.py:2062: FutureWarning: Tip: In future versions of Ray, Ray will no longer override accelerator visible devices env var if num_gpus=0 or num_gpus=None (default). To enable this behavior and turn off this error message, set RAY_ACCEL_ENV_VAR_OVERRIDE_ON_ZERO=0
+  warnings.warn(
+[36m(pid=gcs_server)[0m [2026-10-12 21:01:31,521 E 2789614 2789614] (gcs_server) gcs_server.cc:303: Failed to establish connection to the event+metrics exporter agent. Events and metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+[33m(raylet)[0m [2026-10-12 21:01:38,101 E 2789940 2789940] (raylet) main.cc:979: Failed to establish connection to the metrics exporter agent. Metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+[2026-10-12 21:01:43,103 E 2788458 2789988] core_worker_process.cc:837: Failed to establish connection to the metrics exporter agent. Metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+[36m(pid=2789989)[0m [2026-10-12 21:01:43,099 E 2789989 2790211] core_worker_process.cc:837: Failed to establish connection to the metrics exporter agent. Metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+
+============================================================================
+EAGLE EVALUATION - Co-allocation (SetTransformer, stratified)
+============================================================================
+
+Test set            : data/Eagle/processed/eagle_test_coalloc.parquet
+Test jobs           : 830,173
+Period              : 2022-09-18 22:22:28 → 2023-02-21 23:20:14
+Episode jobs        : 10,000
+Periods             : 5
+Windows per period  : 5
+Total windows       : 25
+DQN comparison      : disabled (use --dqn to enable)
+Warmup              . 0.0 
+
+Evaluation windows:
+  [P1W1] Period 1  jobs [26,005 → 36,005]
+  [P1W2] Period 1  jobs [52,010 → 62,010]
+  [P1W3] Period 1  jobs [78,015 → 88,015]
+  [P1W4] Period 1  jobs [104,020 → 114,020]
+  [P1W5] Period 1  jobs [130,025 → 140,025]
+  [P2W1] Period 2  jobs [192,039 → 202,039]
+  [P2W2] Period 2  jobs [218,044 → 228,044]
+  [P2W3] Period 2  jobs [244,049 → 254,049]
+  [P2W4] Period 2  jobs [270,054 → 280,054]
+  [P2W5] Period 2  jobs [296,059 → 306,059]
+  [P3W1] Period 3  jobs [358,073 → 368,073]
+  [P3W2] Period 3  jobs [384,078 → 394,078]
+  [P3W3] Period 3  jobs [410,083 → 420,083]
+  [P3W4] Period 3  jobs [436,088 → 446,088]
+  [P3W5] Period 3  jobs [462,093 → 472,093]
+  [P4W1] Period 4  jobs [524,107 → 534,107]
+  [P4W2] Period 4  jobs [550,112 → 560,112]
+  [P4W3] Period 4  jobs [576,117 → 586,117]
+  [P4W4] Period 4  jobs [602,122 → 612,122]
+  [P4W5] Period 4  jobs [628,127 → 638,127]
+  [P5W1] Period 5  jobs [690,141 → 700,141]
+  [P5W2] Period 5  jobs [716,146 → 726,146]
+  [P5W3] Period 5  jobs [742,151 → 752,151]
+  [P5W4] Period 5  jobs [768,156 → 778,156]
+  [P5W5] Period 5  jobs [794,161 → 804,161]
+
+Loading test dataset...
+  Dataset in object store: 27 MB (830,173 jobs)
+  [PPO] Experiment : PPO_eagle-coalloc_416d3_00000_0_2026-08-03_00-38-25
+  [PPO] Checkpoint : checkpoint_000014
+
+Loading PPO policy (once, reused across all windows)...
+  Loading policy from: /home/jp_abreu/DRL-Project/checkpoints/ppo_eagle_coalloc_v7/PPO_eagle-coalloc_416d3_00000_0_2026-08-03_00-38-25/checkpoint_000014/policies/default_policy/policy_state.pkl
+  Inferred: mlp_input=440, rest_dim=56, obs_dim=408, n_actions=9
+[SetTransformer Eagle] obs_dim=408 | waiting_dim=224 | running_dim=128 | rest_dim=56 | mlp_input=440 | outputs=9
+  Matched keys: 18/18
+  set_transformer_eval_ppo loaded (obs_dim=408, n_actions=9)
+
+[EagleCoallocV2] obs_dim = 408
+
+  [PPO] Checkpoint obs_dim  = 408
+  [PPO] Environment obs_dim = 408
+  OK obs_dim matched
+
+
+----------------------------------------------------------------------------
+WINDOW 1/25 [P1W1]  Period 1  jobs [26,005 → 36,005]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=0.00h · half=13.9% · coloc=50.0% · defer=0.0% · invalids=0  (10000 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=0.00h
+  Window done in 29s  |  Elapsed: 0.7min  |  ETA: 16.4min
+
+----------------------------------------------------------------------------
+WINDOW 2/25 [P1W2]  Period 1  jobs [52,010 → 62,010]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=4.95h · half=44.1% · coloc=72.7% · defer=14.8% · invalids=0  (11740 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=8.64h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=4.80h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=4.74h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=6.62h
+  Window done in 64s  |  Elapsed: 1.7min  |  ETA: 20.1min
+
+----------------------------------------------------------------------------
+WINDOW 3/25 [P1W3]  Period 1  jobs [78,015 → 88,015]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=0.04h · half=64.8% · coloc=60.3% · defer=7.4% · invalids=0  (10794 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=0.06h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=0.01h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=0.01h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=0.08h
+  Window done in 28s  |  Elapsed: 2.2min  |  ETA: 16.2min
+
+----------------------------------------------------------------------------
+WINDOW 4/25 [P1W4]  Period 1  jobs [104,020 → 114,020]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=0.04h · half=82.1% · coloc=59.8% · defer=1.6% · invalids=0  (10164 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=1.58h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=1.25h
+  Window done in 34s  |  Elapsed: 2.8min  |  ETA: 14.6min
+
+----------------------------------------------------------------------------
+WINDOW 5/25 [P1W5]  Period 1  jobs [130,025 → 140,025]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=2.83h · half=16.6% · coloc=56.0% · defer=6.5% · invalids=0  (10693 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=2.94h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=2.94h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=2.76h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=3.33h
+  Window done in 28s  |  Elapsed: 3.3min  |  ETA: 13.0min
+
+----------------------------------------------------------------------------
+WINDOW 6/25 [P2W1]  Period 2  jobs [192,039 → 202,039]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=0.00h · half=57.2% · coloc=55.2% · defer=0.5% · invalids=0  (10046 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=0.46h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=0.28h
+  Window done in 36s  |  Elapsed: 3.9min  |  ETA: 12.2min
+
+----------------------------------------------------------------------------
+WINDOW 7/25 [P2W2]  Period 2  jobs [218,044 → 228,044]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=2.06h · half=33.0% · coloc=75.2% · defer=9.1% · invalids=0  (11004 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=3.25h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=2.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=1.99h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=2.49h
+  Window done in 60s  |  Elapsed: 4.9min  |  ETA: 12.5min
+
+----------------------------------------------------------------------------
+WINDOW 8/25 [P2W3]  Period 2  jobs [244,049 → 254,049]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=1.00h · half=69.2% · coloc=67.4% · defer=1.0% · invalids=0  (10099 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=1.54h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=1.02h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=0.95h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=1.31h
+  Window done in 58s  |  Elapsed: 5.8min  |  ETA: 12.4min
+
+----------------------------------------------------------------------------
+WINDOW 9/25 [P2W4]  Period 2  jobs [270,054 → 280,054]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=2.72h · half=45.4% · coloc=64.7% · defer=0.2% · invalids=0  (10019 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=4.24h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=2.76h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=2.63h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=3.66h
+  Window done in 85s  |  Elapsed: 7.2min  |  ETA: 12.9min
+
+----------------------------------------------------------------------------
+WINDOW 10/25 [P2W5]  Period 2  jobs [296,059 → 306,059]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=1.93h · half=62.0% · coloc=59.4% · defer=0.2% · invalids=0  (10024 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=0.80h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=3.86h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=0.27h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=5.24h
+  Window done in 54s  |  Elapsed: 8.1min  |  ETA: 12.2min
+
+----------------------------------------------------------------------------
+WINDOW 11/25 [P3W1]  Period 3  jobs [358,073 → 368,073]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=0.00h · half=93.8% · coloc=61.5% · defer=0.0% · invalids=0  (10000 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=0.01h
+  Window done in 24s  |  Elapsed: 8.5min  |  ETA: 10.9min
+
+----------------------------------------------------------------------------
+WINDOW 12/25 [P3W2]  Period 3  jobs [384,078 → 394,078]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=0.00h · half=98.8% · coloc=71.7% · defer=0.0% · invalids=0  (10000 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=0.00h
+  Window done in 25s  |  Elapsed: 9.0min  |  ETA: 9.7min
+
+----------------------------------------------------------------------------
+WINDOW 13/25 [P3W3]  Period 3  jobs [410,083 → 420,083]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=0.00h · half=88.8% · coloc=82.8% · defer=0.0% · invalids=0  (10000 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=0.02h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=0.03h
+  Window done in 22s  |  Elapsed: 9.3min  |  ETA: 8.6min
+
+----------------------------------------------------------------------------
+WINDOW 14/25 [P3W4]  Period 3  jobs [436,088 → 446,088]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=0.01h · half=67.1% · coloc=64.5% · defer=0.1% · invalids=0  (10008 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=0.67h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=0.03h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=0.43h
+  Window done in 35s  |  Elapsed: 9.9min  |  ETA: 7.8min
+
+----------------------------------------------------------------------------
+WINDOW 15/25 [P3W5]  Period 3  jobs [462,093 → 472,093]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=0.00h · half=69.9% · coloc=61.6% · defer=0.1% · invalids=0  (10009 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=0.01h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=0.23h
+  Window done in 26s  |  Elapsed: 10.4min  |  ETA: 6.9min
+
+----------------------------------------------------------------------------
+WINDOW 16/25 [P4W1]  Period 4  jobs [524,107 → 534,107]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=0.00h · half=12.0% · coloc=52.0% · defer=1.0% · invalids=0  (10099 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=0.19h
+  Window done in 30s  |  Elapsed: 10.9min  |  ETA: 6.1min
+
+----------------------------------------------------------------------------
+WINDOW 17/25 [P4W2]  Period 4  jobs [550,112 → 560,112]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=0.00h · half=78.7% · coloc=83.0% · defer=0.0% · invalids=0  (10000 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=0.00h
+  Window done in 21s  |  Elapsed: 11.2min  |  ETA: 5.3min
+
+----------------------------------------------------------------------------
+WINDOW 18/25 [P4W3]  Period 4  jobs [576,117 → 586,117]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=0.00h · half=71.2% · coloc=79.3% · defer=0.0% · invalids=0  (10000 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=0.01h
+  Window done in 22s  |  Elapsed: 11.6min  |  ETA: 4.5min
+
+----------------------------------------------------------------------------
+WINDOW 19/25 [P4W4]  Period 4  jobs [602,122 → 612,122]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=0.01h · half=81.5% · coloc=80.9% · defer=1.1% · invalids=0  (10115 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=0.12h
+  Window done in 23s  |  Elapsed: 12.0min  |  ETA: 3.8min
+
+----------------------------------------------------------------------------
+WINDOW 20/25 [P4W5]  Period 4  jobs [628,127 → 638,127]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=0.00h · half=96.3% · coloc=81.9% · defer=0.0% · invalids=0  (10000 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=0.13h
+  Window done in 26s  |  Elapsed: 12.4min  |  ETA: 3.1min
+
+----------------------------------------------------------------------------
+WINDOW 21/25 [P5W1]  Period 5  jobs [690,141 → 700,141]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=0.00h · half=82.0% · coloc=72.0% · defer=0.0% · invalids=0  (10000 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=0.54h
+  Window done in 24s  |  Elapsed: 12.8min  |  ETA: 2.4min
+
+----------------------------------------------------------------------------
+WINDOW 22/25 [P5W2]  Period 5  jobs [716,146 → 726,146]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=0.00h · half=77.2% · coloc=76.0% · defer=0.0% · invalids=0  (10000 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=4.06h
+  Window done in 29s  |  Elapsed: 13.3min  |  ETA: 1.8min
+
+----------------------------------------------------------------------------
+WINDOW 23/25 [P5W3]  Period 5  jobs [742,151 → 752,151]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=0.49h · half=42.3% · coloc=67.0% · defer=4.2% · invalids=0  (10438 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=0.71h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=0.50h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=0.48h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=0.92h
+  Window done in 35s  |  Elapsed: 13.8min  |  ETA: 1.2min
+
+----------------------------------------------------------------------------
+WINDOW 24/25 [P5W4]  Period 5  jobs [768,156 → 778,156]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=3.27h · half=66.2% · coloc=58.3% · defer=17.4% · invalids=0  (12105 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=3.73h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=2.18h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=2.23h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=2.74h
+  Window done in 44s  |  Elapsed: 14.6min  |  ETA: 0.6min
+
+----------------------------------------------------------------------------
+WINDOW 25/25 [P5W5]  Period 5  jobs [794,161 → 804,161]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=0.01h · half=79.7% · coloc=83.0% · defer=0.5% · invalids=0  (10048 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=0.00h
+  Window done in 25s  |  Elapsed: 15.0min  |  ETA: 0.0min
+
+===================================================================================================================
+AVERAGED RESULTS (25 windows × 10,000 jobs)
+===================================================================================================================
+Method                    Wait(h)   Slowdown     CoreW%      MemW%      Half%    ColocR%     Defer%   Invalids
+-------------------------------------------------------------------------------------------------------------------
+PPO                          0.77     13.125       71.0       36.5       63.8       67.9        2.6          0
+FirstFit                     1.15     25.840       73.1       55.6        0.0        0.0        0.0          0
+BestFitCoalloc               0.80     11.420       71.3       35.5       53.3       68.3        0.0          0
+GreedyCoalloc                0.64     10.090       71.0       36.6       63.8       69.2        0.0          0
+Random                       1.35     43.069       72.1       54.6       30.3       68.2        0.0          0
+===================================================================================================================
+
+=================================================================
+PPO Inference Latency
+=================================================================
+  Total inference time : 7.35 s
+  Avg per step         : 0.714 ms
+  P50 (median)         : 0.682 ms
+  P95                  : 0.716 ms
+  P99                  : 1.680 ms
+
+----------------------------------------------------------------------------
+DISTRIBUTION ACROSS ALL WINDOWS  [Wait time (h)]  (mean ± std  |  min → max)
+----------------------------------------------------------------------------
+  PPO                          0.77 ±  1.34  |    0.00 →   4.95
+  FirstFit                     1.15 ±  2.00  |    0.00 →   8.64
+  BestFitCoalloc               0.80 ±  1.39  |    0.00 →   4.80
+  GreedyCoalloc                0.64 ±  1.21  |    0.00 →   4.74
+  Random                       1.35 ±  1.85  |    0.00 →   6.62
+
+----------------------------------------------------------------------------
+DISTRIBUTION ACROSS ALL WINDOWS  [Slowdown]  (mean ± std  |  min → max)
+----------------------------------------------------------------------------
+  PPO                         13.13 ± 24.71  |    1.00 →  87.80
+  FirstFit                    25.84 ± 46.00  |    1.00 → 192.05
+  BestFitCoalloc              11.42 ± 20.41  |    1.00 →  87.91
+  GreedyCoalloc               10.09 ± 19.26  |    1.00 →  85.06
+  Random                      43.07 ± 117.32  |    1.00 → 600.11
+
+----------------------------------------------------------------------------
+PER-PERIOD BREAKDOWN  [avg_wait_time_h]
+----------------------------------------------------------------------------
+  Period 1:
+    PPO                   wait=1.57h  slowdown=15.88
+    FirstFit              wait=2.64h  slowdown=38.32
+    BestFitCoalloc        wait=1.55h  slowdown=15.07
+    GreedyCoalloc         wait=1.50h  slowdown=14.53
+    Random                wait=2.26h  slowdown=25.34
+  Period 2:
+    PPO                   wait=1.54h  slowdown=27.77
+    FirstFit              wait=2.06h  slowdown=54.61
+    BestFitCoalloc        wait=1.93h  slowdown=30.55
+    GreedyCoalloc         wait=1.17h  slowdown=22.63
+    Random                wait=2.59h  slowdown=42.00
+  Period 3:
+    PPO                   wait=0.00h  slowdown=1.02
+    FirstFit              wait=0.14h  slowdown=15.92
+    BestFitCoalloc        wait=0.00h  slowdown=1.00
+    GreedyCoalloc         wait=0.01h  slowdown=2.05
+    Random                wait=0.14h  slowdown=11.33
+  Period 4:
+    PPO                   wait=0.00h  slowdown=1.01
+    FirstFit              wait=0.00h  slowdown=1.00
+    BestFitCoalloc        wait=0.00h  slowdown=1.00
+    GreedyCoalloc         wait=0.00h  slowdown=1.00
+    Random                wait=0.09h  slowdown=3.02
+  Period 5:
+    PPO                   wait=0.75h  slowdown=19.95
+    FirstFit              wait=0.89h  slowdown=19.35
+    BestFitCoalloc        wait=0.54h  slowdown=9.47
+    GreedyCoalloc         wait=0.54h  slowdown=10.24
+    Random                wait=1.65h  slowdown=133.66
+
+----------------------------------------------------------------------------
+PER-WINDOW DETAIL  [wait_h]
+----------------------------------------------------------------------------
+Method                    P1W1    P1W2    P1W3    P1W4    P1W5    P2W1    P2W2    P2W3    P2W4    P2W5    P3W1    P3W2    P3W3    P3W4    P3W5    P4W1    P4W2    P4W3    P4W4    P4W5    P5W1    P5W2    P5W3    P5W4    P5W5
+PPO                       0.0h    5.0h    0.0h    0.0h    2.8h    0.0h    2.1h    1.0h    2.7h    1.9h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.5h    3.3h    0.0h
+FirstFit                  0.0h    8.6h    0.1h    1.6h    2.9h    0.5h    3.2h    1.5h    4.2h    0.8h    0.0h    0.0h    0.0h    0.7h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.7h    3.7h    0.0h
+BestFitCoalloc            0.0h    4.8h    0.0h    0.0h    2.9h    0.0h    2.0h    1.0h    2.8h    3.9h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.5h    2.2h    0.0h
+GreedyCoalloc             0.0h    4.7h    0.0h    0.0h    2.8h    0.0h    2.0h    1.0h    2.6h    0.3h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.5h    2.2h    0.0h
+Random                    0.0h    6.6h    0.1h    1.3h    3.3h    0.3h    2.5h    1.3h    3.7h    5.2h    0.0h    0.0h    0.0h    0.4h    0.2h    0.2h    0.0h    0.0h    0.1h    0.1h    0.5h    4.1h    0.9h    2.7h    0.0h
+
+----------------------------------------------------------------------------
+Generating plots...
+  Bar chart:   comparison_bar.png
+  Radar chart: comparison_radar.png
+  Plots saved → /home/jp_abreu/DRL-Project/results/eagle/evaluation_coalloc/plots16_20261012_210113
+  Metrics saved: /home/jp_abreu/DRL-Project/results/eagle/evaluation_coalloc/plots16_20261012_210113/eval_averaged_20261012_210113.json
+  Plot → /home/jp_abreu/DRL-Project/results/eagle/evaluation_coalloc/plots16_20261012_210113/eval_ppo_action_dist.png
+  Per-window wait: eval_per_window_wait.png
+
+  Per-window : /home/jp_abreu/DRL-Project/results/eagle/evaluation_coalloc/plots16_20261012_210113/eval_per_window_20261012_210113.json
+  By period  : /home/jp_abreu/DRL-Project/results/eagle/evaluation_coalloc/plots16_20261012_210113/eval_by_period_20261012_210113.json
+  Plots      : /home/jp_abreu/DRL-Project/results/eagle/evaluation_coalloc/plots16_20261012_210113
+
+  Total time  : 15.0 min
+
+============================================================================
+EVALUATION COMPLETE
+============================================================================
+  OK in 932s  (min jobs completed: 10000)
+  Checkpoint: /home/jp_abreu/DRL-Project/checkpoints/ppo_eagle_coalloc_v7/PPO_eagle-coalloc_416d3_00000_0_2026-08-03_00-38-25/checkpoint_000014/policies/default_policy/policy_state.pkl
+
+========================================================
+CONFIG  episode-jobs=20000  warmup=0
+Log     /home/jp_abreu/analyse_logs/eagle/test/run_176002/20000jobs_warmup0.log
+Started 2026-10-12 21:16:08
+========================================================
+2026-10-12 21:16:44,789	INFO worker.py:2023 -- Started a local Ray instance.
+/home/jp_abreu/venv/lib64/python3.11/site-packages/ray/_private/worker.py:2062: FutureWarning: Tip: In future versions of Ray, Ray will no longer override accelerator visible devices env var if num_gpus=0 or num_gpus=None (default). To enable this behavior and turn off this error message, set RAY_ACCEL_ENV_VAR_OVERRIDE_ON_ZERO=0
+  warnings.warn(
+[36m(pid=gcs_server)[0m [2026-10-12 21:17:07,927 E 2820659 2820659] (gcs_server) gcs_server.cc:303: Failed to establish connection to the event+metrics exporter agent. Events and metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+[33m(raylet)[0m [2026-10-12 21:17:14,717 E 2820960 2820960] (raylet) main.cc:979: Failed to establish connection to the metrics exporter agent. Metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+[2026-10-12 21:17:19,808 E 2819747 2821008] core_worker_process.cc:837: Failed to establish connection to the metrics exporter agent. Metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+[36m(pid=2821009)[0m [2026-10-12 21:17:19,803 E 2821009 2821235] core_worker_process.cc:837: Failed to establish connection to the metrics exporter agent. Metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+
+============================================================================
+EAGLE EVALUATION - Co-allocation (SetTransformer, stratified)
+============================================================================
+
+Test set            : data/Eagle/processed/eagle_test_coalloc.parquet
+Test jobs           : 830,173
+Period              : 2022-09-18 22:22:28 → 2023-02-21 23:20:14
+Episode jobs        : 20,000
+Periods             : 5
+Windows per period  : 5
+Total windows       : 25
+DQN comparison      : disabled (use --dqn to enable)
+Warmup              . 0.0 
+
+Evaluation windows:
+  [P1W1] Period 1  jobs [24,339 → 44,339]
+  [P1W2] Period 1  jobs [48,678 → 68,678]
+  [P1W3] Period 1  jobs [73,017 → 93,017]
+  [P1W4] Period 1  jobs [97,356 → 117,356]
+  [P1W5] Period 1  jobs [121,695 → 141,695]
+  [P2W1] Period 2  jobs [190,373 → 210,373]
+  [P2W2] Period 2  jobs [214,712 → 234,712]
+  [P2W3] Period 2  jobs [239,051 → 259,051]
+  [P2W4] Period 2  jobs [263,390 → 283,390]
+  [P2W5] Period 2  jobs [287,729 → 307,729]
+  [P3W1] Period 3  jobs [356,407 → 376,407]
+  [P3W2] Period 3  jobs [380,746 → 400,746]
+  [P3W3] Period 3  jobs [405,085 → 425,085]
+  [P3W4] Period 3  jobs [429,424 → 449,424]
+  [P3W5] Period 3  jobs [453,763 → 473,763]
+  [P4W1] Period 4  jobs [522,441 → 542,441]
+  [P4W2] Period 4  jobs [546,780 → 566,780]
+  [P4W3] Period 4  jobs [571,119 → 591,119]
+  [P4W4] Period 4  jobs [595,458 → 615,458]
+  [P4W5] Period 4  jobs [619,797 → 639,797]
+  [P5W1] Period 5  jobs [688,475 → 708,475]
+  [P5W2] Period 5  jobs [712,814 → 732,814]
+  [P5W3] Period 5  jobs [737,153 → 757,153]
+  [P5W4] Period 5  jobs [761,492 → 781,492]
+  [P5W5] Period 5  jobs [785,831 → 805,831]
+
+Loading test dataset...
+  Dataset in object store: 27 MB (830,173 jobs)
+  [PPO] Experiment : PPO_eagle-coalloc_416d3_00000_0_2026-08-03_00-38-25
+  [PPO] Checkpoint : checkpoint_000014
+
+Loading PPO policy (once, reused across all windows)...
+  Loading policy from: /home/jp_abreu/DRL-Project/checkpoints/ppo_eagle_coalloc_v7/PPO_eagle-coalloc_416d3_00000_0_2026-08-03_00-38-25/checkpoint_000014/policies/default_policy/policy_state.pkl
+  Inferred: mlp_input=440, rest_dim=56, obs_dim=408, n_actions=9
+[SetTransformer Eagle] obs_dim=408 | waiting_dim=224 | running_dim=128 | rest_dim=56 | mlp_input=440 | outputs=9
+  Matched keys: 18/18
+  set_transformer_eval_ppo loaded (obs_dim=408, n_actions=9)
+
+[EagleCoallocV2] obs_dim = 408
+
+  [PPO] Checkpoint obs_dim  = 408
+  [PPO] Environment obs_dim = 408
+  OK obs_dim matched
+
+
+----------------------------------------------------------------------------
+WINDOW 1/25 [P1W1]  Period 1  jobs [24,339 → 44,339]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 20000 jobs · wait=0.00h · half=28.0% · coloc=56.0% · defer=0.0% · invalids=0  (20001 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=20000  wait=0.03h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=20000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=20000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=20000  wait=0.02h
+  Window done in 60s  |  Elapsed: 1.2min  |  ETA: 29.0min
+
+----------------------------------------------------------------------------
+WINDOW 2/25 [P1W2]  Period 1  jobs [48,678 → 68,678]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 20000 jobs · wait=25.26h · half=45.3% · coloc=63.7% · defer=8.9% · invalids=0  (21955 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=20000  wait=28.91h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=20000  wait=25.90h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=20000  wait=21.57h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=20000  wait=26.44h
+  Window done in 190s  |  Elapsed: 4.4min  |  ETA: 50.4min
+
+----------------------------------------------------------------------------
+WINDOW 3/25 [P1W3]  Period 1  jobs [73,017 → 93,017]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 20000 jobs · wait=0.29h · half=54.8% · coloc=59.2% · defer=11.6% · invalids=0  (22615 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=20000  wait=0.25h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=20000  wait=0.12h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=20000  wait=0.12h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=20000  wait=0.21h
+  Window done in 65s  |  Elapsed: 5.5min  |  ETA: 40.1min
+
+----------------------------------------------------------------------------
+WINDOW 4/25 [P1W4]  Period 1  jobs [97,356 → 117,356]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 20000 jobs · wait=0.62h · half=70.2% · coloc=60.8% · defer=7.8% · invalids=0  (21688 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=20000  wait=3.12h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=20000  wait=0.47h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=20000  wait=0.47h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=20000  wait=1.28h
+  Window done in 84s  |  Elapsed: 6.9min  |  ETA: 36.0min
+
+----------------------------------------------------------------------------
+WINDOW 5/25 [P1W5]  Period 1  jobs [121,695 → 141,695]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 20000 jobs · wait=6.87h · half=21.7% · coloc=59.6% · defer=7.7% · invalids=0  (21674 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=20000  wait=6.76h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=20000  wait=8.13h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=20000  wait=6.65h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=20000  wait=7.87h
+  Window done in 70s  |  Elapsed: 8.0min  |  ETA: 32.1min
+
+----------------------------------------------------------------------------
+WINDOW 6/25 [P2W1]  Period 2  jobs [190,373 → 210,373]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 20000 jobs · wait=0.31h · half=53.7% · coloc=61.4% · defer=3.9% · invalids=0  (20801 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=20000  wait=0.94h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=20000  wait=0.28h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=20000  wait=0.27h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=20000  wait=0.85h
+  Window done in 83s  |  Elapsed: 9.4min  |  ETA: 29.8min
+
+----------------------------------------------------------------------------
+WINDOW 7/25 [P2W2]  Period 2  jobs [214,712 → 234,712]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 20000 jobs · wait=4.44h · half=57.1% · coloc=66.9% · defer=7.4% · invalids=0  (21588 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=20000  wait=7.21h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=20000  wait=4.48h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=20000  wait=3.81h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=20000  wait=5.68h
+  Window done in 145s  |  Elapsed: 11.8min  |  ETA: 30.4min
+
+----------------------------------------------------------------------------
+WINDOW 8/25 [P2W3]  Period 2  jobs [239,051 → 259,051]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 20000 jobs · wait=1.07h · half=81.2% · coloc=72.7% · defer=2.3% · invalids=0  (20462 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=20000  wait=2.12h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=20000  wait=0.99h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=20000  wait=1.03h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=20000  wait=1.62h
+  Window done in 118s  |  Elapsed: 13.8min  |  ETA: 29.3min
+
+----------------------------------------------------------------------------
+WINDOW 9/25 [P2W4]  Period 2  jobs [263,390 → 283,390]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 20000 jobs · wait=7.42h · half=67.6% · coloc=68.2% · defer=0.2% · invalids=0  (20042 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=20000  wait=11.41h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=20000  wait=6.84h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=20000  wait=7.97h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=20000  wait=14.53h
+  Window done in 215s  |  Elapsed: 17.4min  |  ETA: 30.9min
+
+----------------------------------------------------------------------------
+WINDOW 10/25 [P2W5]  Period 2  jobs [287,729 → 307,729]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 20000 jobs · wait=0.23h · half=73.0% · coloc=60.3% · defer=0.2% · invalids=0  (20037 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=20000  wait=3.49h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=20000  wait=0.23h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=20000  wait=0.60h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=20000  wait=6.29h
+  Window done in 104s  |  Elapsed: 19.1min  |  ETA: 28.7min
+
+----------------------------------------------------------------------------
+WINDOW 11/25 [P3W1]  Period 3  jobs [356,407 → 376,407]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 20000 jobs · wait=0.00h · half=96.9% · coloc=71.7% · defer=0.0% · invalids=0  (20000 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=20000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=20000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=20000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=20000  wait=0.09h
+  Window done in 65s  |  Elapsed: 20.2min  |  ETA: 25.7min
+
+----------------------------------------------------------------------------
+WINDOW 12/25 [P3W2]  Period 3  jobs [380,746 → 400,746]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 20000 jobs · wait=0.00h · half=97.8% · coloc=75.2% · defer=0.0% · invalids=0  (20000 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=20000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=20000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=20000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=20000  wait=1.37h
+  Window done in 57s  |  Elapsed: 21.2min  |  ETA: 22.9min
+
+----------------------------------------------------------------------------
+WINDOW 13/25 [P3W3]  Period 3  jobs [405,085 → 425,085]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 20000 jobs · wait=8.20h · half=79.8% · coloc=74.2% · defer=0.0% · invalids=0  (20002 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=20000  wait=12.59h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=20000  wait=8.09h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=20000  wait=8.15h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=20000  wait=15.03h
+  Window done in 190s  |  Elapsed: 24.3min  |  ETA: 22.4min
+
+----------------------------------------------------------------------------
+WINDOW 14/25 [P3W4]  Period 3  jobs [429,424 → 449,424]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 20000 jobs · wait=0.01h · half=69.0% · coloc=61.1% · defer=0.2% · invalids=0  (20034 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=20000  wait=0.49h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=20000  wait=0.05h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=20000  wait=0.03h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=20000  wait=1.06h
+  Window done in 68s  |  Elapsed: 25.5min  |  ETA: 20.0min
+
+----------------------------------------------------------------------------
+WINDOW 15/25 [P3W5]  Period 3  jobs [453,763 → 473,763]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 20000 jobs · wait=4.20h · half=60.0% · coloc=64.5% · defer=1.2% · invalids=0  (20253 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=20000  wait=34.97h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=20000  wait=4.44h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=20000  wait=5.40h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=20000  wait=21.50h
+  Window done in 235s  |  Elapsed: 29.4min  |  ETA: 19.6min
+
+----------------------------------------------------------------------------
+WINDOW 16/25 [P4W1]  Period 4  jobs [522,441 → 542,441]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 20000 jobs · wait=0.90h · half=34.4% · coloc=58.1% · defer=1.8% · invalids=0  (20364 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=20000  wait=0.01h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=20000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=20000  wait=0.08h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=20000  wait=0.21h
+  Window done in 68s  |  Elapsed: 30.5min  |  ETA: 17.2min
+
+----------------------------------------------------------------------------
+WINDOW 17/25 [P4W2]  Period 4  jobs [546,780 → 566,780]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 20000 jobs · wait=0.00h · half=88.3% · coloc=83.5% · defer=0.0% · invalids=0  (20000 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=20000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=20000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=20000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=20000  wait=0.01h
+  Window done in 42s  |  Elapsed: 31.2min  |  ETA: 14.7min
+
+----------------------------------------------------------------------------
+WINDOW 18/25 [P4W3]  Period 4  jobs [571,119 → 591,119]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 20000 jobs · wait=0.01h · half=61.7% · coloc=81.4% · defer=0.4% · invalids=0  (20089 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=20000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=20000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=20000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=20000  wait=0.95h
+  Window done in 52s  |  Elapsed: 32.1min  |  ETA: 12.5min
+
+----------------------------------------------------------------------------
+WINDOW 19/25 [P4W4]  Period 4  jobs [595,458 → 615,458]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 20000 jobs · wait=0.01h · half=90.5% · coloc=81.7% · defer=0.6% · invalids=0  (20120 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=20000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=20000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=20000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=20000  wait=0.45h
+  Window done in 44s  |  Elapsed: 32.8min  |  ETA: 10.4min
+
+----------------------------------------------------------------------------
+WINDOW 20/25 [P4W5]  Period 4  jobs [619,797 → 639,797]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 20000 jobs · wait=10.20h · half=94.0% · coloc=86.8% · defer=0.8% · invalids=0  (20164 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=20000  wait=10.71h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=20000  wait=10.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=20000  wait=9.99h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=20000  wait=19.51h
+  Window done in 199s  |  Elapsed: 36.1min  |  ETA: 9.0min
+
+----------------------------------------------------------------------------
+WINDOW 21/25 [P5W1]  Period 5  jobs [688,475 → 708,475]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 20000 jobs · wait=0.01h · half=88.0% · coloc=79.6% · defer=0.0% · invalids=0  (20003 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=20000  wait=0.01h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=20000  wait=0.01h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=20000  wait=0.01h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=20000  wait=1.05h
+  Window done in 56s  |  Elapsed: 37.0min  |  ETA: 7.1min
+
+----------------------------------------------------------------------------
+WINDOW 22/25 [P5W2]  Period 5  jobs [712,814 → 732,814]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 20000 jobs · wait=0.00h · half=69.7% · coloc=79.9% · defer=0.1% · invalids=0  (20024 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=20000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=20000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=20000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=20000  wait=3.03h
+  Window done in 60s  |  Elapsed: 38.0min  |  ETA: 5.2min
+
+----------------------------------------------------------------------------
+WINDOW 23/25 [P5W3]  Period 5  jobs [737,153 → 757,153]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 20000 jobs · wait=1.15h · half=55.4% · coloc=71.4% · defer=2.9% · invalids=0  (20601 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=20000  wait=2.86h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=20000  wait=1.19h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=20000  wait=1.44h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=20000  wait=2.82h
+  Window done in 71s  |  Elapsed: 39.2min  |  ETA: 3.4min
+
+----------------------------------------------------------------------------
+WINDOW 24/25 [P5W4]  Period 5  jobs [761,492 → 781,492]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 20000 jobs · wait=2.04h · half=66.4% · coloc=63.3% · defer=12.9% · invalids=0  (22975 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=20000  wait=2.52h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=20000  wait=1.73h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=20000  wait=1.79h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=20000  wait=3.48h
+  Window done in 80s  |  Elapsed: 40.5min  |  ETA: 1.7min
+
+----------------------------------------------------------------------------
+WINDOW 25/25 [P5W5]  Period 5  jobs [785,831 → 805,831]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 20000 jobs · wait=0.17h · half=56.6% · coloc=76.2% · defer=2.5% · invalids=0  (20514 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=20000  wait=0.13h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=20000  wait=0.11h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=20000  wait=0.11h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=20000  wait=4.68h
+  Window done in 71s  |  Elapsed: 41.7min  |  ETA: 0.0min
+
+===================================================================================================================
+AVERAGED RESULTS (25 windows × 20,000 jobs)
+===================================================================================================================
+Method                    Wait(h)   Slowdown     CoreW%      MemW%      Half%    ColocR%     Defer%   Invalids
+-------------------------------------------------------------------------------------------------------------------
+PPO                          2.94    125.652       71.3       37.6       66.4       69.5        2.9          0
+FirstFit                     5.14    163.394       73.4       57.9        0.0        0.0        0.0          0
+BestFitCoalloc               2.92    126.075       71.5       36.4       57.6       71.2        0.0          0
+GreedyCoalloc                2.78    113.370       71.3       37.7       66.2       71.4        0.0          0
+Random                       5.60    214.526       72.3       53.3       32.6       70.7        0.0          0
+===================================================================================================================
+
+=================================================================
+PPO Inference Latency
+=================================================================
+  Total inference time : 14.62 s
+  Avg per step         : 0.708 ms
+  P50 (median)         : 0.676 ms
+  P95                  : 0.708 ms
+  P99                  : 1.697 ms
+
+----------------------------------------------------------------------------
+DISTRIBUTION ACROSS ALL WINDOWS  [Wait time (h)]  (mean ± std  |  min → max)
+----------------------------------------------------------------------------
+  PPO                          2.94 ±  5.45  |    0.00 →  25.26
+  FirstFit                     5.14 ±  8.81  |    0.00 →  34.97
+  BestFitCoalloc               2.92 ±  5.59  |    0.00 →  25.90
+  GreedyCoalloc                2.78 ±  4.89  |    0.00 →  21.57
+  Random                       5.60 ±  7.46  |    0.01 →  26.44
+
+----------------------------------------------------------------------------
+DISTRIBUTION ACROSS ALL WINDOWS  [Slowdown]  (mean ± std  |  min → max)
+----------------------------------------------------------------------------
+  PPO                        125.65 ± 372.68  |    1.00 → 1851.38
+  FirstFit                   163.39 ± 391.90  |    1.00 → 1920.32
+  BestFitCoalloc             126.08 ± 376.58  |    1.00 → 1875.81
+  GreedyCoalloc              113.37 ± 316.86  |    1.00 → 1550.84
+  Random                     214.53 ± 417.05  |    1.02 → 1894.44
+
+----------------------------------------------------------------------------
+PER-PERIOD BREAKDOWN  [avg_wait_time_h]
+----------------------------------------------------------------------------
+  Period 1:
+    PPO                   wait=6.61h  slowdown=378.60
+    FirstFit              wait=7.81h  slowdown=403.51
+    BestFitCoalloc        wait=6.92h  slowdown=384.56
+    GreedyCoalloc         wait=5.76h  slowdown=317.83
+    Random                wait=7.17h  slowdown=396.94
+  Period 2:
+    PPO                   wait=2.69h  slowdown=53.26
+    FirstFit              wait=5.03h  slowdown=94.36
+    BestFitCoalloc        wait=2.56h  slowdown=53.50
+    GreedyCoalloc         wait=2.74h  slowdown=54.69
+    Random                wait=5.79h  slowdown=110.94
+  Period 3:
+    PPO                   wait=2.48h  slowdown=77.44
+    FirstFit              wait=9.61h  slowdown=191.24
+    BestFitCoalloc        wait=2.51h  slowdown=78.82
+    GreedyCoalloc         wait=2.72h  slowdown=78.85
+    Random                wait=7.81h  slowdown=207.12
+  Period 4:
+    PPO                   wait=2.22h  slowdown=104.21
+    FirstFit              wait=2.14h  slowdown=109.23
+    BestFitCoalloc        wait=2.00h  slowdown=101.36
+    GreedyCoalloc         wait=2.02h  slowdown=101.50
+    Random                wait=4.23h  slowdown=207.91
+  Period 5:
+    PPO                   wait=0.67h  slowdown=14.75
+    FirstFit              wait=1.10h  slowdown=18.64
+    BestFitCoalloc        wait=0.61h  slowdown=12.13
+    GreedyCoalloc         wait=0.67h  slowdown=13.98
+    Random                wait=3.01h  slowdown=149.72
+
+----------------------------------------------------------------------------
+PER-WINDOW DETAIL  [wait_h]
+----------------------------------------------------------------------------
+Method                    P1W1    P1W2    P1W3    P1W4    P1W5    P2W1    P2W2    P2W3    P2W4    P2W5    P3W1    P3W2    P3W3    P3W4    P3W5    P4W1    P4W2    P4W3    P4W4    P4W5    P5W1    P5W2    P5W3    P5W4    P5W5
+PPO                       0.0h   25.3h    0.3h    0.6h    6.9h    0.3h    4.4h    1.1h    7.4h    0.2h    0.0h    0.0h    8.2h    0.0h    4.2h    0.9h    0.0h    0.0h    0.0h   10.2h    0.0h    0.0h    1.1h    2.0h    0.2h
+FirstFit                  0.0h   28.9h    0.3h    3.1h    6.8h    0.9h    7.2h    2.1h   11.4h    3.5h    0.0h    0.0h   12.6h    0.5h   35.0h    0.0h    0.0h    0.0h    0.0h   10.7h    0.0h    0.0h    2.9h    2.5h    0.1h
+BestFitCoalloc            0.0h   25.9h    0.1h    0.5h    8.1h    0.3h    4.5h    1.0h    6.8h    0.2h    0.0h    0.0h    8.1h    0.1h    4.4h    0.0h    0.0h    0.0h    0.0h   10.0h    0.0h    0.0h    1.2h    1.7h    0.1h
+GreedyCoalloc             0.0h   21.6h    0.1h    0.5h    6.6h    0.3h    3.8h    1.0h    8.0h    0.6h    0.0h    0.0h    8.1h    0.0h    5.4h    0.1h    0.0h    0.0h    0.0h   10.0h    0.0h    0.0h    1.4h    1.8h    0.1h
+Random                    0.0h   26.4h    0.2h    1.3h    7.9h    0.8h    5.7h    1.6h   14.5h    6.3h    0.1h    1.4h   15.0h    1.1h   21.5h    0.2h    0.0h    0.9h    0.4h   19.5h    1.0h    3.0h    2.8h    3.5h    4.7h
+
+----------------------------------------------------------------------------
+Generating plots...
+  Bar chart:   comparison_bar.png
+  Radar chart: comparison_radar.png
+  Plots saved → /home/jp_abreu/DRL-Project/results/eagle/evaluation_coalloc/plots16_20261012_211650
+  Metrics saved: /home/jp_abreu/DRL-Project/results/eagle/evaluation_coalloc/plots16_20261012_211650/eval_averaged_20261012_211650.json
+  Plot → /home/jp_abreu/DRL-Project/results/eagle/evaluation_coalloc/plots16_20261012_211650/eval_ppo_action_dist.png
+  Per-window wait: eval_per_window_wait.png
+
+  Per-window : /home/jp_abreu/DRL-Project/results/eagle/evaluation_coalloc/plots16_20261012_211650/eval_per_window_20261012_211650.json
+  By period  : /home/jp_abreu/DRL-Project/results/eagle/evaluation_coalloc/plots16_20261012_211650/eval_by_period_20261012_211650.json
+  Plots      : /home/jp_abreu/DRL-Project/results/eagle/evaluation_coalloc/plots16_20261012_211650
+
+  Total time  : 41.8 min
+
+============================================================================
+EVALUATION COMPLETE
+============================================================================
+  OK in 2537s  (min jobs completed: 20000)
+  Checkpoint: /home/jp_abreu/DRL-Project/checkpoints/ppo_eagle_coalloc_v7/PPO_eagle-coalloc_416d3_00000_0_2026-08-03_00-38-25/checkpoint_000014/policies/default_policy/policy_state.pkl
+
+========================================================
+CONFIG  episode-jobs=10000  warmup=0.5
+Log     /home/jp_abreu/analyse_logs/eagle/test/run_176002/10000jobs_warmup0.5.log
+Started 2026-10-12 21:58:29
+========================================================
+2026-10-12 21:59:05,142	INFO worker.py:2023 -- Started a local Ray instance.
+/home/jp_abreu/venv/lib64/python3.11/site-packages/ray/_private/worker.py:2062: FutureWarning: Tip: In future versions of Ray, Ray will no longer override accelerator visible devices env var if num_gpus=0 or num_gpus=None (default). To enable this behavior and turn off this error message, set RAY_ACCEL_ENV_VAR_OVERRIDE_ON_ZERO=0
+  warnings.warn(
+[36m(pid=gcs_server)[0m [2026-10-12 21:59:28,488 E 2905602 2905602] (gcs_server) gcs_server.cc:303: Failed to establish connection to the event+metrics exporter agent. Events and metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+[33m(raylet)[0m [2026-10-12 21:59:35,070 E 2905915 2905915] (raylet) main.cc:979: Failed to establish connection to the metrics exporter agent. Metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+[2026-10-12 21:59:40,077 E 2904444 2905966] core_worker_process.cc:837: Failed to establish connection to the metrics exporter agent. Metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+[36m(pid=2905967)[0m [2026-10-12 21:59:40,072 E 2905967 2906187] core_worker_process.cc:837: Failed to establish connection to the metrics exporter agent. Metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+
+============================================================================
+EAGLE EVALUATION - Co-allocation (SetTransformer, stratified)
+============================================================================
+
+Test set            : data/Eagle/processed/eagle_test_coalloc.parquet
+Test jobs           : 830,173
+Period              : 2022-09-18 22:22:28 → 2023-02-21 23:20:14
+Episode jobs        : 10,000
+Periods             : 5
+Windows per period  : 5
+Total windows       : 25
+DQN comparison      : disabled (use --dqn to enable)
+Warmup              . 0.5 
+
+Evaluation windows:
+  [P1W1] Period 1  jobs [26,005 → 36,005]
+  [P1W2] Period 1  jobs [52,010 → 62,010]
+  [P1W3] Period 1  jobs [78,015 → 88,015]
+  [P1W4] Period 1  jobs [104,020 → 114,020]
+  [P1W5] Period 1  jobs [130,025 → 140,025]
+  [P2W1] Period 2  jobs [192,039 → 202,039]
+  [P2W2] Period 2  jobs [218,044 → 228,044]
+  [P2W3] Period 2  jobs [244,049 → 254,049]
+  [P2W4] Period 2  jobs [270,054 → 280,054]
+  [P2W5] Period 2  jobs [296,059 → 306,059]
+  [P3W1] Period 3  jobs [358,073 → 368,073]
+  [P3W2] Period 3  jobs [384,078 → 394,078]
+  [P3W3] Period 3  jobs [410,083 → 420,083]
+  [P3W4] Period 3  jobs [436,088 → 446,088]
+  [P3W5] Period 3  jobs [462,093 → 472,093]
+  [P4W1] Period 4  jobs [524,107 → 534,107]
+  [P4W2] Period 4  jobs [550,112 → 560,112]
+  [P4W3] Period 4  jobs [576,117 → 586,117]
+  [P4W4] Period 4  jobs [602,122 → 612,122]
+  [P4W5] Period 4  jobs [628,127 → 638,127]
+  [P5W1] Period 5  jobs [690,141 → 700,141]
+  [P5W2] Period 5  jobs [716,146 → 726,146]
+  [P5W3] Period 5  jobs [742,151 → 752,151]
+  [P5W4] Period 5  jobs [768,156 → 778,156]
+  [P5W5] Period 5  jobs [794,161 → 804,161]
+
+Loading test dataset...
+  Dataset in object store: 27 MB (830,173 jobs)
+  [PPO] Experiment : PPO_eagle-coalloc_416d3_00000_0_2026-08-03_00-38-25
+  [PPO] Checkpoint : checkpoint_000014
+
+Loading PPO policy (once, reused across all windows)...
+  Loading policy from: /home/jp_abreu/DRL-Project/checkpoints/ppo_eagle_coalloc_v7/PPO_eagle-coalloc_416d3_00000_0_2026-08-03_00-38-25/checkpoint_000014/policies/default_policy/policy_state.pkl
+  Inferred: mlp_input=440, rest_dim=56, obs_dim=408, n_actions=9
+[SetTransformer Eagle] obs_dim=408 | waiting_dim=224 | running_dim=128 | rest_dim=56 | mlp_input=440 | outputs=9
+  Matched keys: 18/18
+  set_transformer_eval_ppo loaded (obs_dim=408, n_actions=9)
+
+[EagleCoallocV2] obs_dim = 408
+
+  [PPO] Checkpoint obs_dim  = 408
+  [PPO] Environment obs_dim = 408
+  OK obs_dim matched
+
+
+----------------------------------------------------------------------------
+WINDOW 1/25 [P1W1]  Period 1  jobs [26,005 → 36,005]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=0.00h · half=13.9% · coloc=50.0% · defer=0.0% · invalids=0  (10000 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=0.00h
+  Window done in 34s  |  Elapsed: 0.8min  |  ETA: 18.3min
+
+----------------------------------------------------------------------------
+WINDOW 2/25 [P1W2]  Period 1  jobs [52,010 → 62,010]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=6.17h · half=42.4% · coloc=73.2% · defer=13.7% · invalids=0  (11592 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=9.29h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=6.10h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=6.09h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=7.12h
+  Window done in 66s  |  Elapsed: 1.9min  |  ETA: 21.4min
+
+----------------------------------------------------------------------------
+WINDOW 3/25 [P1W3]  Period 1  jobs [78,015 → 88,015]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=0.04h · half=64.8% · coloc=60.5% · defer=7.4% · invalids=0  (10794 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=0.06h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=0.01h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=0.01h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=0.30h
+  Window done in 30s  |  Elapsed: 2.4min  |  ETA: 17.3min
+
+----------------------------------------------------------------------------
+WINDOW 4/25 [P1W4]  Period 1  jobs [104,020 → 114,020]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=0.04h · half=82.1% · coloc=59.8% · defer=1.6% · invalids=0  (10164 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=1.58h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=1.25h
+  Window done in 34s  |  Elapsed: 2.9min  |  ETA: 15.4min
+
+----------------------------------------------------------------------------
+WINDOW 5/25 [P1W5]  Period 1  jobs [130,025 → 140,025]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=2.83h · half=16.6% · coloc=56.0% · defer=6.5% · invalids=0  (10693 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=2.94h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=2.94h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=2.76h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=2.87h
+  Window done in 31s  |  Elapsed: 3.4min  |  ETA: 13.8min
+
+----------------------------------------------------------------------------
+WINDOW 6/25 [P2W1]  Period 2  jobs [192,039 → 202,039]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=0.17h · half=58.0% · coloc=59.3% · defer=0.5% · invalids=0  (10054 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=0.67h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=0.20h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=0.17h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=1.00h
+  Window done in 42s  |  Elapsed: 4.1min  |  ETA: 13.1min
+
+----------------------------------------------------------------------------
+WINDOW 7/25 [P2W2]  Period 2  jobs [218,044 → 228,044]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=3.32h · half=37.6% · coloc=74.8% · defer=12.8% · invalids=0  (11468 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=4.84h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=3.08h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=3.10h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=3.97h
+  Window done in 74s  |  Elapsed: 5.4min  |  ETA: 13.8min
+
+----------------------------------------------------------------------------
+WINDOW 8/25 [P2W3]  Period 2  jobs [244,049 → 254,049]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=1.26h · half=68.8% · coloc=67.1% · defer=6.7% · invalids=0  (10721 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=1.84h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=1.23h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=1.24h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=1.54h
+  Window done in 72s  |  Elapsed: 6.6min  |  ETA: 14.0min
+
+----------------------------------------------------------------------------
+WINDOW 9/25 [P2W4]  Period 2  jobs [270,054 → 280,054]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=3.52h · half=45.0% · coloc=66.8% · defer=2.5% · invalids=0  (10258 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=4.42h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=3.50h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=3.49h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=3.98h
+  Window done in 104s  |  Elapsed: 8.3min  |  ETA: 14.8min
+
+----------------------------------------------------------------------------
+WINDOW 10/25 [P2W5]  Period 2  jobs [296,059 → 306,059]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=1.93h · half=62.0% · coloc=59.4% · defer=0.2% · invalids=0  (10024 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=0.80h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=3.86h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=0.27h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=5.32h
+  Window done in 54s  |  Elapsed: 9.2min  |  ETA: 13.8min
+
+----------------------------------------------------------------------------
+WINDOW 11/25 [P3W1]  Period 3  jobs [358,073 → 368,073]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=0.00h · half=93.8% · coloc=61.0% · defer=0.0% · invalids=0  (10000 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=0.00h
+  Window done in 27s  |  Elapsed: 9.7min  |  ETA: 12.3min
+
+----------------------------------------------------------------------------
+WINDOW 12/25 [P3W2]  Period 3  jobs [384,078 → 394,078]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=0.00h · half=98.8% · coloc=71.3% · defer=0.3% · invalids=0  (10031 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=0.02h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=0.03h
+  Window done in 35s  |  Elapsed: 10.2min  |  ETA: 11.1min
+
+----------------------------------------------------------------------------
+WINDOW 13/25 [P3W3]  Period 3  jobs [410,083 → 420,083]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=0.00h · half=88.8% · coloc=82.8% · defer=0.0% · invalids=0  (10000 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=0.02h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=0.08h
+  Window done in 25s  |  Elapsed: 10.7min  |  ETA: 9.8min
+
+----------------------------------------------------------------------------
+WINDOW 14/25 [P3W4]  Period 3  jobs [436,088 → 446,088]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=0.01h · half=66.5% · coloc=65.8% · defer=0.1% · invalids=0  (10011 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=0.68h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=0.01h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=0.34h
+  Window done in 36s  |  Elapsed: 11.3min  |  ETA: 8.8min
+
+----------------------------------------------------------------------------
+WINDOW 15/25 [P3W5]  Period 3  jobs [462,093 → 472,093]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=0.00h · half=69.9% · coloc=61.6% · defer=0.1% · invalids=0  (10009 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=0.03h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=0.28h
+  Window done in 31s  |  Elapsed: 11.8min  |  ETA: 7.8min
+
+----------------------------------------------------------------------------
+WINDOW 16/25 [P4W1]  Period 4  jobs [524,107 → 534,107]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=0.00h · half=9.4% · coloc=52.5% · defer=1.0% · invalids=0  (10101 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=0.00h
+  Window done in 31s  |  Elapsed: 12.3min  |  ETA: 6.9min
+
+----------------------------------------------------------------------------
+WINDOW 17/25 [P4W2]  Period 4  jobs [550,112 → 560,112]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=0.00h · half=78.7% · coloc=83.0% · defer=0.0% · invalids=0  (10000 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=0.00h
+  Window done in 23s  |  Elapsed: 12.7min  |  ETA: 6.0min
+
+----------------------------------------------------------------------------
+WINDOW 18/25 [P4W3]  Period 4  jobs [576,117 → 586,117]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=0.00h · half=71.2% · coloc=79.4% · defer=0.0% · invalids=0  (10000 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=0.00h
+  Window done in 24s  |  Elapsed: 13.1min  |  ETA: 5.1min
+
+----------------------------------------------------------------------------
+WINDOW 19/25 [P4W4]  Period 4  jobs [602,122 → 612,122]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=0.02h · half=81.5% · coloc=80.9% · defer=1.1% · invalids=0  (10116 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=0.25h
+  Window done in 28s  |  Elapsed: 13.5min  |  ETA: 4.3min
+
+----------------------------------------------------------------------------
+WINDOW 20/25 [P4W5]  Period 4  jobs [628,127 → 638,127]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=0.00h · half=96.3% · coloc=81.9% · defer=0.0% · invalids=0  (10001 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=0.00h
+  Window done in 23s  |  Elapsed: 13.9min  |  ETA: 3.5min
+
+----------------------------------------------------------------------------
+WINDOW 21/25 [P5W1]  Period 5  jobs [690,141 → 700,141]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=0.00h · half=82.0% · coloc=72.1% · defer=0.0% · invalids=0  (10000 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=0.71h
+  Window done in 28s  |  Elapsed: 14.4min  |  ETA: 2.7min
+
+----------------------------------------------------------------------------
+WINDOW 22/25 [P5W2]  Period 5  jobs [716,146 → 726,146]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=0.00h · half=77.2% · coloc=76.0% · defer=0.0% · invalids=0  (10000 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=4.24h
+  Window done in 32s  |  Elapsed: 14.9min  |  ETA: 2.0min
+
+----------------------------------------------------------------------------
+WINDOW 23/25 [P5W3]  Period 5  jobs [742,151 → 752,151]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=0.49h · half=42.3% · coloc=67.0% · defer=4.2% · invalids=0  (10438 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=0.71h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=0.50h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=0.48h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=0.92h
+  Window done in 35s  |  Elapsed: 15.5min  |  ETA: 1.3min
+
+----------------------------------------------------------------------------
+WINDOW 24/25 [P5W4]  Period 5  jobs [768,156 → 778,156]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=3.27h · half=66.2% · coloc=58.3% · defer=17.4% · invalids=0  (12105 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=3.73h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=2.18h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=2.23h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=3.37h
+  Window done in 45s  |  Elapsed: 16.2min  |  ETA: 0.7min
+
+----------------------------------------------------------------------------
+WINDOW 25/25 [P5W5]  Period 5  jobs [794,161 → 804,161]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=0.01h · half=79.7% · coloc=83.0% · defer=0.5% · invalids=0  (10048 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=0.00h
+  Window done in 25s  |  Elapsed: 16.7min  |  ETA: 0.0min
+
+===================================================================================================================
+AVERAGED RESULTS (25 windows × 10,000 jobs)
+===================================================================================================================
+Method                    Wait(h)   Slowdown     CoreW%      MemW%      Half%    ColocR%     Defer%   Invalids
+-------------------------------------------------------------------------------------------------------------------
+PPO                          0.92     16.463       71.0       36.6       63.7       68.1        3.1          0
+FirstFit                     1.27     26.193       73.1       55.7        0.0        0.0        0.0          0
+BestFitCoalloc               0.94     14.364       71.3       35.6       53.9       69.4        0.0          0
+GreedyCoalloc                0.79     13.089       71.0       36.7       63.8       69.7        0.0          0
+Random                       1.50     54.354       72.1       53.3       31.0       69.7        0.0          0
+===================================================================================================================
+
+=================================================================
+PPO Inference Latency
+=================================================================
+  Total inference time : 7.35 s
+  Avg per step         : 0.710 ms
+  P50 (median)         : 0.681 ms
+  P95                  : 0.715 ms
+  P99                  : 1.676 ms
+
+----------------------------------------------------------------------------
+DISTRIBUTION ACROSS ALL WINDOWS  [Wait time (h)]  (mean ± std  |  min → max)
+----------------------------------------------------------------------------
+  PPO                          0.92 ±  1.61  |    0.00 →   6.17
+  FirstFit                     1.27 ±  2.19  |    0.00 →   9.29
+  BestFitCoalloc               0.94 ±  1.63  |    0.00 →   6.10
+  GreedyCoalloc                0.79 ±  1.52  |    0.00 →   6.09
+  Random                       1.50 ±  1.98  |    0.00 →   7.12
+
+----------------------------------------------------------------------------
+DISTRIBUTION ACROSS ALL WINDOWS  [Slowdown]  (mean ± std  |  min → max)
+----------------------------------------------------------------------------
+  PPO                         16.46 ± 31.00  |    1.00 → 123.36
+  FirstFit                    26.19 ± 42.50  |    1.00 → 143.86
+  BestFitCoalloc              14.36 ± 27.59  |    1.00 → 123.11
+  GreedyCoalloc               13.09 ± 27.35  |    1.00 → 123.13
+  Random                      54.35 ± 147.91  |    1.00 → 759.06
+
+----------------------------------------------------------------------------
+PER-PERIOD BREAKDOWN  [avg_wait_time_h]
+----------------------------------------------------------------------------
+  Period 1:
+    PPO                   wait=1.81h  slowdown=19.10
+    FirstFit              wait=2.77h  slowdown=39.54
+    BestFitCoalloc        wait=1.81h  slowdown=19.25
+    GreedyCoalloc         wait=1.77h  slowdown=18.75
+    Random                wait=2.31h  slowdown=32.57
+  Period 2:
+    PPO                   wait=2.04h  slowdown=41.21
+    FirstFit              wait=2.51h  slowdown=54.97
+    BestFitCoalloc        wait=2.37h  slowdown=41.08
+    GreedyCoalloc         wait=1.65h  slowdown=34.43
+    Random                wait=3.16h  slowdown=53.39
+  Period 3:
+    PPO                   wait=0.00h  slowdown=1.05
+    FirstFit              wait=0.15h  slowdown=16.09
+    BestFitCoalloc        wait=0.00h  slowdown=1.02
+    GreedyCoalloc         wait=0.00h  slowdown=1.02
+    Random                wait=0.14h  slowdown=9.32
+  Period 4:
+    PPO                   wait=0.00h  slowdown=1.01
+    FirstFit              wait=0.00h  slowdown=1.01
+    BestFitCoalloc        wait=0.00h  slowdown=1.00
+    GreedyCoalloc         wait=0.00h  slowdown=1.00
+    Random                wait=0.05h  slowdown=1.20
+  Period 5:
+    PPO                   wait=0.75h  slowdown=19.95
+    FirstFit              wait=0.89h  slowdown=19.35
+    BestFitCoalloc        wait=0.54h  slowdown=9.47
+    GreedyCoalloc         wait=0.54h  slowdown=10.24
+    Random                wait=1.85h  slowdown=175.29
+
+----------------------------------------------------------------------------
+PER-WINDOW DETAIL  [wait_h]
+----------------------------------------------------------------------------
+Method                    P1W1    P1W2    P1W3    P1W4    P1W5    P2W1    P2W2    P2W3    P2W4    P2W5    P3W1    P3W2    P3W3    P3W4    P3W5    P4W1    P4W2    P4W3    P4W4    P4W5    P5W1    P5W2    P5W3    P5W4    P5W5
+PPO                       0.0h    6.2h    0.0h    0.0h    2.8h    0.2h    3.3h    1.3h    3.5h    1.9h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.5h    3.3h    0.0h
+FirstFit                  0.0h    9.3h    0.1h    1.6h    2.9h    0.7h    4.8h    1.8h    4.4h    0.8h    0.0h    0.0h    0.0h    0.7h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.7h    3.7h    0.0h
+BestFitCoalloc            0.0h    6.1h    0.0h    0.0h    2.9h    0.2h    3.1h    1.2h    3.5h    3.9h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.5h    2.2h    0.0h
+GreedyCoalloc             0.0h    6.1h    0.0h    0.0h    2.8h    0.2h    3.1h    1.2h    3.5h    0.3h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.5h    2.2h    0.0h
+Random                    0.0h    7.1h    0.3h    1.3h    2.9h    1.0h    4.0h    1.5h    4.0h    5.3h    0.0h    0.0h    0.1h    0.3h    0.3h    0.0h    0.0h    0.0h    0.2h    0.0h    0.7h    4.2h    0.9h    3.4h    0.0h
+
+----------------------------------------------------------------------------
+Generating plots...
+  Bar chart:   comparison_bar.png
+  Radar chart: comparison_radar.png
+  Plots saved → /home/jp_abreu/DRL-Project/results/eagle/evaluation_coalloc/plots16_20261012_215910
+  Metrics saved: /home/jp_abreu/DRL-Project/results/eagle/evaluation_coalloc/plots16_20261012_215910/eval_averaged_20261012_215910.json
+  Plot → /home/jp_abreu/DRL-Project/results/eagle/evaluation_coalloc/plots16_20261012_215910/eval_ppo_action_dist.png
+  Per-window wait: eval_per_window_wait.png
+
+  Per-window : /home/jp_abreu/DRL-Project/results/eagle/evaluation_coalloc/plots16_20261012_215910/eval_per_window_20261012_215910.json
+  By period  : /home/jp_abreu/DRL-Project/results/eagle/evaluation_coalloc/plots16_20261012_215910/eval_by_period_20261012_215910.json
+  Plots      : /home/jp_abreu/DRL-Project/results/eagle/evaluation_coalloc/plots16_20261012_215910
+
+  Total time  : 16.7 min
+
+============================================================================
+EVALUATION COMPLETE
+============================================================================
+  OK in 1032s  (min jobs completed: 10000)
+  Checkpoint: /home/jp_abreu/DRL-Project/checkpoints/ppo_eagle_coalloc_v7/PPO_eagle-coalloc_416d3_00000_0_2026-08-03_00-38-25/checkpoint_000014/policies/default_policy/policy_state.pkl
+
+========================================================
+CONFIG  episode-jobs=10000  warmup=0.8
+Log     /home/jp_abreu/analyse_logs/eagle/test/run_176002/10000jobs_warmup0.8.log
+Started 2026-10-12 22:15:46
+========================================================
+2026-10-12 22:16:22,087	INFO worker.py:2023 -- Started a local Ray instance.
+/home/jp_abreu/venv/lib64/python3.11/site-packages/ray/_private/worker.py:2062: FutureWarning: Tip: In future versions of Ray, Ray will no longer override accelerator visible devices env var if num_gpus=0 or num_gpus=None (default). To enable this behavior and turn off this error message, set RAY_ACCEL_ENV_VAR_OVERRIDE_ON_ZERO=0
+  warnings.warn(
+[36m(pid=gcs_server)[0m [2026-10-12 22:16:45,016 E 2940065 2940065] (gcs_server) gcs_server.cc:303: Failed to establish connection to the event+metrics exporter agent. Events and metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+[33m(raylet)[0m [2026-10-12 22:16:52,015 E 2940375 2940375] (raylet) main.cc:979: Failed to establish connection to the metrics exporter agent. Metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+[2026-10-12 22:16:57,121 E 2939160 2940423] core_worker_process.cc:837: Failed to establish connection to the metrics exporter agent. Metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+[36m(pid=2940424)[0m [2026-10-12 22:16:57,116 E 2940424 2940670] core_worker_process.cc:837: Failed to establish connection to the metrics exporter agent. Metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+
+============================================================================
+EAGLE EVALUATION - Co-allocation (SetTransformer, stratified)
+============================================================================
+
+Test set            : data/Eagle/processed/eagle_test_coalloc.parquet
+Test jobs           : 830,173
+Period              : 2022-09-18 22:22:28 → 2023-02-21 23:20:14
+Episode jobs        : 10,000
+Periods             : 5
+Windows per period  : 5
+Total windows       : 25
+DQN comparison      : disabled (use --dqn to enable)
+Warmup              . 0.8 
+
+Evaluation windows:
+  [P1W1] Period 1  jobs [26,005 → 36,005]
+  [P1W2] Period 1  jobs [52,010 → 62,010]
+  [P1W3] Period 1  jobs [78,015 → 88,015]
+  [P1W4] Period 1  jobs [104,020 → 114,020]
+  [P1W5] Period 1  jobs [130,025 → 140,025]
+  [P2W1] Period 2  jobs [192,039 → 202,039]
+  [P2W2] Period 2  jobs [218,044 → 228,044]
+  [P2W3] Period 2  jobs [244,049 → 254,049]
+  [P2W4] Period 2  jobs [270,054 → 280,054]
+  [P2W5] Period 2  jobs [296,059 → 306,059]
+  [P3W1] Period 3  jobs [358,073 → 368,073]
+  [P3W2] Period 3  jobs [384,078 → 394,078]
+  [P3W3] Period 3  jobs [410,083 → 420,083]
+  [P3W4] Period 3  jobs [436,088 → 446,088]
+  [P3W5] Period 3  jobs [462,093 → 472,093]
+  [P4W1] Period 4  jobs [524,107 → 534,107]
+  [P4W2] Period 4  jobs [550,112 → 560,112]
+  [P4W3] Period 4  jobs [576,117 → 586,117]
+  [P4W4] Period 4  jobs [602,122 → 612,122]
+  [P4W5] Period 4  jobs [628,127 → 638,127]
+  [P5W1] Period 5  jobs [690,141 → 700,141]
+  [P5W2] Period 5  jobs [716,146 → 726,146]
+  [P5W3] Period 5  jobs [742,151 → 752,151]
+  [P5W4] Period 5  jobs [768,156 → 778,156]
+  [P5W5] Period 5  jobs [794,161 → 804,161]
+
+Loading test dataset...
+  Dataset in object store: 27 MB (830,173 jobs)
+  [PPO] Experiment : PPO_eagle-coalloc_416d3_00000_0_2026-08-03_00-38-25
+  [PPO] Checkpoint : checkpoint_000014
+
+Loading PPO policy (once, reused across all windows)...
+  Loading policy from: /home/jp_abreu/DRL-Project/checkpoints/ppo_eagle_coalloc_v7/PPO_eagle-coalloc_416d3_00000_0_2026-08-03_00-38-25/checkpoint_000014/policies/default_policy/policy_state.pkl
+  Inferred: mlp_input=440, rest_dim=56, obs_dim=408, n_actions=9
+[SetTransformer Eagle] obs_dim=408 | waiting_dim=224 | running_dim=128 | rest_dim=56 | mlp_input=440 | outputs=9
+  Matched keys: 18/18
+  set_transformer_eval_ppo loaded (obs_dim=408, n_actions=9)
+
+[EagleCoallocV2] obs_dim = 408
+
+  [PPO] Checkpoint obs_dim  = 408
+  [PPO] Environment obs_dim = 408
+  OK obs_dim matched
+
+
+----------------------------------------------------------------------------
+WINDOW 1/25 [P1W1]  Period 1  jobs [26,005 → 36,005]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=0.01h · half=12.9% · coloc=50.0% · defer=8.4% · invalids=0  (10912 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=0.06h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=0.01h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=0.05h
+  Window done in 39s  |  Elapsed: 0.9min  |  ETA: 20.7min
+
+----------------------------------------------------------------------------
+WINDOW 2/25 [P1W2]  Period 1  jobs [52,010 → 62,010]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=6.09h · half=43.7% · coloc=71.9% · defer=14.7% · invalids=0  (11726 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=10.29h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=6.81h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=6.03h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=8.69h
+  Window done in 72s  |  Elapsed: 2.1min  |  ETA: 23.6min
+
+----------------------------------------------------------------------------
+WINDOW 3/25 [P1W3]  Period 1  jobs [78,015 → 88,015]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=0.12h · half=64.8% · coloc=61.0% · defer=7.5% · invalids=0  (10807 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=0.27h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=0.08h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=0.08h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=0.25h
+  Window done in 30s  |  Elapsed: 2.6min  |  ETA: 18.8min
+
+----------------------------------------------------------------------------
+WINDOW 4/25 [P1W4]  Period 1  jobs [104,020 → 114,020]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=0.04h · half=82.1% · coloc=59.8% · defer=3.3% · invalids=0  (10341 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=1.58h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=0.40h
+  Window done in 35s  |  Elapsed: 3.1min  |  ETA: 16.5min
+
+----------------------------------------------------------------------------
+WINDOW 5/25 [P1W5]  Period 1  jobs [130,025 → 140,025]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=2.83h · half=16.6% · coloc=56.0% · defer=6.8% · invalids=0  (10731 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=2.94h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=2.94h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=2.76h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=2.85h
+  Window done in 34s  |  Elapsed: 3.7min  |  ETA: 14.8min
+
+----------------------------------------------------------------------------
+WINDOW 6/25 [P2W1]  Period 2  jobs [192,039 → 202,039]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=0.91h · half=58.8% · coloc=60.2% · defer=2.3% · invalids=0  (10232 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=1.47h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=0.96h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=0.90h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=1.19h
+  Window done in 46s  |  Elapsed: 4.5min  |  ETA: 14.2min
+
+----------------------------------------------------------------------------
+WINDOW 7/25 [P2W2]  Period 2  jobs [218,044 → 228,044]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=4.24h · half=33.5% · coloc=80.0% · defer=12.6% · invalids=0  (11441 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=5.67h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=3.95h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=3.97h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=4.84h
+  Window done in 101s  |  Elapsed: 6.2min  |  ETA: 15.9min
+
+----------------------------------------------------------------------------
+WINDOW 8/25 [P2W3]  Period 2  jobs [244,049 → 254,049]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=1.42h · half=68.3% · coloc=66.1% · defer=6.7% · invalids=0  (10721 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=2.05h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=1.40h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=1.40h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=1.70h
+  Window done in 82s  |  Elapsed: 7.5min  |  ETA: 16.0min
+
+----------------------------------------------------------------------------
+WINDOW 9/25 [P2W4]  Period 2  jobs [270,054 → 280,054]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=4.06h · half=46.4% · coloc=72.4% · defer=3.3% · invalids=0  (10340 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=5.01h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=4.04h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=4.03h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=4.46h
+  Window done in 123s  |  Elapsed: 9.6min  |  ETA: 17.1min
+
+----------------------------------------------------------------------------
+WINDOW 10/25 [P2W5]  Period 2  jobs [296,059 → 306,059]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=1.93h · half=62.0% · coloc=59.4% · defer=0.2% · invalids=0  (10024 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=0.80h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=3.86h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=0.27h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=8.77h
+  Window done in 64s  |  Elapsed: 10.7min  |  ETA: 16.0min
+
+----------------------------------------------------------------------------
+WINDOW 11/25 [P3W1]  Period 3  jobs [358,073 → 368,073]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=0.01h · half=92.2% · coloc=63.0% · defer=0.5% · invalids=0  (10053 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=0.03h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=0.01h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=0.01h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=0.02h
+  Window done in 32s  |  Elapsed: 11.2min  |  ETA: 14.2min
+
+----------------------------------------------------------------------------
+WINDOW 12/25 [P3W2]  Period 3  jobs [384,078 → 394,078]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=0.10h · half=98.8% · coloc=70.2% · defer=3.4% · invalids=0  (10357 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=0.20h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=0.03h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=0.03h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=0.15h
+  Window done in 63s  |  Elapsed: 12.2min  |  ETA: 13.3min
+
+----------------------------------------------------------------------------
+WINDOW 13/25 [P3W3]  Period 3  jobs [410,083 → 420,083]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=0.00h · half=88.8% · coloc=82.9% · defer=0.0% · invalids=0  (10000 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=0.02h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=0.04h
+  Window done in 27s  |  Elapsed: 12.7min  |  ETA: 11.7min
+
+----------------------------------------------------------------------------
+WINDOW 14/25 [P3W4]  Period 3  jobs [436,088 → 446,088]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=0.02h · half=64.7% · coloc=66.4% · defer=0.1% · invalids=0  (10009 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=0.71h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=0.02h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=0.03h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=0.56h
+  Window done in 40s  |  Elapsed: 13.4min  |  ETA: 10.5min
+
+----------------------------------------------------------------------------
+WINDOW 15/25 [P3W5]  Period 3  jobs [462,093 → 472,093]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=0.02h · half=69.9% · coloc=63.9% · defer=0.7% · invalids=0  (10066 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=0.08h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=0.01h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=0.01h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=0.21h
+  Window done in 35s  |  Elapsed: 14.0min  |  ETA: 9.3min
+
+----------------------------------------------------------------------------
+WINDOW 16/25 [P4W1]  Period 4  jobs [524,107 → 534,107]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=0.24h · half=7.9% · coloc=52.7% · defer=1.6% · invalids=0  (10164 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=0.30h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=0.24h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=0.24h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=0.29h
+  Window done in 34s  |  Elapsed: 14.5min  |  ETA: 8.2min
+
+----------------------------------------------------------------------------
+WINDOW 17/25 [P4W2]  Period 4  jobs [550,112 → 560,112]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=0.00h · half=78.7% · coloc=83.0% · defer=0.0% · invalids=0  (10000 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=0.00h
+  Window done in 25s  |  Elapsed: 14.9min  |  ETA: 7.0min
+
+----------------------------------------------------------------------------
+WINDOW 18/25 [P4W3]  Period 4  jobs [576,117 → 586,117]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=0.00h · half=71.2% · coloc=78.5% · defer=0.0% · invalids=0  (10001 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=0.01h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=0.00h
+  Window done in 27s  |  Elapsed: 15.4min  |  ETA: 6.0min
+
+----------------------------------------------------------------------------
+WINDOW 19/25 [P4W4]  Period 4  jobs [602,122 → 612,122]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=0.02h · half=81.5% · coloc=80.0% · defer=1.2% · invalids=0  (10117 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=0.01h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=0.21h
+  Window done in 32s  |  Elapsed: 15.9min  |  ETA: 5.0min
+
+----------------------------------------------------------------------------
+WINDOW 20/25 [P4W5]  Period 4  jobs [628,127 → 638,127]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=0.00h · half=96.3% · coloc=82.0% · defer=0.0% · invalids=0  (10000 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=0.02h
+  Window done in 24s  |  Elapsed: 16.3min  |  ETA: 4.1min
+
+----------------------------------------------------------------------------
+WINDOW 21/25 [P5W1]  Period 5  jobs [690,141 → 700,141]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=0.00h · half=82.0% · coloc=72.1% · defer=0.0% · invalids=0  (10000 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=0.25h
+  Window done in 32s  |  Elapsed: 16.8min  |  ETA: 3.2min
+
+----------------------------------------------------------------------------
+WINDOW 22/25 [P5W2]  Period 5  jobs [716,146 → 726,146]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=0.00h · half=77.2% · coloc=76.0% · defer=0.0% · invalids=0  (10000 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=4.85h
+  Window done in 34s  |  Elapsed: 17.4min  |  ETA: 2.4min
+
+----------------------------------------------------------------------------
+WINDOW 23/25 [P5W3]  Period 5  jobs [742,151 → 752,151]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=0.49h · half=42.3% · coloc=67.0% · defer=4.2% · invalids=0  (10438 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=0.71h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=0.50h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=0.48h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=0.83h
+  Window done in 37s  |  Elapsed: 18.0min  |  ETA: 1.6min
+
+----------------------------------------------------------------------------
+WINDOW 24/25 [P5W4]  Period 5  jobs [768,156 → 778,156]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=3.27h · half=66.2% · coloc=58.3% · defer=17.4% · invalids=0  (12105 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=3.73h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=2.18h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=2.23h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=3.04h
+  Window done in 46s  |  Elapsed: 18.8min  |  ETA: 0.8min
+
+----------------------------------------------------------------------------
+WINDOW 25/25 [P5W5]  Period 5  jobs [794,161 → 804,161]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 10000 jobs · wait=0.01h · half=79.7% · coloc=83.0% · defer=0.5% · invalids=0  (10048 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=10000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=10000  wait=0.00h
+  Window done in 26s  |  Elapsed: 19.2min  |  ETA: 0.0min
+
+===================================================================================================================
+AVERAGED RESULTS (25 windows × 10,000 jobs)
+===================================================================================================================
+Method                    Wait(h)   Slowdown     CoreW%      MemW%      Half%    ColocR%     Defer%   Invalids
+-------------------------------------------------------------------------------------------------------------------
+PPO                          1.03     18.360       71.1       36.8       63.5       68.6        3.8          0
+FirstFit                     1.44     29.281       73.1       56.3        0.0        0.0        0.0          0
+BestFitCoalloc               1.08     16.803       71.3       35.9       54.1       70.5        0.0          0
+GreedyCoalloc                0.90     14.933       71.0       36.9       63.8       70.9        0.0          0
+Random                       1.75     58.241       72.1       52.0       31.3       68.8        0.0          0
+===================================================================================================================
+
+=================================================================
+PPO Inference Latency
+=================================================================
+  Total inference time : 7.35 s
+  Avg per step         : 0.705 ms
+  P50 (median)         : 0.672 ms
+  P95                  : 0.703 ms
+  P99                  : 1.722 ms
+
+----------------------------------------------------------------------------
+DISTRIBUTION ACROSS ALL WINDOWS  [Wait time (h)]  (mean ± std  |  min → max)
+----------------------------------------------------------------------------
+  PPO                          1.03 ±  1.68  |    0.00 →   6.09
+  FirstFit                     1.44 ±  2.41  |    0.00 →  10.29
+  BestFitCoalloc               1.08 ±  1.80  |    0.00 →   6.81
+  GreedyCoalloc                0.90 ±  1.60  |    0.00 →   6.03
+  Random                       1.75 ±  2.58  |    0.00 →   8.77
+
+----------------------------------------------------------------------------
+DISTRIBUTION ACROSS ALL WINDOWS  [Slowdown]  (mean ± std  |  min → max)
+----------------------------------------------------------------------------
+  PPO                         18.36 ± 33.51  |    1.00 → 129.92
+  FirstFit                    29.28 ± 47.90  |    1.00 → 155.06
+  BestFitCoalloc              16.80 ± 31.11  |    1.00 → 129.92
+  GreedyCoalloc               14.93 ± 29.97  |    1.00 → 129.46
+  Random                      58.24 ± 158.64  |    1.10 → 810.90
+
+----------------------------------------------------------------------------
+PER-PERIOD BREAKDOWN  [avg_wait_time_h]
+----------------------------------------------------------------------------
+  Period 1:
+    PPO                   wait=1.82h  slowdown=19.18
+    FirstFit              wait=3.03h  slowdown=42.24
+    BestFitCoalloc        wait=1.97h  slowdown=21.90
+    GreedyCoalloc         wait=1.78h  slowdown=18.78
+    Random                wait=2.45h  slowdown=29.42
+  Period 2:
+    PPO                   wait=2.51h  slowdown=49.59
+    FirstFit              wait=3.00h  slowdown=65.84
+    BestFitCoalloc        wait=2.84h  slowdown=50.09
+    GreedyCoalloc         wait=2.11h  slowdown=43.07
+    Random                wait=4.19h  slowdown=68.24
+  Period 3:
+    PPO                   wait=0.03h  slowdown=1.83
+    FirstFit              wait=0.21h  slowdown=17.63
+    BestFitCoalloc        wait=0.01h  slowdown=1.31
+    GreedyCoalloc         wait=0.02h  slowdown=1.33
+    Random                wait=0.20h  slowdown=10.21
+  Period 4:
+    PPO                   wait=0.05h  slowdown=1.26
+    FirstFit              wait=0.06h  slowdown=1.35
+    BestFitCoalloc        wait=0.05h  slowdown=1.24
+    GreedyCoalloc         wait=0.05h  slowdown=1.24
+    Random                wait=0.11h  slowdown=1.73
+  Period 5:
+    PPO                   wait=0.75h  slowdown=19.95
+    FirstFit              wait=0.89h  slowdown=19.36
+    BestFitCoalloc        wait=0.54h  slowdown=9.47
+    GreedyCoalloc         wait=0.54h  slowdown=10.24
+    Random                wait=1.79h  slowdown=181.61
+
+----------------------------------------------------------------------------
+PER-WINDOW DETAIL  [wait_h]
+----------------------------------------------------------------------------
+Method                    P1W1    P1W2    P1W3    P1W4    P1W5    P2W1    P2W2    P2W3    P2W4    P2W5    P3W1    P3W2    P3W3    P3W4    P3W5    P4W1    P4W2    P4W3    P4W4    P4W5    P5W1    P5W2    P5W3    P5W4    P5W5
+PPO                       0.0h    6.1h    0.1h    0.0h    2.8h    0.9h    4.2h    1.4h    4.1h    1.9h    0.0h    0.1h    0.0h    0.0h    0.0h    0.2h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.5h    3.3h    0.0h
+FirstFit                  0.1h   10.3h    0.3h    1.6h    2.9h    1.5h    5.7h    2.1h    5.0h    0.8h    0.0h    0.2h    0.0h    0.7h    0.1h    0.3h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.7h    3.7h    0.0h
+BestFitCoalloc            0.0h    6.8h    0.1h    0.0h    2.9h    1.0h    4.0h    1.4h    4.0h    3.9h    0.0h    0.0h    0.0h    0.0h    0.0h    0.2h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.5h    2.2h    0.0h
+GreedyCoalloc             0.0h    6.0h    0.1h    0.0h    2.8h    0.9h    4.0h    1.4h    4.0h    0.3h    0.0h    0.0h    0.0h    0.0h    0.0h    0.2h    0.0h    0.0h    0.0h    0.0h    0.0h    0.0h    0.5h    2.2h    0.0h
+Random                    0.1h    8.7h    0.3h    0.4h    2.8h    1.2h    4.8h    1.7h    4.5h    8.8h    0.0h    0.2h    0.0h    0.6h    0.2h    0.3h    0.0h    0.0h    0.2h    0.0h    0.2h    4.8h    0.8h    3.0h    0.0h
+
+----------------------------------------------------------------------------
+Generating plots...
+  Bar chart:   comparison_bar.png
+  Radar chart: comparison_radar.png
+  Plots saved → /home/jp_abreu/DRL-Project/results/eagle/evaluation_coalloc/plots16_20261012_221627
+  Metrics saved: /home/jp_abreu/DRL-Project/results/eagle/evaluation_coalloc/plots16_20261012_221627/eval_averaged_20261012_221627.json
+  Plot → /home/jp_abreu/DRL-Project/results/eagle/evaluation_coalloc/plots16_20261012_221627/eval_ppo_action_dist.png
+  Per-window wait: eval_per_window_wait.png
+
+  Per-window : /home/jp_abreu/DRL-Project/results/eagle/evaluation_coalloc/plots16_20261012_221627/eval_per_window_20261012_221627.json
+  By period  : /home/jp_abreu/DRL-Project/results/eagle/evaluation_coalloc/plots16_20261012_221627/eval_by_period_20261012_221627.json
+  Plots      : /home/jp_abreu/DRL-Project/results/eagle/evaluation_coalloc/plots16_20261012_221627
+
+  Total time  : 19.3 min
+
+============================================================================
+EVALUATION COMPLETE
+============================================================================
+  OK in 1187s  (min jobs completed: 10000)
+  Checkpoint: /home/jp_abreu/DRL-Project/checkpoints/ppo_eagle_coalloc_v7/PPO_eagle-coalloc_416d3_00000_0_2026-08-03_00-38-25/checkpoint_000014/policies/default_policy/policy_state.pkl
+
+========================================================
+CONFIG  episode-jobs=20000  warmup=0.8
+Log     /home/jp_abreu/analyse_logs/eagle/test/run_176002/20000jobs_warmup0.8.log
+Started 2026-10-12 22:35:38
+========================================================
+2026-10-12 22:36:22,231	INFO worker.py:2023 -- Started a local Ray instance.
+/home/jp_abreu/venv/lib64/python3.11/site-packages/ray/_private/worker.py:2062: FutureWarning: Tip: In future versions of Ray, Ray will no longer override accelerator visible devices env var if num_gpus=0 or num_gpus=None (default). To enable this behavior and turn off this error message, set RAY_ACCEL_ENV_VAR_OVERRIDE_ON_ZERO=0
+  warnings.warn(
+[36m(pid=gcs_server)[0m [2026-10-12 22:36:44,413 E 2980269 2980269] (gcs_server) gcs_server.cc:303: Failed to establish connection to the event+metrics exporter agent. Events and metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+[33m(raylet)[0m [2026-10-12 22:36:52,175 E 2980601 2980601] (raylet) main.cc:979: Failed to establish connection to the metrics exporter agent. Metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+[2026-10-12 22:36:57,851 E 2979160 2980663] core_worker_process.cc:837: Failed to establish connection to the metrics exporter agent. Metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+[36m(pid=2980664)[0m [2026-10-12 22:36:57,846 E 2980664 2980910] core_worker_process.cc:837: Failed to establish connection to the metrics exporter agent. Metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+
+============================================================================
+EAGLE EVALUATION - Co-allocation (SetTransformer, stratified)
+============================================================================
+
+Test set            : data/Eagle/processed/eagle_test_coalloc.parquet
+Test jobs           : 830,173
+Period              : 2022-09-18 22:22:28 → 2023-02-21 23:20:14
+Episode jobs        : 20,000
+Periods             : 5
+Windows per period  : 5
+Total windows       : 25
+DQN comparison      : disabled (use --dqn to enable)
+Warmup              . 0.8 
+
+Evaluation windows:
+  [P1W1] Period 1  jobs [24,339 → 44,339]
+  [P1W2] Period 1  jobs [48,678 → 68,678]
+  [P1W3] Period 1  jobs [73,017 → 93,017]
+  [P1W4] Period 1  jobs [97,356 → 117,356]
+  [P1W5] Period 1  jobs [121,695 → 141,695]
+  [P2W1] Period 2  jobs [190,373 → 210,373]
+  [P2W2] Period 2  jobs [214,712 → 234,712]
+  [P2W3] Period 2  jobs [239,051 → 259,051]
+  [P2W4] Period 2  jobs [263,390 → 283,390]
+  [P2W5] Period 2  jobs [287,729 → 307,729]
+  [P3W1] Period 3  jobs [356,407 → 376,407]
+  [P3W2] Period 3  jobs [380,746 → 400,746]
+  [P3W3] Period 3  jobs [405,085 → 425,085]
+  [P3W4] Period 3  jobs [429,424 → 449,424]
+  [P3W5] Period 3  jobs [453,763 → 473,763]
+  [P4W1] Period 4  jobs [522,441 → 542,441]
+  [P4W2] Period 4  jobs [546,780 → 566,780]
+  [P4W3] Period 4  jobs [571,119 → 591,119]
+  [P4W4] Period 4  jobs [595,458 → 615,458]
+  [P4W5] Period 4  jobs [619,797 → 639,797]
+  [P5W1] Period 5  jobs [688,475 → 708,475]
+  [P5W2] Period 5  jobs [712,814 → 732,814]
+  [P5W3] Period 5  jobs [737,153 → 757,153]
+  [P5W4] Period 5  jobs [761,492 → 781,492]
+  [P5W5] Period 5  jobs [785,831 → 805,831]
+
+Loading test dataset...
+  Dataset in object store: 27 MB (830,173 jobs)
+  [PPO] Experiment : PPO_eagle-coalloc_416d3_00000_0_2026-08-03_00-38-25
+  [PPO] Checkpoint : checkpoint_000014
+
+Loading PPO policy (once, reused across all windows)...
+  Loading policy from: /home/jp_abreu/DRL-Project/checkpoints/ppo_eagle_coalloc_v7/PPO_eagle-coalloc_416d3_00000_0_2026-08-03_00-38-25/checkpoint_000014/policies/default_policy/policy_state.pkl
+  Inferred: mlp_input=440, rest_dim=56, obs_dim=408, n_actions=9
+[SetTransformer Eagle] obs_dim=408 | waiting_dim=224 | running_dim=128 | rest_dim=56 | mlp_input=440 | outputs=9
+  Matched keys: 18/18
+  set_transformer_eval_ppo loaded (obs_dim=408, n_actions=9)
+
+[EagleCoallocV2] obs_dim = 408
+
+  [PPO] Checkpoint obs_dim  = 408
+  [PPO] Environment obs_dim = 408
+  OK obs_dim matched
+
+
+----------------------------------------------------------------------------
+WINDOW 1/25 [P1W1]  Period 1  jobs [24,339 → 44,339]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 20000 jobs · wait=0.00h · half=28.0% · coloc=55.8% · defer=0.0% · invalids=0  (20001 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=20000  wait=0.03h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=20000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=20000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=20000  wait=0.02h
+  Window done in 66s  |  Elapsed: 1.3min  |  ETA: 31.9min
+
+----------------------------------------------------------------------------
+WINDOW 2/25 [P1W2]  Period 1  jobs [48,678 → 68,678]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 20000 jobs · wait=25.26h · half=45.3% · coloc=63.7% · defer=8.9% · invalids=0  (21955 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=20000  wait=28.91h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=20000  wait=25.90h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=20000  wait=21.57h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=20000  wait=26.44h
+  Window done in 192s  |  Elapsed: 4.5min  |  ETA: 52.2min
+
+----------------------------------------------------------------------------
+WINDOW 3/25 [P1W3]  Period 1  jobs [73,017 → 93,017]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 20000 jobs · wait=0.67h · half=54.7% · coloc=59.7% · defer=11.7% · invalids=0  (22642 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=20000  wait=0.69h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=20000  wait=0.56h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=20000  wait=0.55h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=20000  wait=1.48h
+  Window done in 78s  |  Elapsed: 5.8min  |  ETA: 42.8min
+
+----------------------------------------------------------------------------
+WINDOW 4/25 [P1W4]  Period 1  jobs [97,356 → 117,356]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 20000 jobs · wait=0.83h · half=70.2% · coloc=60.9% · defer=7.6% · invalids=0  (21650 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=20000  wait=3.36h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=20000  wait=0.69h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=20000  wait=0.69h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=20000  wait=1.53h
+  Window done in 90s  |  Elapsed: 7.3min  |  ETA: 38.5min
+
+----------------------------------------------------------------------------
+WINDOW 5/25 [P1W5]  Period 1  jobs [121,695 → 141,695]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 20000 jobs · wait=6.87h · half=21.7% · coloc=59.6% · defer=7.7% · invalids=0  (21674 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=20000  wait=6.76h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=20000  wait=8.13h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=20000  wait=6.65h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=20000  wait=6.79h
+  Window done in 77s  |  Elapsed: 8.6min  |  ETA: 34.5min
+
+----------------------------------------------------------------------------
+WINDOW 6/25 [P2W1]  Period 2  jobs [190,373 → 210,373]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 20000 jobs · wait=1.21h · half=54.3% · coloc=62.0% · defer=7.0% · invalids=0  (21505 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=20000  wait=1.95h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=20000  wait=1.20h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=20000  wait=1.17h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=20000  wait=1.89h
+  Window done in 105s  |  Elapsed: 10.4min  |  ETA: 32.8min
+
+----------------------------------------------------------------------------
+WINDOW 7/25 [P2W2]  Period 2  jobs [214,712 → 234,712]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 20000 jobs · wait=4.58h · half=57.1% · coloc=66.0% · defer=7.4% · invalids=0  (21587 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=20000  wait=7.21h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=20000  wait=4.44h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=20000  wait=3.85h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=20000  wait=5.62h
+  Window done in 147s  |  Elapsed: 12.8min  |  ETA: 33.0min
+
+----------------------------------------------------------------------------
+WINDOW 8/25 [P2W3]  Period 2  jobs [239,051 → 259,051]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 20000 jobs · wait=1.07h · half=79.9% · coloc=73.0% · defer=2.3% · invalids=0  (20462 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=20000  wait=2.12h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=20000  wait=0.99h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=20000  wait=1.03h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=20000  wait=1.63h
+  Window done in 124s  |  Elapsed: 14.9min  |  ETA: 31.6min
+
+----------------------------------------------------------------------------
+WINDOW 9/25 [P2W4]  Period 2  jobs [263,390 → 283,390]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 20000 jobs · wait=7.42h · half=67.6% · coloc=68.2% · defer=0.2% · invalids=0  (20042 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=20000  wait=11.41h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=20000  wait=6.84h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=20000  wait=7.97h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=20000  wait=13.37h
+  Window done in 212s  |  Elapsed: 18.4min  |  ETA: 32.8min
+
+----------------------------------------------------------------------------
+WINDOW 10/25 [P2W5]  Period 2  jobs [287,729 → 307,729]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 20000 jobs · wait=0.23h · half=73.0% · coloc=60.3% · defer=0.2% · invalids=0  (20037 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=20000  wait=3.49h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=20000  wait=0.23h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=20000  wait=0.60h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=20000  wait=7.32h
+  Window done in 111s  |  Elapsed: 20.3min  |  ETA: 30.4min
+
+----------------------------------------------------------------------------
+WINDOW 11/25 [P3W1]  Period 3  jobs [356,407 → 376,407]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 20000 jobs · wait=0.05h · half=94.9% · coloc=75.3% · defer=1.8% · invalids=0  (20365 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=20000  wait=0.09h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=20000  wait=0.05h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=20000  wait=0.05h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=20000  wait=0.15h
+  Window done in 82s  |  Elapsed: 21.6min  |  ETA: 27.5min
+
+----------------------------------------------------------------------------
+WINDOW 12/25 [P3W2]  Period 3  jobs [380,746 → 400,746]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 20000 jobs · wait=0.10h · half=97.8% · coloc=75.2% · defer=2.7% · invalids=0  (20563 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=20000  wait=0.19h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=20000  wait=0.04h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=20000  wait=0.04h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=20000  wait=0.89h
+  Window done in 127s  |  Elapsed: 23.8min  |  ETA: 25.7min
+
+----------------------------------------------------------------------------
+WINDOW 13/25 [P3W3]  Period 3  jobs [405,085 → 425,085]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 20000 jobs · wait=6.98h · half=81.4% · coloc=67.6% · defer=2.3% · invalids=0  (20480 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=20000  wait=10.91h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=20000  wait=6.98h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=20000  wait=7.36h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=20000  wait=4.90h
+  Window done in 231s  |  Elapsed: 27.6min  |  ETA: 25.5min
+
+----------------------------------------------------------------------------
+WINDOW 14/25 [P3W4]  Period 3  jobs [429,424 → 449,424]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 20000 jobs · wait=0.03h · half=69.0% · coloc=63.4% · defer=0.9% · invalids=0  (20180 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=20000  wait=0.52h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=20000  wait=0.07h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=20000  wait=0.04h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=20000  wait=2.09h
+  Window done in 78s  |  Elapsed: 28.9min  |  ETA: 22.7min
+
+----------------------------------------------------------------------------
+WINDOW 15/25 [P3W5]  Period 3  jobs [453,763 → 473,763]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 20000 jobs · wait=6.83h · half=59.4% · coloc=63.8% · defer=0.6% · invalids=0  (20125 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=20000  wait=40.07h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=20000  wait=7.43h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=20000  wait=7.65h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=20000  wait=26.00h
+  Window done in 263s  |  Elapsed: 33.3min  |  ETA: 22.2min
+
+----------------------------------------------------------------------------
+WINDOW 16/25 [P4W1]  Period 4  jobs [522,441 → 542,441]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 20000 jobs · wait=0.29h · half=34.3% · coloc=58.4% · defer=2.1% · invalids=0  (20423 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=20000  wait=0.35h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=20000  wait=0.23h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=20000  wait=0.21h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=20000  wait=0.80h
+  Window done in 70s  |  Elapsed: 34.5min  |  ETA: 19.4min
+
+----------------------------------------------------------------------------
+WINDOW 17/25 [P4W2]  Period 4  jobs [546,780 → 566,780]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 20000 jobs · wait=0.00h · half=88.3% · coloc=82.7% · defer=0.1% · invalids=0  (20022 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=20000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=20000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=20000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=20000  wait=0.01h
+  Window done in 49s  |  Elapsed: 35.3min  |  ETA: 16.6min
+
+----------------------------------------------------------------------------
+WINDOW 18/25 [P4W3]  Period 4  jobs [571,119 → 591,119]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 20000 jobs · wait=0.01h · half=61.7% · coloc=81.3% · defer=0.4% · invalids=0  (20089 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=20000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=20000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=20000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=20000  wait=0.71h
+  Window done in 54s  |  Elapsed: 36.2min  |  ETA: 14.1min
+
+----------------------------------------------------------------------------
+WINDOW 19/25 [P4W4]  Period 4  jobs [595,458 → 615,458]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 20000 jobs · wait=0.01h · half=90.5% · coloc=81.7% · defer=0.6% · invalids=0  (20120 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=20000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=20000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=20000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=20000  wait=0.18h
+  Window done in 51s  |  Elapsed: 37.0min  |  ETA: 11.7min
+
+----------------------------------------------------------------------------
+WINDOW 20/25 [P4W5]  Period 4  jobs [619,797 → 639,797]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 20000 jobs · wait=10.20h · half=94.0% · coloc=86.7% · defer=0.8% · invalids=0  (20164 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=20000  wait=10.71h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=20000  wait=10.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=20000  wait=9.99h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=20000  wait=16.98h
+  Window done in 208s  |  Elapsed: 40.5min  |  ETA: 10.1min
+
+----------------------------------------------------------------------------
+WINDOW 21/25 [P5W1]  Period 5  jobs [688,475 → 708,475]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 20000 jobs · wait=0.01h · half=88.0% · coloc=79.1% · defer=0.0% · invalids=0  (20004 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=20000  wait=0.01h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=20000  wait=0.01h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=20000  wait=0.01h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=20000  wait=0.47h
+  Window done in 56s  |  Elapsed: 41.4min  |  ETA: 7.9min
+
+----------------------------------------------------------------------------
+WINDOW 22/25 [P5W2]  Period 5  jobs [712,814 → 732,814]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 20000 jobs · wait=0.00h · half=69.7% · coloc=78.0% · defer=0.2% · invalids=0  (20041 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=20000  wait=0.01h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=20000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=20000  wait=0.00h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=20000  wait=1.55h
+  Window done in 63s  |  Elapsed: 42.5min  |  ETA: 5.8min
+
+----------------------------------------------------------------------------
+WINDOW 23/25 [P5W3]  Period 5  jobs [737,153 → 757,153]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 20000 jobs · wait=1.15h · half=55.4% · coloc=70.8% · defer=2.9% · invalids=0  (20606 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=20000  wait=2.86h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=20000  wait=1.19h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=20000  wait=1.44h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=20000  wait=3.02h
+  Window done in 79s  |  Elapsed: 43.8min  |  ETA: 3.8min
+
+----------------------------------------------------------------------------
+WINDOW 24/25 [P5W4]  Period 5  jobs [761,492 → 781,492]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 20000 jobs · wait=2.04h · half=66.4% · coloc=63.3% · defer=12.9% · invalids=0  (22975 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=20000  wait=2.52h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=20000  wait=1.73h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=20000  wait=1.79h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=20000  wait=2.33h
+  Window done in 80s  |  Elapsed: 45.1min  |  ETA: 1.9min
+
+----------------------------------------------------------------------------
+WINDOW 25/25 [P5W5]  Period 5  jobs [785,831 → 805,831]
+----------------------------------------------------------------------------
+[EagleCoallocV2] obs_dim = 408
+  [1] PPO         ✓ 20000 jobs · wait=0.17h · half=56.6% · coloc=76.3% · defer=2.5% · invalids=0  (20514 steps)
+[EagleCoallocV2] obs_dim = 408
+  [2] FirstFit        ✓  jobs=20000  wait=0.13h
+[EagleCoallocV2] obs_dim = 408
+  [3] BestFitCoalloc  ✓  jobs=20000  wait=0.11h
+[EagleCoallocV2] obs_dim = 408
+  [4] GreedyCoalloc   ✓  jobs=20000  wait=0.11h
+[EagleCoallocV2] obs_dim = 408
+  [5] Random          ✓  jobs=20000  wait=0.30h
+  Window done in 62s  |  Elapsed: 46.2min  |  ETA: 0.0min
+
+===================================================================================================================
+AVERAGED RESULTS (25 windows × 20,000 jobs)
+===================================================================================================================
+Method                    Wait(h)   Slowdown     CoreW%      MemW%      Half%    ColocR%     Defer%   Invalids
+-------------------------------------------------------------------------------------------------------------------
+PPO                          3.04    123.836       71.3       37.8       66.4       69.3        3.4          0
+FirstFit                     5.37    161.280       73.4       58.2        0.0        0.0        0.0          0
+BestFitCoalloc               3.07    124.495       71.5       36.8       58.0       72.1        0.0          0
+GreedyCoalloc                2.91    111.900       71.3       37.7       66.2       71.9        0.0          0
+Random                       5.06    176.128       72.3       52.0       33.1       71.0        0.0          0
+===================================================================================================================
+
+=================================================================
+PPO Inference Latency
+=================================================================
+  Total inference time : 14.62 s
+  Avg per step         : 0.705 ms
+  P50 (median)         : 0.672 ms
+  P95                  : 0.702 ms
+  P99                  : 1.721 ms
+
+----------------------------------------------------------------------------
+DISTRIBUTION ACROSS ALL WINDOWS  [Wait time (h)]  (mean ± std  |  min → max)
+----------------------------------------------------------------------------
+  PPO                          3.04 ±  5.44  |    0.00 →  25.26
+  FirstFit                     5.37 ±  9.44  |    0.00 →  40.07
+  BestFitCoalloc               3.07 ±  5.58  |    0.00 →  25.90
+  GreedyCoalloc                2.91 ±  4.89  |    0.00 →  21.57
+  Random                       5.06 ±  7.46  |    0.01 →  26.44
+
+----------------------------------------------------------------------------
+DISTRIBUTION ACROSS ALL WINDOWS  [Slowdown]  (mean ± std  |  min → max)
+----------------------------------------------------------------------------
+  PPO                        123.84 ± 370.61  |    1.00 → 1851.38
+  FirstFit                   161.28 ± 388.76  |    1.00 → 1920.32
+  BestFitCoalloc             124.49 ± 374.61  |    1.00 → 1875.81
+  GreedyCoalloc              111.90 ± 314.84  |    1.00 → 1550.84
+  Random                     176.13 ± 397.08  |    1.02 → 1894.44
+
+----------------------------------------------------------------------------
+PER-PERIOD BREAKDOWN  [avg_wait_time_h]
+----------------------------------------------------------------------------
+  Period 1:
+    PPO                   wait=6.73h  slowdown=379.32
+    FirstFit              wait=7.95h  slowdown=405.11
+    BestFitCoalloc        wait=7.06h  slowdown=385.11
+    GreedyCoalloc         wait=5.89h  slowdown=318.36
+    Random                wait=7.25h  slowdown=395.56
+  Period 2:
+    PPO                   wait=2.90h  slowdown=53.57
+    FirstFit              wait=5.24h  slowdown=94.71
+    BestFitCoalloc        wait=2.74h  slowdown=53.92
+    GreedyCoalloc         wait=2.93h  slowdown=54.99
+    Random                wait=5.96h  slowdown=110.33
+  Period 3:
+    PPO                   wait=2.80h  slowdown=67.30
+    FirstFit              wait=10.36h  slowdown=178.47
+    BestFitCoalloc        wait=2.91h  slowdown=69.90
+    GreedyCoalloc         wait=3.03h  slowdown=70.86
+    Random                wait=6.81h  slowdown=115.04
+  Period 4:
+    PPO                   wait=2.10h  slowdown=104.23
+    FirstFit              wait=2.21h  slowdown=109.34
+    BestFitCoalloc        wait=2.05h  slowdown=101.41
+    GreedyCoalloc         wait=2.04h  slowdown=101.32
+    Random                wait=3.74h  slowdown=185.87
+  Period 5:
+    PPO                   wait=0.67h  slowdown=14.76
+    FirstFit              wait=1.11h  slowdown=18.77
+    BestFitCoalloc        wait=0.61h  slowdown=12.13
+    GreedyCoalloc         wait=0.67h  slowdown=13.98
+    Random                wait=1.53h  slowdown=73.84
+
+----------------------------------------------------------------------------
+PER-WINDOW DETAIL  [wait_h]
+----------------------------------------------------------------------------
+Method                    P1W1    P1W2    P1W3    P1W4    P1W5    P2W1    P2W2    P2W3    P2W4    P2W5    P3W1    P3W2    P3W3    P3W4    P3W5    P4W1    P4W2    P4W3    P4W4    P4W5    P5W1    P5W2    P5W3    P5W4    P5W5
+PPO                       0.0h   25.3h    0.7h    0.8h    6.9h    1.2h    4.6h    1.1h    7.4h    0.2h    0.1h    0.1h    7.0h    0.0h    6.8h    0.3h    0.0h    0.0h    0.0h   10.2h    0.0h    0.0h    1.1h    2.0h    0.2h
+FirstFit                  0.0h   28.9h    0.7h    3.4h    6.8h    1.9h    7.2h    2.1h   11.4h    3.5h    0.1h    0.2h   10.9h    0.5h   40.1h    0.3h    0.0h    0.0h    0.0h   10.7h    0.0h    0.0h    2.9h    2.5h    0.1h
+BestFitCoalloc            0.0h   25.9h    0.6h    0.7h    8.1h    1.2h    4.4h    1.0h    6.8h    0.2h    0.0h    0.0h    7.0h    0.1h    7.4h    0.2h    0.0h    0.0h    0.0h   10.0h    0.0h    0.0h    1.2h    1.7h    0.1h
+GreedyCoalloc             0.0h   21.6h    0.6h    0.7h    6.6h    1.2h    3.9h    1.0h    8.0h    0.6h    0.0h    0.0h    7.4h    0.0h    7.6h    0.2h    0.0h    0.0h    0.0h   10.0h    0.0h    0.0h    1.4h    1.8h    0.1h
+Random                    0.0h   26.4h    1.5h    1.5h    6.8h    1.9h    5.6h    1.6h   13.4h    7.3h    0.2h    0.9h    4.9h    2.1h   26.0h    0.8h    0.0h    0.7h    0.2h   17.0h    0.5h    1.5h    3.0h    2.3h    0.3h
+
+----------------------------------------------------------------------------
+Generating plots...
+  Bar chart:   comparison_bar.png
+  Radar chart: comparison_radar.png
+  Plots saved → /home/jp_abreu/DRL-Project/results/eagle/evaluation_coalloc/plots16_20261012_223628
+  Metrics saved: /home/jp_abreu/DRL-Project/results/eagle/evaluation_coalloc/plots16_20261012_223628/eval_averaged_20261012_223628.json
+  Plot → /home/jp_abreu/DRL-Project/results/eagle/evaluation_coalloc/plots16_20261012_223628/eval_ppo_action_dist.png
+  Per-window wait: eval_per_window_wait.png
+
+  Per-window : /home/jp_abreu/DRL-Project/results/eagle/evaluation_coalloc/plots16_20261012_223628/eval_per_window_20261012_223628.json
+  By period  : /home/jp_abreu/DRL-Project/results/eagle/evaluation_coalloc/plots16_20261012_223628/eval_by_period_20261012_223628.json
+  Plots      : /home/jp_abreu/DRL-Project/results/eagle/evaluation_coalloc/plots16_20261012_223628
+
+  Total time  : 46.2 min
+
+============================================================================
+EVALUATION COMPLETE
+============================================================================
+  OK in 2809s  (min jobs completed: 20000)
+  Checkpoint: /home/jp_abreu/DRL-Project/checkpoints/ppo_eagle_coalloc_v7/PPO_eagle-coalloc_416d3_00000_0_2026-08-03_00-38-25/checkpoint_000014/policies/default_policy/policy_state.pkl
+
+========================================================
+SWEEP COMPLETE  2026-10-12 23:22:33
+Logs: /home/jp_abreu/analyse_logs/eagle/test/run_176002
+All 6 configs OK.

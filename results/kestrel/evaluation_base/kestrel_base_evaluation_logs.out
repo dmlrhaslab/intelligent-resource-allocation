@@ -1,0 +1,2742 @@
+Python: /home/jp_abreu/venv/bin/python
+
+========================================================
+CONFIG  episode-jobs=5000  warmup=0
+Log     /home/jp_abreu/analyse_logs/kestrel/test/run_175994/5000jobs_warmup0.log
+Started 2026-10-12 03:24:15
+========================================================
+2026-10-12 03:24:48,438	INFO worker.py:2023 -- Started a local Ray instance.
+/home/jp_abreu/venv/lib64/python3.11/site-packages/ray/_private/worker.py:2062: FutureWarning: Tip: In future versions of Ray, Ray will no longer override accelerator visible devices env var if num_gpus=0 or num_gpus=None (default). To enable this behavior and turn off this error message, set RAY_ACCEL_ENV_VAR_OVERRIDE_ON_ZERO=0
+  warnings.warn(
+[36m(pid=gcs_server)[0m [2026-10-12 03:25:12,146 E 496369 496369] (gcs_server) gcs_server.cc:303: Failed to establish connection to the event+metrics exporter agent. Events and metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+[33m(raylet)[0m [2026-10-12 03:25:18,396 E 496467 496467] (raylet) main.cc:979: Failed to establish connection to the metrics exporter agent. Metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+[2026-10-12 03:25:23,198 E 496331 496512] core_worker_process.cc:837: Failed to establish connection to the metrics exporter agent. Metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+[36m(pid=496513)[0m [2026-10-12 03:25:23,193 E 496513 496587] core_worker_process.cc:837: Failed to establish connection to the metrics exporter agent. Metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+
+============================================================================
+KESTREL STRATIFIED EVALUATION - PPO / DQN vs Baselines
+============================================================================
+
+Test set            : data/Kestrel/processed/kestrel_test.parquet
+Test jobs           : 888,251
+Period              : 2025-10-06 23:32:00+01:00 → 2026-01-01 06:44:14+00:00
+Episode jobs        : 5,000
+Periods             : 5
+Windows per period  : 5
+Total windows       : 25
+Warm-up             : disabled (idle cluster)
+
+Evaluation windows:
+  [P1W1] Period 1  jobs [28,775 → 33,775]
+  [P1W2] Period 1  jobs [57,550 → 62,550]
+  [P1W3] Period 1  jobs [86,325 → 91,325]
+  [P1W4] Period 1  jobs [115,100 → 120,100]
+  [P1W5] Period 1  jobs [143,875 → 148,875]
+  [P2W1] Period 2  jobs [206,425 → 211,425]
+  [P2W2] Period 2  jobs [235,200 → 240,200]
+  [P2W3] Period 2  jobs [263,975 → 268,975]
+  [P2W4] Period 2  jobs [292,750 → 297,750]
+  [P2W5] Period 2  jobs [321,525 → 326,525]
+  [P3W1] Period 3  jobs [384,075 → 389,075]
+  [P3W2] Period 3  jobs [412,850 → 417,850]
+  [P3W3] Period 3  jobs [441,625 → 446,625]
+  [P3W4] Period 3  jobs [470,400 → 475,400]
+  [P3W5] Period 3  jobs [499,175 → 504,175]
+  [P4W1] Period 4  jobs [561,725 → 566,725]
+  [P4W2] Period 4  jobs [590,500 → 595,500]
+  [P4W3] Period 4  jobs [619,275 → 624,275]
+  [P4W4] Period 4  jobs [648,050 → 653,050]
+  [P4W5] Period 4  jobs [676,825 → 681,825]
+  [P5W1] Period 5  jobs [739,375 → 744,375]
+  [P5W2] Period 5  jobs [768,150 → 773,150]
+  [P5W3] Period 5  jobs [796,925 → 801,925]
+  [P5W4] Period 5  jobs [825,700 → 830,700]
+  [P5W5] Period 5  jobs [854,475 → 859,475]
+
+Loading test dataset...
+  Dataset in object store: 28 MB (888,251 jobs)
+  Experiment : PPO_kestrel-scheduler_109a3_00000_0_2026-08-02_01-21-11
+  Checkpoint : checkpoint_000019
+
+Loading PPO policy (once, reused across all windows)...
+  Loading policy from: /home/jp_abreu/DRL-Project/checkpoints/ppo_kestrel_v6/PPO_kestrel-scheduler_109a3_00000_0_2026-08-02_01-21-11/checkpoint_000019/policies/default_policy/policy_state.pkl
+  Inferred: mlp_input=426, rest_dim=42, obs_dim=394, n_actions=6
+[SetTransformer] obs_dim=394 | waiting_dim=224 | running_dim=128 | rest_dim=42 | mlp_input=426 | outputs=6
+  Matched keys: 18/18
+  set_transformer_kestrel loaded (obs_dim=394, n_actions=6)
+
+
+----------------------------------------------------------------------------
+WINDOW 1/25 [P1W1]  Period 1  jobs [28,775 → 33,775]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=1.52h  slowdown=70.38  jobs=4998  (7s)
+  [2] FirstFit             ✓  wait=1.04h  slowdown=49.13  jobs=4998  (3s)
+  [3] MemoryFitBest        ✓  wait=1.16h  slowdown=54.15  jobs=4998  (3s)
+  [4] LoadBalance          ✓  wait=1.06h  slowdown=49.61  jobs=4998  (3s)
+  [5] WorstFit             ✓  wait=4.32h  slowdown=200.48  jobs=4998  (4s)
+  [6] Random               ✓  wait=3.93h  slowdown=184.07  jobs=4998  (4s)
+  Window done in 23s  |  Elapsed: 0.6min  |  ETA: 14.9min
+
+----------------------------------------------------------------------------
+WINDOW 2/25 [P1W2]  Period 1  jobs [57,550 → 62,550]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=0.00h  slowdown=1.00  jobs=5000  (5s)
+  [2] FirstFit             ✓  wait=0.00h  slowdown=1.00  jobs=5000  (1s)
+  [3] MemoryFitBest        ✓  wait=0.00h  slowdown=1.00  jobs=5000  (1s)
+  [4] LoadBalance          ✓  wait=0.00h  slowdown=1.00  jobs=5000  (1s)
+  [5] WorstFit             ✓  wait=0.00h  slowdown=1.01  jobs=5000  (1s)
+  [6] Random               ✓  wait=0.00h  slowdown=1.00  jobs=5000  (1s)
+  Window done in 10s  |  Elapsed: 0.8min  |  ETA: 9.1min
+
+----------------------------------------------------------------------------
+WINDOW 3/25 [P1W3]  Period 1  jobs [86,325 → 91,325]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=0.00h  slowdown=1.00  jobs=5000  (5s)
+  [2] FirstFit             ✓  wait=0.00h  slowdown=1.00  jobs=5000  (1s)
+  [3] MemoryFitBest        ✓  wait=0.00h  slowdown=1.00  jobs=5000  (1s)
+  [4] LoadBalance          ✓  wait=0.00h  slowdown=1.01  jobs=5000  (1s)
+  [5] WorstFit             ✓  wait=0.54h  slowdown=65.36  jobs=5000  (1s)
+  [6] Random               ✓  wait=0.45h  slowdown=56.82  jobs=5000  (2s)
+  Window done in 11s  |  Elapsed: 1.0min  |  ETA: 7.2min
+
+----------------------------------------------------------------------------
+WINDOW 4/25 [P1W4]  Period 1  jobs [115,100 → 120,100]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=0.00h  slowdown=1.00  jobs=5000  (5s)
+  [2] FirstFit             ✓  wait=0.00h  slowdown=1.00  jobs=5000  (1s)
+  [3] MemoryFitBest        ✓  wait=0.00h  slowdown=1.00  jobs=5000  (1s)
+  [4] LoadBalance          ✓  wait=0.00h  slowdown=1.00  jobs=5000  (1s)
+  [5] WorstFit             ✓  wait=0.00h  slowdown=1.00  jobs=5000  (1s)
+  [6] Random               ✓  wait=0.00h  slowdown=1.00  jobs=5000  (1s)
+  Window done in 11s  |  Elapsed: 1.2min  |  ETA: 6.1min
+
+----------------------------------------------------------------------------
+WINDOW 5/25 [P1W5]  Period 1  jobs [143,875 → 148,875]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=0.00h  slowdown=1.04  jobs=5000  (5s)
+  [2] FirstFit             ✓  wait=0.00h  slowdown=1.00  jobs=5000  (1s)
+  [3] MemoryFitBest        ✓  wait=0.00h  slowdown=1.00  jobs=5000  (1s)
+  [4] LoadBalance          ✓  wait=0.00h  slowdown=1.00  jobs=5000  (1s)
+  [5] WorstFit             ✓  wait=0.00h  slowdown=1.00  jobs=5000  (1s)
+  [6] Random               ✓  wait=0.00h  slowdown=1.00  jobs=5000  (1s)
+  Window done in 12s  |  Elapsed: 1.4min  |  ETA: 5.4min
+
+----------------------------------------------------------------------------
+WINDOW 6/25 [P2W1]  Period 2  jobs [206,425 → 211,425]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=10.84h  slowdown=77.07  jobs=5000  (10s)
+  [2] FirstFit             ✓  wait=8.40h  slowdown=61.79  jobs=5000  (5s)
+  [3] MemoryFitBest        ✓  wait=8.40h  slowdown=61.79  jobs=5000  (5s)
+  [4] LoadBalance          ✓  wait=8.40h  slowdown=61.79  jobs=5000  (5s)
+  [5] WorstFit             ✓  wait=13.79h  slowdown=89.21  jobs=5000  (5s)
+  [6] Random               ✓  wait=14.99h  slowdown=96.77  jobs=5000  (6s)
+  Window done in 35s  |  Elapsed: 1.9min  |  ETA: 6.2min
+
+----------------------------------------------------------------------------
+WINDOW 7/25 [P2W2]  Period 2  jobs [235,200 → 240,200]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=1.13h  slowdown=20.02  jobs=4999  (8s)
+  [2] FirstFit             ✓  wait=0.50h  slowdown=9.20  jobs=4999  (3s)
+  [3] MemoryFitBest        ✓  wait=0.50h  slowdown=9.31  jobs=4999  (3s)
+  [4] LoadBalance          ✓  wait=0.50h  slowdown=9.20  jobs=4999  (3s)
+  [5] WorstFit             ✓  wait=7.13h  slowdown=118.28  jobs=4999  (5s)
+  [6] Random               ✓  wait=3.26h  slowdown=56.55  jobs=4999  (4s)
+  Window done in 26s  |  Elapsed: 2.4min  |  ETA: 6.1min
+
+----------------------------------------------------------------------------
+WINDOW 8/25 [P2W3]  Period 2  jobs [263,975 → 268,975]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=0.01h  slowdown=1.74  jobs=5000  (13s)
+  [2] FirstFit             ✓  wait=0.01h  slowdown=1.46  jobs=5000  (4s)
+  [3] MemoryFitBest        ✓  wait=0.01h  slowdown=1.46  jobs=5000  (4s)
+  [4] LoadBalance          ✓  wait=0.01h  slowdown=1.46  jobs=5000  (4s)
+  [5] WorstFit             ✓  wait=0.01h  slowdown=1.46  jobs=5000  (4s)
+  [6] Random               ✓  wait=0.01h  slowdown=1.46  jobs=5000  (4s)
+  Window done in 34s  |  Elapsed: 3.0min  |  ETA: 6.3min
+
+----------------------------------------------------------------------------
+WINDOW 9/25 [P2W4]  Period 2  jobs [292,750 → 297,750]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=0.02h  slowdown=1.75  jobs=5000  (7s)
+  [2] FirstFit             ✓  wait=0.00h  slowdown=1.06  jobs=5000  (2s)
+  [3] MemoryFitBest        ✓  wait=0.00h  slowdown=1.06  jobs=5000  (2s)
+  [4] LoadBalance          ✓  wait=0.00h  slowdown=1.06  jobs=5000  (2s)
+  [5] WorstFit             ✓  wait=0.03h  slowdown=2.05  jobs=5000  (3s)
+  [6] Random               ✓  wait=0.06h  slowdown=3.22  jobs=5000  (3s)
+  Window done in 19s  |  Elapsed: 3.3min  |  ETA: 5.8min
+
+----------------------------------------------------------------------------
+WINDOW 10/25 [P2W5]  Period 2  jobs [321,525 → 326,525]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=0.54h  slowdown=5.56  jobs=5000  (12s)
+  [2] FirstFit             ✓  wait=0.48h  slowdown=5.20  jobs=5000  (2s)
+  [3] MemoryFitBest        ✓  wait=0.48h  slowdown=5.20  jobs=5000  (2s)
+  [4] LoadBalance          ✓  wait=0.48h  slowdown=5.20  jobs=5000  (2s)
+  [5] WorstFit             ✓  wait=0.50h  slowdown=5.71  jobs=5000  (2s)
+  [6] Random               ✓  wait=0.56h  slowdown=5.43  jobs=5000  (3s)
+  Window done in 22s  |  Elapsed: 3.6min  |  ETA: 5.4min
+
+----------------------------------------------------------------------------
+WINDOW 11/25 [P3W1]  Period 3  jobs [384,075 → 389,075]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=0.00h  slowdown=1.00  jobs=5000  (5s)
+  [2] FirstFit             ✓  wait=0.00h  slowdown=1.00  jobs=5000  (1s)
+  [3] MemoryFitBest        ✓  wait=0.00h  slowdown=1.00  jobs=5000  (1s)
+  [4] LoadBalance          ✓  wait=0.00h  slowdown=1.00  jobs=5000  (1s)
+  [5] WorstFit             ✓  wait=0.00h  slowdown=1.00  jobs=5000  (1s)
+  [6] Random               ✓  wait=0.00h  slowdown=1.00  jobs=5000  (1s)
+  Window done in 10s  |  Elapsed: 3.8min  |  ETA: 4.8min
+
+----------------------------------------------------------------------------
+WINDOW 12/25 [P3W2]  Period 3  jobs [412,850 → 417,850]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=0.17h  slowdown=1.55  jobs=5000  (5s)
+  [2] FirstFit             ✓  wait=0.20h  slowdown=1.44  jobs=5000  (1s)
+  [3] MemoryFitBest        ✓  wait=0.24h  slowdown=1.52  jobs=5000  (1s)
+  [4] LoadBalance          ✓  wait=0.13h  slowdown=1.37  jobs=5000  (1s)
+  [5] WorstFit             ✓  wait=0.54h  slowdown=2.01  jobs=5000  (1s)
+  [6] Random               ✓  wait=0.40h  slowdown=1.78  jobs=5000  (1s)
+  Window done in 11s  |  Elapsed: 4.0min  |  ETA: 4.3min
+
+----------------------------------------------------------------------------
+WINDOW 13/25 [P3W3]  Period 3  jobs [441,625 → 446,625]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=0.03h  slowdown=2.87  jobs=5000  (12s)
+  [2] FirstFit             ✓  wait=0.03h  slowdown=2.42  jobs=5000  (3s)
+  [3] MemoryFitBest        ✓  wait=0.03h  slowdown=2.42  jobs=5000  (3s)
+  [4] LoadBalance          ✓  wait=0.03h  slowdown=2.42  jobs=5000  (3s)
+  [5] WorstFit             ✓  wait=0.03h  slowdown=2.42  jobs=5000  (3s)
+  [6] Random               ✓  wait=0.03h  slowdown=2.43  jobs=5000  (3s)
+  Window done in 29s  |  Elapsed: 4.5min  |  ETA: 4.1min
+
+----------------------------------------------------------------------------
+WINDOW 14/25 [P3W4]  Period 3  jobs [470,400 → 475,400]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=0.29h  slowdown=7.92  jobs=4997  (6s)
+  [2] FirstFit             ✓  wait=0.20h  slowdown=5.09  jobs=4997  (2s)
+  [3] MemoryFitBest        ✓  wait=0.22h  slowdown=5.50  jobs=4997  (2s)
+  [4] LoadBalance          ✓  wait=0.20h  slowdown=5.09  jobs=4997  (2s)
+  [5] WorstFit             ✓  wait=7.96h  slowdown=319.48  jobs=4997  (19s)
+  [6] Random               ✓  wait=6.73h  slowdown=497.35  jobs=4997  (37s)
+  Window done in 68s  |  Elapsed: 5.6min  |  ETA: 4.4min
+
+----------------------------------------------------------------------------
+WINDOW 15/25 [P3W5]  Period 3  jobs [499,175 → 504,175]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=0.07h  slowdown=1.49  jobs=4996  (7s)
+  [2] FirstFit             ✓  wait=0.06h  slowdown=1.44  jobs=4996  (2s)
+  [3] MemoryFitBest        ✓  wait=0.05h  slowdown=1.43  jobs=4996  (2s)
+  [4] LoadBalance          ✓  wait=0.06h  slowdown=1.44  jobs=4996  (2s)
+  [5] WorstFit             ✓  wait=2.64h  slowdown=26.87  jobs=4996  (2s)
+  [6] Random               ✓  wait=3.31h  slowdown=42.01  jobs=4996  (3s)
+  Window done in 17s  |  Elapsed: 5.9min  |  ETA: 3.9min
+
+----------------------------------------------------------------------------
+WINDOW 16/25 [P4W1]  Period 4  jobs [561,725 → 566,725]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=0.00h  slowdown=1.00  jobs=4999  (5s)
+  [2] FirstFit             ✓  wait=0.00h  slowdown=1.00  jobs=4999  (1s)
+  [3] MemoryFitBest        ✓  wait=0.00h  slowdown=1.00  jobs=4999  (1s)
+  [4] LoadBalance          ✓  wait=0.00h  slowdown=1.00  jobs=4999  (1s)
+  [5] WorstFit             ✓  wait=0.02h  slowdown=1.01  jobs=4999  (1s)
+  [6] Random               ✓  wait=0.05h  slowdown=1.05  jobs=4999  (1s)
+  Window done in 11s  |  Elapsed: 6.1min  |  ETA: 3.4min
+
+----------------------------------------------------------------------------
+WINDOW 17/25 [P4W2]  Period 4  jobs [590,500 → 595,500]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=0.00h  slowdown=1.00  jobs=5000  (5s)
+  [2] FirstFit             ✓  wait=0.00h  slowdown=1.00  jobs=5000  (1s)
+  [3] MemoryFitBest        ✓  wait=0.00h  slowdown=1.00  jobs=5000  (1s)
+  [4] LoadBalance          ✓  wait=0.00h  slowdown=1.00  jobs=5000  (1s)
+  [5] WorstFit             ✓  wait=0.18h  slowdown=1.42  jobs=5000  (1s)
+  [6] Random               ✓  wait=0.37h  slowdown=1.71  jobs=5000  (2s)
+  Window done in 11s  |  Elapsed: 6.2min  |  ETA: 2.9min
+
+----------------------------------------------------------------------------
+WINDOW 18/25 [P4W3]  Period 4  jobs [619,275 → 624,275]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=0.01h  slowdown=1.00  jobs=5000  (5s)
+  [2] FirstFit             ✓  wait=0.00h  slowdown=1.00  jobs=5000  (1s)
+  [3] MemoryFitBest        ✓  wait=0.00h  slowdown=1.00  jobs=5000  (1s)
+  [4] LoadBalance          ✓  wait=0.00h  slowdown=1.00  jobs=5000  (1s)
+  [5] WorstFit             ✓  wait=1.00h  slowdown=11.02  jobs=5000  (2s)
+  [6] Random               ✓  wait=0.68h  slowdown=6.74  jobs=5000  (2s)
+  Window done in 13s  |  Elapsed: 6.5min  |  ETA: 2.5min
+
+----------------------------------------------------------------------------
+WINDOW 19/25 [P4W4]  Period 4  jobs [648,050 → 653,050]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=1.98h  slowdown=26.92  jobs=5000  (7s)
+  [2] FirstFit             ✓  wait=1.94h  slowdown=26.32  jobs=5000  (3s)
+  [3] MemoryFitBest        ✓  wait=1.94h  slowdown=26.32  jobs=5000  (3s)
+  [4] LoadBalance          ✓  wait=1.93h  slowdown=26.24  jobs=5000  (3s)
+  [5] WorstFit             ✓  wait=1.99h  slowdown=26.91  jobs=5000  (3s)
+  [6] Random               ✓  wait=1.97h  slowdown=26.65  jobs=5000  (3s)
+  Window done in 20s  |  Elapsed: 6.8min  |  ETA: 2.1min
+
+----------------------------------------------------------------------------
+WINDOW 20/25 [P4W5]  Period 4  jobs [676,825 → 681,825]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=0.02h  slowdown=1.64  jobs=5000  (12s)
+  [2] FirstFit             ✓  wait=0.01h  slowdown=1.35  jobs=5000  (2s)
+  [3] MemoryFitBest        ✓  wait=0.01h  slowdown=1.35  jobs=5000  (3s)
+  [4] LoadBalance          ✓  wait=0.01h  slowdown=1.35  jobs=5000  (3s)
+  [5] WorstFit             ✓  wait=0.15h  slowdown=6.36  jobs=5000  (3s)
+  [6] Random               ✓  wait=0.04h  slowdown=2.04  jobs=5000  (3s)
+  Window done in 25s  |  Elapsed: 7.2min  |  ETA: 1.8min
+
+----------------------------------------------------------------------------
+WINDOW 21/25 [P5W1]  Period 5  jobs [739,375 → 744,375]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=31.93h  slowdown=542.10  jobs=4995  (10s)
+  [2] FirstFit             ✓  wait=30.05h  slowdown=502.01  jobs=4995  (7s)
+  [3] MemoryFitBest        ✓  wait=30.06h  slowdown=502.01  jobs=4995  (7s)
+  [4] LoadBalance          ✓  wait=30.06h  slowdown=502.04  jobs=4995  (7s)
+  [5] WorstFit             ✓  wait=33.71h  slowdown=566.97  jobs=4995  (6s)
+  [6] Random               ✓  wait=32.97h  slowdown=554.74  jobs=4995  (6s)
+  Window done in 44s  |  Elapsed: 7.9min  |  ETA: 1.5min
+
+----------------------------------------------------------------------------
+WINDOW 22/25 [P5W2]  Period 5  jobs [768,150 → 773,150]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=15.50h  slowdown=28.32  jobs=5000  (8s)
+  [2] FirstFit             ✓  wait=10.79h  slowdown=18.99  jobs=5000  (3s)
+  [3] MemoryFitBest        ✓  wait=10.79h  slowdown=18.89  jobs=5000  (3s)
+  [4] LoadBalance          ✓  wait=10.86h  slowdown=19.49  jobs=5000  (3s)
+  [5] WorstFit             ✓  wait=12.20h  slowdown=21.75  jobs=5000  (4s)
+  [6] Random               ✓  wait=12.68h  slowdown=23.32  jobs=5000  (5s)
+  Window done in 27s  |  Elapsed: 8.4min  |  ETA: 1.1min
+
+----------------------------------------------------------------------------
+WINDOW 23/25 [P5W3]  Period 5  jobs [796,925 → 801,925]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=0.01h  slowdown=1.15  jobs=4993  (7s)
+  [2] FirstFit             ✓  wait=0.00h  slowdown=1.08  jobs=4993  (2s)
+  [3] MemoryFitBest        ✓  wait=0.00h  slowdown=1.08  jobs=4993  (2s)
+  [4] LoadBalance          ✓  wait=0.00h  slowdown=1.08  jobs=4993  (2s)
+  [5] WorstFit             ✓  wait=0.01h  slowdown=1.09  jobs=4993  (2s)
+  [6] Random               ✓  wait=0.01h  slowdown=1.08  jobs=4993  (2s)
+  Window done in 18s  |  Elapsed: 8.7min  |  ETA: 0.8min
+
+----------------------------------------------------------------------------
+WINDOW 24/25 [P5W4]  Period 5  jobs [825,700 → 830,700]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=7.85h  slowdown=3.16  jobs=5000  (71s)
+  [2] FirstFit             ✓  wait=7.85h  slowdown=3.11  jobs=5000  (43s)
+  [3] MemoryFitBest        ✓  wait=7.85h  slowdown=3.11  jobs=5000  (43s)
+  [4] LoadBalance          ✓  wait=7.85h  slowdown=3.11  jobs=5000  (43s)
+  [5] WorstFit             ✓  wait=9.74h  slowdown=18.47  jobs=5000  (50s)
+  [6] Random               ✓  wait=9.17h  slowdown=23.15  jobs=5000  (59s)
+  Window done in 310s  |  Elapsed: 13.9min  |  ETA: 0.6min
+
+----------------------------------------------------------------------------
+WINDOW 25/25 [P5W5]  Period 5  jobs [854,475 → 859,475]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=0.32h  slowdown=6.72  jobs=5000  (6s)
+  [2] FirstFit             ✓  wait=0.01h  slowdown=1.20  jobs=5000  (1s)
+  [3] MemoryFitBest        ✓  wait=0.01h  slowdown=1.20  jobs=5000  (1s)
+  [4] LoadBalance          ✓  wait=0.01h  slowdown=1.20  jobs=5000  (1s)
+  [5] WorstFit             ✓  wait=0.02h  slowdown=1.25  jobs=5000  (1s)
+  [6] Random               ✓  wait=0.02h  slowdown=1.29  jobs=5000  (1s)
+  Window done in 11s  |  Elapsed: 14.0min  |  ETA: 0.0min
+
+==============================================================================================================
+AVERAGED RESULTS (25 windows x 5,000 jobs) - PPO 
+==============================================================================================================
+Method                     Wait(h)  Slowdown   CoreW%   MemW%   GPUW%   Std%   Big%  G384%   G768%   G1536%  Defer%  Forced%    InferMs    Jobs
+--------------------------------------------------------------------------------------------------------------
+PPO                           2.89     32.34     65.2    62.9    13.7    0.0    0.0    0.0     0.0      0.0    14.1      0.0      0.690    4999
+FirstFit                      2.46     28.01     65.3    63.3    14.8    0.0    0.0    0.0     0.0      0.0     0.0      0.0      0.003    4999
+MemoryFitBest                 2.47     28.23     65.3    63.3    15.0    0.0    0.0    0.0     0.0      0.0     0.0      0.0      0.005    4999
+LoadBalance                   2.46     28.05     65.3    63.4    14.8    0.0    0.0    0.0     0.0      0.0     0.0      0.0      0.006    4999
+WorstFit                      3.86     59.74     66.3    67.6    27.7    0.0    0.0    0.0     0.0      0.0     0.0      0.0      0.003    4999
+Random                        3.67     63.75     66.1    67.3    25.7    0.0    0.0    0.0     0.0      0.0     1.1      0.0      0.016    4999
+
+==============================================================================================================
+PPO vs FCFS+FirstFit  (averaged across all windows)
+==============================================================================================================
+
+----------------------------------------------------------------------------
+DISTRIBUTION ACROSS ALL WINDOWS  [Wait time (h)]  (mean ± std  |  min → max)
+----------------------------------------------------------------------------
+  PPO                          2.89 ±  7.04  |    0.00 →  31.93
+  FirstFit                     2.46 ±  6.34  |    0.00 →  30.05
+  MemoryFitBest                2.47 ±  6.34  |    0.00 →  30.06
+  LoadBalance                  2.46 ±  6.35  |    0.00 →  30.06
+  WorstFit                     3.86 ±  7.33  |    0.00 →  33.71
+  Random                       3.67 ±  7.23  |    0.00 →  32.97
+
+----------------------------------------------------------------------------
+DISTRIBUTION ACROSS ALL WINDOWS  [Slowdown]  (mean ± std  |  min → max)
+----------------------------------------------------------------------------
+  PPO                         32.34 ± 105.97  |    1.00 → 542.10
+  FirstFit                    28.01 ± 97.95  |    1.00 → 502.01
+  MemoryFitBest               28.23 ± 97.99  |    1.00 → 502.01
+  LoadBalance                 28.05 ± 97.96  |    1.00 → 502.04
+  WorstFit                    59.74 ± 126.99  |    1.00 → 566.97
+  Random                      63.75 ± 142.39  |    1.00 → 554.74
+
+----------------------------------------------------------------------------
+DISTRIBUTION ACROSS ALL WINDOWS  [Inference time (ms/action)]  (mean ± std  |  min → max)
+----------------------------------------------------------------------------
+  PPO                          0.69 ±  0.01  |    0.68 →   0.73
+  FirstFit                     0.00 ±  0.00  |    0.00 →   0.00
+  MemoryFitBest                0.00 ±  0.00  |    0.00 →   0.01
+  LoadBalance                  0.01 ±  0.00  |    0.01 →   0.01
+  WorstFit                     0.00 ±  0.00  |    0.00 →   0.00
+  Random                       0.02 ±  0.00  |    0.02 →   0.02
+
+----------------------------------------------------------------------------
+PER-PERIOD BREAKDOWN  [avg_wait_time_h]
+----------------------------------------------------------------------------
+  Period 1:
+    PPO                        wait=0.30h  slowdown=14.88
+    FirstFit                   wait=0.21h  slowdown=10.63
+    MemoryFitBest              wait=0.23h  slowdown=11.63
+    LoadBalance                wait=0.21h  slowdown=10.72
+    WorstFit                   wait=0.97h  slowdown=53.77
+    Random                     wait=0.88h  slowdown=48.78
+  Period 2:
+    PPO                        wait=2.51h  slowdown=21.23
+    FirstFit                   wait=1.88h  slowdown=15.74
+    MemoryFitBest              wait=1.88h  slowdown=15.77
+    LoadBalance                wait=1.88h  slowdown=15.74
+    WorstFit                   wait=4.29h  slowdown=43.34
+    Random                     wait=3.77h  slowdown=32.68
+  Period 3:
+    PPO                        wait=0.11h  slowdown=2.97
+    FirstFit                   wait=0.10h  slowdown=2.28
+    MemoryFitBest              wait=0.11h  slowdown=2.37
+    LoadBalance                wait=0.08h  slowdown=2.27
+    WorstFit                   wait=2.23h  slowdown=70.36
+    Random                     wait=2.09h  slowdown=108.92
+  Period 4:
+    PPO                        wait=0.40h  slowdown=6.31
+    FirstFit                   wait=0.39h  slowdown=6.14
+    MemoryFitBest              wait=0.39h  slowdown=6.14
+    LoadBalance                wait=0.39h  slowdown=6.12
+    WorstFit                   wait=0.67h  slowdown=9.34
+    Random                     wait=0.62h  slowdown=7.64
+  Period 5:
+    PPO                        wait=11.12h  slowdown=116.29
+    FirstFit                   wait=9.74h  slowdown=105.28
+    MemoryFitBest              wait=9.74h  slowdown=105.26
+    LoadBalance                wait=9.76h  slowdown=105.38
+    WorstFit                   wait=11.13h  slowdown=121.91
+    Random                     wait=10.97h  slowdown=120.72
+
+----------------------------------------------------------------------------
+PER-WINDOW DETAIL  [wait_h]
+----------------------------------------------------------------------------
+Method                       P1W1    P1W2    P1W3    P1W4    P1W5    P2W1    P2W2    P2W3    P2W4    P2W5    P3W1    P3W2    P3W3    P3W4    P3W5    P4W1    P4W2    P4W3    P4W4    P4W5    P5W1    P5W2    P5W3    P5W4    P5W5
+PPO                          1.5h    0.0h    0.0h    0.0h    0.0h   10.8h    1.1h    0.0h    0.0h    0.5h    0.0h    0.2h    0.0h    0.3h    0.1h    0.0h    0.0h    0.0h    2.0h    0.0h   31.9h   15.5h    0.0h    7.8h    0.3h
+FirstFit                     1.0h    0.0h    0.0h    0.0h    0.0h    8.4h    0.5h    0.0h    0.0h    0.5h    0.0h    0.2h    0.0h    0.2h    0.1h    0.0h    0.0h    0.0h    1.9h    0.0h   30.1h   10.8h    0.0h    7.8h    0.0h
+MemoryFitBest                1.2h    0.0h    0.0h    0.0h    0.0h    8.4h    0.5h    0.0h    0.0h    0.5h    0.0h    0.2h    0.0h    0.2h    0.1h    0.0h    0.0h    0.0h    1.9h    0.0h   30.1h   10.8h    0.0h    7.8h    0.0h
+LoadBalance                  1.1h    0.0h    0.0h    0.0h    0.0h    8.4h    0.5h    0.0h    0.0h    0.5h    0.0h    0.1h    0.0h    0.2h    0.1h    0.0h    0.0h    0.0h    1.9h    0.0h   30.1h   10.9h    0.0h    7.8h    0.0h
+WorstFit                     4.3h    0.0h    0.5h    0.0h    0.0h   13.8h    7.1h    0.0h    0.0h    0.5h    0.0h    0.5h    0.0h    8.0h    2.6h    0.0h    0.2h    1.0h    2.0h    0.2h   33.7h   12.2h    0.0h    9.7h    0.0h
+Random                       3.9h    0.0h    0.5h    0.0h    0.0h   15.0h    3.3h    0.0h    0.1h    0.6h    0.0h    0.4h    0.0h    6.7h    3.3h    0.1h    0.4h    0.7h    2.0h    0.0h   33.0h   12.7h    0.0h    9.2h    0.0h
+
+  Per-window  : /home/jp_abreu/DRL-Project/results/kestrel/evaluation/plots23_20261012_032455/eval23_per_window_20261012_032455.json
+  Averaged    : /home/jp_abreu/DRL-Project/results/kestrel/evaluation/plots23_20261012_032455/eval23_averaged_20261012_032455.json
+  By period   : /home/jp_abreu/DRL-Project/results/kestrel/evaluation/plots23_20261012_032455/eval23_by_period_20261012_032455.json
+  Bar chart:   comparison_bar.png
+  Radar chart: comparison_radar.png
+  Utilization: utilization.png
+  Action dist: action_dist.png
+  Plots saved -> /home/jp_abreu/DRL-Project/results/kestrel/evaluation/plots23_20261012_032455
+  Per-window wait: eval_per_window_wait.png
+  Plots       : /home/jp_abreu/DRL-Project/results/kestrel/evaluation/plots23_20261012_032455
+
+  Total time  : 14.1 min
+
+============================================================================
+STRATIFIED EVALUATION COMPLETE - PPO / DQN vs Baselines
+============================================================================
+  OK in 874s  (min jobs completed: 4993)
+  Checkpoint: /home/jp_abreu/DRL-Project/checkpoints/ppo_kestrel_v6/PPO_kestrel-scheduler_109a3_00000_0_2026-08-02_01-21-11/checkpoint_000019/policies/default_policy/policy_state.pkl
+
+========================================================
+CONFIG  episode-jobs=10000  warmup=0
+Log     /home/jp_abreu/analyse_logs/kestrel/test/run_175994/10000jobs_warmup0.log
+Started 2026-10-12 03:38:53
+========================================================
+2026-10-12 03:39:27,338	INFO worker.py:2023 -- Started a local Ray instance.
+/home/jp_abreu/venv/lib64/python3.11/site-packages/ray/_private/worker.py:2062: FutureWarning: Tip: In future versions of Ray, Ray will no longer override accelerator visible devices env var if num_gpus=0 or num_gpus=None (default). To enable this behavior and turn off this error message, set RAY_ACCEL_ENV_VAR_OVERRIDE_ON_ZERO=0
+  warnings.warn(
+[36m(pid=gcs_server)[0m [2026-10-12 03:39:50,919 E 498041 498041] (gcs_server) gcs_server.cc:303: Failed to establish connection to the event+metrics exporter agent. Events and metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+[33m(raylet)[0m [2026-10-12 03:39:57,282 E 498151 498151] (raylet) main.cc:979: Failed to establish connection to the metrics exporter agent. Metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+[2026-10-12 03:40:02,092 E 497994 498196] core_worker_process.cc:837: Failed to establish connection to the metrics exporter agent. Metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+[36m(pid=498197)[0m [2026-10-12 03:40:02,087 E 498197 498270] core_worker_process.cc:837: Failed to establish connection to the metrics exporter agent. Metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+
+============================================================================
+KESTREL STRATIFIED EVALUATION - PPO / DQN vs Baselines
+============================================================================
+
+Test set            : data/Kestrel/processed/kestrel_test.parquet
+Test jobs           : 888,251
+Period              : 2025-10-06 23:32:00+01:00 → 2026-01-01 06:44:14+00:00
+Episode jobs        : 10,000
+Periods             : 5
+Windows per period  : 5
+Total windows       : 25
+Warm-up             : disabled (idle cluster)
+
+Evaluation windows:
+  [P1W1] Period 1  jobs [27,941 → 37,941]
+  [P1W2] Period 1  jobs [55,882 → 65,882]
+  [P1W3] Period 1  jobs [83,823 → 93,823]
+  [P1W4] Period 1  jobs [111,764 → 121,764]
+  [P1W5] Period 1  jobs [139,705 → 149,705]
+  [P2W1] Period 2  jobs [205,591 → 215,591]
+  [P2W2] Period 2  jobs [233,532 → 243,532]
+  [P2W3] Period 2  jobs [261,473 → 271,473]
+  [P2W4] Period 2  jobs [289,414 → 299,414]
+  [P2W5] Period 2  jobs [317,355 → 327,355]
+  [P3W1] Period 3  jobs [383,241 → 393,241]
+  [P3W2] Period 3  jobs [411,182 → 421,182]
+  [P3W3] Period 3  jobs [439,123 → 449,123]
+  [P3W4] Period 3  jobs [467,064 → 477,064]
+  [P3W5] Period 3  jobs [495,005 → 505,005]
+  [P4W1] Period 4  jobs [560,891 → 570,891]
+  [P4W2] Period 4  jobs [588,832 → 598,832]
+  [P4W3] Period 4  jobs [616,773 → 626,773]
+  [P4W4] Period 4  jobs [644,714 → 654,714]
+  [P4W5] Period 4  jobs [672,655 → 682,655]
+  [P5W1] Period 5  jobs [738,541 → 748,541]
+  [P5W2] Period 5  jobs [766,482 → 776,482]
+  [P5W3] Period 5  jobs [794,423 → 804,423]
+  [P5W4] Period 5  jobs [822,364 → 832,364]
+  [P5W5] Period 5  jobs [850,305 → 860,305]
+
+Loading test dataset...
+  Dataset in object store: 28 MB (888,251 jobs)
+  Experiment : PPO_kestrel-scheduler_109a3_00000_0_2026-08-02_01-21-11
+  Checkpoint : checkpoint_000019
+
+Loading PPO policy (once, reused across all windows)...
+  Loading policy from: /home/jp_abreu/DRL-Project/checkpoints/ppo_kestrel_v6/PPO_kestrel-scheduler_109a3_00000_0_2026-08-02_01-21-11/checkpoint_000019/policies/default_policy/policy_state.pkl
+  Inferred: mlp_input=426, rest_dim=42, obs_dim=394, n_actions=6
+[SetTransformer] obs_dim=394 | waiting_dim=224 | running_dim=128 | rest_dim=42 | mlp_input=426 | outputs=6
+  Matched keys: 18/18
+  set_transformer_kestrel loaded (obs_dim=394, n_actions=6)
+
+
+----------------------------------------------------------------------------
+WINDOW 1/25 [P1W1]  Period 1  jobs [27,941 → 37,941]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=2.07h  slowdown=145.86  jobs=9991  (18s)
+  [2] FirstFit             ✓  wait=2.07h  slowdown=155.24  jobs=9991  (10s)
+  [3] MemoryFitBest        ✓  wait=2.38h  slowdown=177.93  jobs=9991  (10s)
+  [4] LoadBalance          ✓  wait=1.34h  slowdown=87.77  jobs=9991  (10s)
+  [5] WorstFit             ✓  wait=12.44h  slowdown=965.23  jobs=9991  (30s)
+  [6] Random               ✓  wait=16.46h  slowdown=1202.39  jobs=9991  (15s)
+  Window done in 93s  |  Elapsed: 1.8min  |  ETA: 42.9min
+
+----------------------------------------------------------------------------
+WINDOW 2/25 [P1W2]  Period 1  jobs [55,882 → 65,882]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=0.00h  slowdown=1.00  jobs=10000  (10s)
+  [2] FirstFit             ✓  wait=0.00h  slowdown=1.00  jobs=10000  (3s)
+  [3] MemoryFitBest        ✓  wait=0.00h  slowdown=1.00  jobs=10000  (3s)
+  [4] LoadBalance          ✓  wait=0.00h  slowdown=1.00  jobs=10000  (3s)
+  [5] WorstFit             ✓  wait=0.00h  slowdown=1.00  jobs=10000  (3s)
+  [6] Random               ✓  wait=0.00h  slowdown=1.03  jobs=10000  (3s)
+  Window done in 23s  |  Elapsed: 2.2min  |  ETA: 24.9min
+
+----------------------------------------------------------------------------
+WINDOW 3/25 [P1W3]  Period 1  jobs [83,823 → 93,823]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=0.01h  slowdown=1.11  jobs=10000  (10s)
+  [2] FirstFit             ✓  wait=0.00h  slowdown=1.02  jobs=10000  (3s)
+  [3] MemoryFitBest        ✓  wait=0.00h  slowdown=1.02  jobs=10000  (3s)
+  [4] LoadBalance          ✓  wait=0.00h  slowdown=1.03  jobs=10000  (3s)
+  [5] WorstFit             ✓  wait=11.27h  slowdown=1082.23  jobs=10000  (9s)
+  [6] Random               ✓  wait=8.88h  slowdown=979.97  jobs=10000  (9s)
+  Window done in 38s  |  Elapsed: 2.8min  |  ETA: 20.5min
+
+----------------------------------------------------------------------------
+WINDOW 4/25 [P1W4]  Period 1  jobs [111,764 → 121,764]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=0.00h  slowdown=1.00  jobs=10000  (9s)
+  [2] FirstFit             ✓  wait=0.00h  slowdown=1.00  jobs=10000  (2s)
+  [3] MemoryFitBest        ✓  wait=0.00h  slowdown=1.00  jobs=10000  (2s)
+  [4] LoadBalance          ✓  wait=0.00h  slowdown=1.00  jobs=10000  (2s)
+  [5] WorstFit             ✓  wait=0.00h  slowdown=1.00  jobs=10000  (2s)
+  [6] Random               ✓  wait=0.00h  slowdown=1.00  jobs=10000  (3s)
+  Window done in 21s  |  Elapsed: 3.2min  |  ETA: 16.6min
+
+----------------------------------------------------------------------------
+WINDOW 5/25 [P1W5]  Period 1  jobs [139,705 → 149,705]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=2.33h  slowdown=86.16  jobs=10000  (21s)
+  [2] FirstFit             ✓  wait=1.61h  slowdown=59.72  jobs=10000  (11s)
+  [3] MemoryFitBest        ✓  wait=1.63h  slowdown=60.42  jobs=10000  (11s)
+  [4] LoadBalance          ✓  wait=1.60h  slowdown=59.30  jobs=10000  (11s)
+  [5] WorstFit             ✓  wait=5.65h  slowdown=243.29  jobs=10000  (12s)
+  [6] Random               ✓  wait=4.11h  slowdown=173.53  jobs=10000  (13s)
+  Window done in 79s  |  Elapsed: 4.5min  |  ETA: 17.9min
+
+----------------------------------------------------------------------------
+WINDOW 6/25 [P2W1]  Period 2  jobs [205,591 → 215,591]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=12.43h  slowdown=120.12  jobs=9999  (23s)
+  [2] FirstFit             ✓  wait=9.66h  slowdown=93.98  jobs=9999  (13s)
+  [3] MemoryFitBest        ✓  wait=9.71h  slowdown=94.47  jobs=9999  (14s)
+  [4] LoadBalance          ✓  wait=9.65h  slowdown=93.91  jobs=9999  (13s)
+  [5] WorstFit             ✓  wait=31.26h  slowdown=295.22  jobs=9999  (16s)
+  [6] Random               ✓  wait=23.25h  slowdown=224.54  jobs=9999  (16s)
+  Window done in 96s  |  Elapsed: 6.1min  |  ETA: 19.3min
+
+----------------------------------------------------------------------------
+WINDOW 7/25 [P2W2]  Period 2  jobs [233,532 → 243,532]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=2.12h  slowdown=233.60  jobs=9997  (19s)
+  [2] FirstFit             ✓  wait=1.49h  slowdown=184.35  jobs=9997  (10s)
+  [3] MemoryFitBest        ✓  wait=1.58h  slowdown=194.47  jobs=9997  (10s)
+  [4] LoadBalance          ✓  wait=1.56h  slowdown=186.55  jobs=9997  (11s)
+  [5] WorstFit             ✓  wait=11.58h  slowdown=971.20  jobs=9997  (16s)
+  [6] Random               ✓  wait=17.69h  slowdown=1451.26  jobs=9997  (16s)
+  Window done in 82s  |  Elapsed: 7.5min  |  ETA: 19.2min
+
+----------------------------------------------------------------------------
+WINDOW 8/25 [P2W3]  Period 2  jobs [261,473 → 271,473]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=0.02h  slowdown=2.00  jobs=10000  (35s)
+  [2] FirstFit             ✓  wait=0.01h  slowdown=1.65  jobs=10000  (9s)
+  [3] MemoryFitBest        ✓  wait=0.01h  slowdown=1.65  jobs=10000  (10s)
+  [4] LoadBalance          ✓  wait=0.01h  slowdown=1.65  jobs=10000  (10s)
+  [5] WorstFit             ✓  wait=0.03h  slowdown=3.13  jobs=10000  (10s)
+  [6] Random               ✓  wait=0.04h  slowdown=3.86  jobs=10000  (10s)
+  Window done in 84s  |  Elapsed: 8.9min  |  ETA: 18.8min
+
+----------------------------------------------------------------------------
+WINDOW 9/25 [P2W4]  Period 2  jobs [289,414 → 299,414]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=1.77h  slowdown=90.54  jobs=9998  (24s)
+  [2] FirstFit             ✓  wait=1.32h  slowdown=68.59  jobs=9998  (16s)
+  [3] MemoryFitBest        ✓  wait=1.32h  slowdown=68.60  jobs=9998  (16s)
+  [4] LoadBalance          ✓  wait=1.32h  slowdown=68.59  jobs=9998  (16s)
+  [5] WorstFit             ✓  wait=3.09h  slowdown=153.90  jobs=9998  (18s)
+  [6] Random               ✓  wait=3.53h  slowdown=174.51  jobs=9998  (18s)
+  Window done in 108s  |  Elapsed: 10.7min  |  ETA: 18.9min
+
+----------------------------------------------------------------------------
+WINDOW 10/25 [P2W5]  Period 2  jobs [317,355 → 327,355]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=2.34h  slowdown=48.17  jobs=9999  (18s)
+  [2] FirstFit             ✓  wait=1.96h  slowdown=31.97  jobs=9999  (7s)
+  [3] MemoryFitBest        ✓  wait=1.96h  slowdown=31.97  jobs=9999  (7s)
+  [4] LoadBalance          ✓  wait=1.96h  slowdown=31.96  jobs=9999  (7s)
+  [5] WorstFit             ✓  wait=3.01h  slowdown=84.18  jobs=9999  (8s)
+  [6] Random               ✓  wait=2.91h  slowdown=79.51  jobs=9999  (8s)
+  Window done in 56s  |  Elapsed: 11.6min  |  ETA: 17.4min
+
+----------------------------------------------------------------------------
+WINDOW 11/25 [P3W1]  Period 3  jobs [383,241 → 393,241]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=0.00h  slowdown=1.00  jobs=10000  (9s)
+  [2] FirstFit             ✓  wait=0.00h  slowdown=1.00  jobs=10000  (2s)
+  [3] MemoryFitBest        ✓  wait=0.00h  slowdown=1.00  jobs=10000  (2s)
+  [4] LoadBalance          ✓  wait=0.00h  slowdown=1.00  jobs=10000  (2s)
+  [5] WorstFit             ✓  wait=0.00h  slowdown=1.00  jobs=10000  (2s)
+  [6] Random               ✓  wait=0.00h  slowdown=1.00  jobs=10000  (2s)
+  Window done in 20s  |  Elapsed: 11.9min  |  ETA: 15.2min
+
+----------------------------------------------------------------------------
+WINDOW 12/25 [P3W2]  Period 3  jobs [411,182 → 421,182]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=0.08h  slowdown=1.31  jobs=10000  (10s)
+  [2] FirstFit             ✓  wait=0.10h  slowdown=1.25  jobs=10000  (3s)
+  [3] MemoryFitBest        ✓  wait=0.12h  slowdown=1.30  jobs=10000  (3s)
+  [4] LoadBalance          ✓  wait=0.07h  slowdown=1.19  jobs=10000  (2s)
+  [5] WorstFit             ✓  wait=0.38h  slowdown=6.45  jobs=10000  (3s)
+  [6] Random               ✓  wait=0.20h  slowdown=4.21  jobs=10000  (3s)
+  Window done in 23s  |  Elapsed: 12.3min  |  ETA: 13.3min
+
+----------------------------------------------------------------------------
+WINDOW 13/25 [P3W3]  Period 3  jobs [439,123 → 449,123]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=0.13h  slowdown=7.27  jobs=10000  (41s)
+  [2] FirstFit             ✓  wait=0.11h  slowdown=6.51  jobs=10000  (8s)
+  [3] MemoryFitBest        ✓  wait=0.11h  slowdown=6.51  jobs=10000  (8s)
+  [4] LoadBalance          ✓  wait=0.11h  slowdown=6.51  jobs=10000  (8s)
+  [5] WorstFit             ✓  wait=0.12h  slowdown=6.63  jobs=10000  (8s)
+  [6] Random               ✓  wait=0.12h  slowdown=6.67  jobs=10000  (9s)
+  Window done in 83s  |  Elapsed: 13.7min  |  ETA: 12.6min
+
+----------------------------------------------------------------------------
+WINDOW 14/25 [P3W4]  Period 3  jobs [467,064 → 477,064]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=0.40h  slowdown=10.74  jobs=9983  (14s)
+  [2] FirstFit             ✓  wait=0.32h  slowdown=8.55  jobs=9983  (6s)
+  [3] MemoryFitBest        ✓  wait=0.36h  slowdown=9.34  jobs=9983  (6s)
+  [4] LoadBalance          ✓  wait=0.32h  slowdown=8.55  jobs=9983  (6s)
+  [5] WorstFit             ✓  wait=4.50h  slowdown=138.09  jobs=9983  (11s)
+  [6] Random               ✓  wait=3.22h  slowdown=89.59  jobs=9983  (13s)
+  Window done in 53s  |  Elapsed: 14.6min  |  ETA: 11.5min
+
+----------------------------------------------------------------------------
+WINDOW 15/25 [P3W5]  Period 3  jobs [495,005 → 505,005]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=2.25h  slowdown=25.92  jobs=9991  (18s)
+  [2] FirstFit             ✓  wait=3.30h  slowdown=45.46  jobs=9991  (6s)
+  [3] MemoryFitBest        ✓  wait=5.93h  slowdown=82.86  jobs=9991  (8s)
+  [4] LoadBalance          ✓  wait=2.22h  slowdown=33.67  jobs=9991  (5s)
+  [5] WorstFit             ✓  wait=8.38h  slowdown=66.11  jobs=9991  (18s)
+  [6] Random               ✓  wait=6.97h  slowdown=93.02  jobs=9991  (23s)
+  Window done in 77s  |  Elapsed: 15.9min  |  ETA: 10.6min
+
+----------------------------------------------------------------------------
+WINDOW 16/25 [P4W1]  Period 4  jobs [560,891 → 570,891]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=2.20h  slowdown=49.39  jobs=9994  (13s)
+  [2] FirstFit             ✓  wait=2.66h  slowdown=58.35  jobs=9994  (7s)
+  [3] MemoryFitBest        ✓  wait=2.59h  slowdown=57.38  jobs=9994  (5s)
+  [4] LoadBalance          ✓  wait=2.79h  slowdown=60.85  jobs=9994  (5s)
+  [5] WorstFit             ✓  wait=7.27h  slowdown=139.59  jobs=9994  (7s)
+  [6] Random               ✓  wait=6.54h  slowdown=175.20  jobs=9994  (7s)
+  Window done in 45s  |  Elapsed: 16.6min  |  ETA: 9.3min
+
+----------------------------------------------------------------------------
+WINDOW 17/25 [P4W2]  Period 4  jobs [588,832 → 598,832]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=0.01h  slowdown=1.20  jobs=10000  (11s)
+  [2] FirstFit             ✓  wait=0.00h  slowdown=1.04  jobs=10000  (3s)
+  [3] MemoryFitBest        ✓  wait=0.00h  slowdown=1.04  jobs=10000  (3s)
+  [4] LoadBalance          ✓  wait=0.00h  slowdown=1.04  jobs=10000  (3s)
+  [5] WorstFit             ✓  wait=3.23h  slowdown=27.19  jobs=10000  (9s)
+  [6] Random               ✓  wait=3.52h  slowdown=32.07  jobs=10000  (11s)
+  Window done in 41s  |  Elapsed: 17.3min  |  ETA: 8.1min
+
+----------------------------------------------------------------------------
+WINDOW 18/25 [P4W3]  Period 4  jobs [616,773 → 626,773]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=5.87h  slowdown=39.92  jobs=9996  (11s)
+  [2] FirstFit             ✓  wait=4.83h  slowdown=35.12  jobs=9996  (3s)
+  [3] MemoryFitBest        ✓  wait=5.06h  slowdown=36.67  jobs=9996  (3s)
+  [4] LoadBalance          ✓  wait=4.84h  slowdown=35.18  jobs=9996  (3s)
+  [5] WorstFit             ✓  wait=7.94h  slowdown=54.24  jobs=9996  (6s)
+  [6] Random               ✓  wait=13.45h  slowdown=95.48  jobs=9996  (8s)
+  Window done in 34s  |  Elapsed: 17.9min  |  ETA: 6.9min
+
+----------------------------------------------------------------------------
+WINDOW 19/25 [P4W4]  Period 4  jobs [644,714 → 654,714]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=3.01h  slowdown=59.41  jobs=9996  (14s)
+  [2] FirstFit             ✓  wait=2.96h  slowdown=58.74  jobs=9996  (7s)
+  [3] MemoryFitBest        ✓  wait=3.06h  slowdown=60.57  jobs=9996  (7s)
+  [4] LoadBalance          ✓  wait=3.13h  slowdown=62.04  jobs=9996  (7s)
+  [5] WorstFit             ✓  wait=8.65h  slowdown=151.85  jobs=9996  (71s)
+  [6] Random               ✓  wait=5.73h  slowdown=102.39  jobs=9996  (10s)
+  Window done in 115s  |  Elapsed: 19.8min  |  ETA: 6.2min
+
+----------------------------------------------------------------------------
+WINDOW 20/25 [P4W5]  Period 4  jobs [672,655 → 682,655]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=0.03h  slowdown=1.64  jobs=9999  (21s)
+  [2] FirstFit             ✓  wait=3.13h  slowdown=22.04  jobs=9999  (14s)
+  [3] MemoryFitBest        ✓  wait=3.13h  slowdown=22.04  jobs=9999  (14s)
+  [4] LoadBalance          ✓  wait=0.01h  slowdown=1.46  jobs=9999  (4s)
+  [5] WorstFit             ✓  wait=0.27h  slowdown=9.69  jobs=9999  (4s)
+  [6] Random               ✓  wait=1.09h  slowdown=37.72  jobs=9999  (5s)
+  Window done in 62s  |  Elapsed: 20.8min  |  ETA: 5.2min
+
+----------------------------------------------------------------------------
+WINDOW 21/25 [P5W1]  Period 5  jobs [738,541 → 748,541]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=39.40h  slowdown=554.58  jobs=9992  (56s)
+  [2] FirstFit             ✓  wait=38.36h  slowdown=505.27  jobs=9992  (54s)
+  [3] MemoryFitBest        ✓  wait=38.34h  slowdown=504.97  jobs=9992  (54s)
+  [4] LoadBalance          ✓  wait=38.22h  slowdown=505.34  jobs=9992  (53s)
+  [5] WorstFit             ✓  wait=41.54h  slowdown=331.18  jobs=9992  (88s)
+  [6] Random               ✓  wait=56.99h  slowdown=694.75  jobs=9992  (50s)
+  Window done in 354s  |  Elapsed: 26.7min  |  ETA: 5.1min
+
+----------------------------------------------------------------------------
+WINDOW 22/25 [P5W2]  Period 5  jobs [766,482 → 776,482]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=19.27h  slowdown=455.44  jobs=10000  (44s)
+  [2] FirstFit             ✓  wait=15.59h  slowdown=506.06  jobs=10000  (25s)
+  [3] MemoryFitBest        ✓  wait=15.88h  slowdown=519.17  jobs=10000  (25s)
+  [4] LoadBalance          ✓  wait=15.70h  slowdown=512.53  jobs=10000  (25s)
+  [5] WorstFit             ✓  wait=18.88h  slowdown=585.52  jobs=10000  (32s)
+  [6] Random               ✓  wait=19.99h  slowdown=658.69  jobs=10000  (31s)
+  Window done in 183s  |  Elapsed: 29.8min  |  ETA: 4.1min
+
+----------------------------------------------------------------------------
+WINDOW 23/25 [P5W3]  Period 5  jobs [794,423 → 804,423]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=0.14h  slowdown=1.96  jobs=9992  (16s)
+  [2] FirstFit             ✓  wait=0.07h  slowdown=1.41  jobs=9992  (4s)
+  [3] MemoryFitBest        ✓  wait=0.07h  slowdown=1.41  jobs=9992  (4s)
+  [4] LoadBalance          ✓  wait=0.07h  slowdown=1.41  jobs=9992  (4s)
+  [5] WorstFit             ✓  wait=1.73h  slowdown=6.64  jobs=9992  (8s)
+  [6] Random               ✓  wait=0.63h  slowdown=4.31  jobs=9992  (8s)
+  Window done in 45s  |  Elapsed: 30.5min  |  ETA: 2.7min
+
+----------------------------------------------------------------------------
+WINDOW 24/25 [P5W4]  Period 5  jobs [822,364 → 832,364]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=5.66h  slowdown=39.03  jobs=10000  (226s)
+  [2] FirstFit             ✓  wait=6.15h  slowdown=43.55  jobs=10000  (168s)
+  [3] MemoryFitBest        ✓  wait=6.13h  slowdown=42.67  jobs=10000  (167s)
+  [4] LoadBalance          ✓  wait=7.98h  slowdown=50.10  jobs=10000  (95s)
+  [5] WorstFit             ✓  wait=8.62h  slowdown=53.60  jobs=10000  (96s)
+  [6] Random               ✓  wait=9.28h  slowdown=57.73  jobs=10000  (94s)
+  Window done in 848s  |  Elapsed: 44.6min  |  ETA: 1.9min
+
+----------------------------------------------------------------------------
+WINDOW 25/25 [P5W5]  Period 5  jobs [850,305 → 860,305]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=0.14h  slowdown=3.64  jobs=10000  (10s)
+  [2] FirstFit             ✓  wait=0.04h  slowdown=1.80  jobs=10000  (2s)
+  [3] MemoryFitBest        ✓  wait=0.04h  slowdown=1.80  jobs=10000  (2s)
+  [4] LoadBalance          ✓  wait=0.04h  slowdown=1.80  jobs=10000  (2s)
+  [5] WorstFit             ✓  wait=1.06h  slowdown=26.65  jobs=10000  (6s)
+  [6] Random               ✓  wait=0.89h  slowdown=23.16  jobs=10000  (6s)
+  Window done in 29s  |  Elapsed: 45.1min  |  ETA: 0.0min
+
+==============================================================================================================
+AVERAGED RESULTS (25 windows x 10,000 jobs) - PPO 
+==============================================================================================================
+Method                     Wait(h)  Slowdown   CoreW%   MemW%   GPUW%   Std%   Big%  G384%   G768%   G1536%  Defer%  Forced%    InferMs    Jobs
+--------------------------------------------------------------------------------------------------------------
+PPO                           4.07     79.28     66.7    63.9    13.8    0.0    0.0    0.0     0.0      0.0    14.1      0.0      0.685    9997
+FirstFit                      3.83     75.79     66.7    64.1    14.4    0.0    0.0    0.0     0.0      0.0     0.0      0.0      0.003    9997
+MemoryFitBest                 3.98     79.25     66.8    64.0    14.5    0.0    0.0    0.0     0.0      0.0     0.0      0.0      0.005    9997
+LoadBalance                   3.72     72.62     66.8    64.2    14.5    0.0    0.0    0.0     0.0      0.0     0.0      0.0      0.007    9997
+WorstFit                      7.64    216.19     67.4    67.0    24.1    0.0    0.0    0.0     0.0      0.0     0.0      0.0      0.003    9997
+Random                        8.22    254.70     67.3    66.7    22.3    0.0    0.0    0.0     0.0      0.0     0.5      0.0      0.016    9997
+
+==============================================================================================================
+PPO vs FCFS+FirstFit  (averaged across all windows)
+==============================================================================================================
+
+----------------------------------------------------------------------------
+DISTRIBUTION ACROSS ALL WINDOWS  [Wait time (h)]  (mean ± std  |  min → max)
+----------------------------------------------------------------------------
+  PPO                          4.07 ±  8.42  |    0.00 →  39.40
+  FirstFit                     3.83 ±  7.88  |    0.00 →  38.36
+  MemoryFitBest                3.98 ±  7.90  |    0.00 →  38.34
+  LoadBalance                  3.72 ±  7.94  |    0.00 →  38.22
+  WorstFit                     7.64 ±  9.88  |    0.00 →  41.54
+  Random                       8.22 ± 12.03  |    0.00 →  56.99
+
+----------------------------------------------------------------------------
+DISTRIBUTION ACROSS ALL WINDOWS  [Slowdown]  (mean ± std  |  min → max)
+----------------------------------------------------------------------------
+  PPO                         79.28 ± 137.99  |    1.00 → 554.58
+  FirstFit                    75.79 ± 135.16  |    1.00 → 506.06
+  MemoryFitBest               79.25 ± 137.54  |    1.00 → 519.17
+  LoadBalance                 72.62 ± 135.55  |    1.00 → 512.53
+  WorstFit                   216.19 ± 321.29  |    1.00 → 1082.23
+  Random                     254.70 ± 399.88  |    1.00 → 1451.26
+
+----------------------------------------------------------------------------
+DISTRIBUTION ACROSS ALL WINDOWS  [Inference time (ms/action)]  (mean ± std  |  min → max)
+----------------------------------------------------------------------------
+  PPO                          0.69 ±  0.01  |    0.67 →   0.71
+  FirstFit                     0.00 ±  0.00  |    0.00 →   0.00
+  MemoryFitBest                0.00 ±  0.00  |    0.00 →   0.01
+  LoadBalance                  0.01 ±  0.00  |    0.01 →   0.01
+  WorstFit                     0.00 ±  0.00  |    0.00 →   0.00
+  Random                       0.02 ±  0.00  |    0.02 →   0.02
+
+----------------------------------------------------------------------------
+PER-PERIOD BREAKDOWN  [avg_wait_time_h]
+----------------------------------------------------------------------------
+  Period 1:
+    PPO                        wait=0.88h  slowdown=47.03
+    FirstFit                   wait=0.74h  slowdown=43.60
+    MemoryFitBest              wait=0.80h  slowdown=48.28
+    LoadBalance                wait=0.59h  slowdown=30.02
+    WorstFit                   wait=5.87h  slowdown=458.55
+    Random                     wait=5.89h  slowdown=471.58
+  Period 2:
+    PPO                        wait=3.73h  slowdown=98.89
+    FirstFit                   wait=2.89h  slowdown=76.11
+    MemoryFitBest              wait=2.91h  slowdown=78.23
+    LoadBalance                wait=2.90h  slowdown=76.53
+    WorstFit                   wait=9.79h  slowdown=301.52
+    Random                     wait=9.48h  slowdown=386.74
+  Period 3:
+    PPO                        wait=0.57h  slowdown=9.25
+    FirstFit                   wait=0.77h  slowdown=12.55
+    MemoryFitBest              wait=1.30h  slowdown=20.20
+    LoadBalance                wait=0.54h  slowdown=10.18
+    WorstFit                   wait=2.67h  slowdown=43.66
+    Random                     wait=2.10h  slowdown=38.90
+  Period 4:
+    PPO                        wait=2.22h  slowdown=30.31
+    FirstFit                   wait=2.72h  slowdown=35.06
+    MemoryFitBest              wait=2.77h  slowdown=35.54
+    LoadBalance                wait=2.15h  slowdown=32.11
+    WorstFit                   wait=5.47h  slowdown=76.51
+    Random                     wait=6.07h  slowdown=88.57
+  Period 5:
+    PPO                        wait=12.92h  slowdown=210.93
+    FirstFit                   wait=12.04h  slowdown=211.62
+    MemoryFitBest              wait=12.09h  slowdown=214.00
+    LoadBalance                wait=12.40h  slowdown=214.24
+    WorstFit                   wait=14.37h  slowdown=200.72
+    Random                     wait=17.56h  slowdown=287.73
+
+----------------------------------------------------------------------------
+PER-WINDOW DETAIL  [wait_h]
+----------------------------------------------------------------------------
+Method                       P1W1    P1W2    P1W3    P1W4    P1W5    P2W1    P2W2    P2W3    P2W4    P2W5    P3W1    P3W2    P3W3    P3W4    P3W5    P4W1    P4W2    P4W3    P4W4    P4W5    P5W1    P5W2    P5W3    P5W4    P5W5
+PPO                          2.1h    0.0h    0.0h    0.0h    2.3h   12.4h    2.1h    0.0h    1.8h    2.3h    0.0h    0.1h    0.1h    0.4h    2.3h    2.2h    0.0h    5.9h    3.0h    0.0h   39.4h   19.3h    0.1h    5.7h    0.1h
+FirstFit                     2.1h    0.0h    0.0h    0.0h    1.6h    9.7h    1.5h    0.0h    1.3h    2.0h    0.0h    0.1h    0.1h    0.3h    3.3h    2.7h    0.0h    4.8h    3.0h    3.1h   38.4h   15.6h    0.1h    6.1h    0.0h
+MemoryFitBest                2.4h    0.0h    0.0h    0.0h    1.6h    9.7h    1.6h    0.0h    1.3h    2.0h    0.0h    0.1h    0.1h    0.4h    5.9h    2.6h    0.0h    5.1h    3.1h    3.1h   38.3h   15.9h    0.1h    6.1h    0.0h
+LoadBalance                  1.3h    0.0h    0.0h    0.0h    1.6h    9.7h    1.6h    0.0h    1.3h    2.0h    0.0h    0.1h    0.1h    0.3h    2.2h    2.8h    0.0h    4.8h    3.1h    0.0h   38.2h   15.7h    0.1h    8.0h    0.0h
+WorstFit                    12.4h    0.0h   11.3h    0.0h    5.6h   31.3h   11.6h    0.0h    3.1h    3.0h    0.0h    0.4h    0.1h    4.5h    8.4h    7.3h    3.2h    7.9h    8.7h    0.3h   41.5h   18.9h    1.7h    8.6h    1.1h
+Random                      16.5h    0.0h    8.9h    0.0h    4.1h   23.2h   17.7h    0.0h    3.5h    2.9h    0.0h    0.2h    0.1h    3.2h    7.0h    6.5h    3.5h   13.4h    5.7h    1.1h   57.0h   20.0h    0.6h    9.3h    0.9h
+
+  Per-window  : /home/jp_abreu/DRL-Project/results/kestrel/evaluation/plots23_20261012_033934/eval23_per_window_20261012_033934.json
+  Averaged    : /home/jp_abreu/DRL-Project/results/kestrel/evaluation/plots23_20261012_033934/eval23_averaged_20261012_033934.json
+  By period   : /home/jp_abreu/DRL-Project/results/kestrel/evaluation/plots23_20261012_033934/eval23_by_period_20261012_033934.json
+  Bar chart:   comparison_bar.png
+  Radar chart: comparison_radar.png
+  Utilization: utilization.png
+  Action dist: action_dist.png
+  Plots saved -> /home/jp_abreu/DRL-Project/results/kestrel/evaluation/plots23_20261012_033934
+  Per-window wait: eval_per_window_wait.png
+  Plots       : /home/jp_abreu/DRL-Project/results/kestrel/evaluation/plots23_20261012_033934
+
+  Total time  : 45.2 min
+
+============================================================================
+STRATIFIED EVALUATION COMPLETE - PPO / DQN vs Baselines
+============================================================================
+  OK in 2740s  (min jobs completed: 9983)
+  Checkpoint: /home/jp_abreu/DRL-Project/checkpoints/ppo_kestrel_v6/PPO_kestrel-scheduler_109a3_00000_0_2026-08-02_01-21-11/checkpoint_000019/policies/default_policy/policy_state.pkl
+
+========================================================
+CONFIG  episode-jobs=20000  warmup=0
+Log     /home/jp_abreu/analyse_logs/kestrel/test/run_175994/20000jobs_warmup0.log
+Started 2026-10-12 04:24:37
+========================================================
+2026-10-12 04:25:10,917	INFO worker.py:2023 -- Started a local Ray instance.
+/home/jp_abreu/venv/lib64/python3.11/site-packages/ray/_private/worker.py:2062: FutureWarning: Tip: In future versions of Ray, Ray will no longer override accelerator visible devices env var if num_gpus=0 or num_gpus=None (default). To enable this behavior and turn off this error message, set RAY_ACCEL_ENV_VAR_OVERRIDE_ON_ZERO=0
+  warnings.warn(
+[36m(pid=gcs_server)[0m [2026-10-12 04:25:34,593 E 501563 501563] (gcs_server) gcs_server.cc:303: Failed to establish connection to the event+metrics exporter agent. Events and metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+[33m(raylet)[0m [2026-10-12 04:25:40,844 E 501662 501662] (raylet) main.cc:979: Failed to establish connection to the metrics exporter agent. Metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+[2026-10-12 04:25:45,677 E 501151 501707] core_worker_process.cc:837: Failed to establish connection to the metrics exporter agent. Metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+[36m(pid=501708)[0m [2026-10-12 04:25:45,672 E 501708 501871] core_worker_process.cc:837: Failed to establish connection to the metrics exporter agent. Metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+
+============================================================================
+KESTREL STRATIFIED EVALUATION - PPO / DQN vs Baselines
+============================================================================
+
+Test set            : data/Kestrel/processed/kestrel_test.parquet
+Test jobs           : 888,251
+Period              : 2025-10-06 23:32:00+01:00 → 2026-01-01 06:44:14+00:00
+Episode jobs        : 20,000
+Periods             : 5
+Windows per period  : 5
+Total windows       : 25
+Warm-up             : disabled (idle cluster)
+
+Evaluation windows:
+  [P1W1] Period 1  jobs [26,275 → 46,275]
+  [P1W2] Period 1  jobs [52,550 → 72,550]
+  [P1W3] Period 1  jobs [78,825 → 98,825]
+  [P1W4] Period 1  jobs [105,100 → 125,100]
+  [P1W5] Period 1  jobs [131,375 → 151,375]
+  [P2W1] Period 2  jobs [203,925 → 223,925]
+  [P2W2] Period 2  jobs [230,200 → 250,200]
+  [P2W3] Period 2  jobs [256,475 → 276,475]
+  [P2W4] Period 2  jobs [282,750 → 302,750]
+  [P2W5] Period 2  jobs [309,025 → 329,025]
+  [P3W1] Period 3  jobs [381,575 → 401,575]
+  [P3W2] Period 3  jobs [407,850 → 427,850]
+  [P3W3] Period 3  jobs [434,125 → 454,125]
+  [P3W4] Period 3  jobs [460,400 → 480,400]
+  [P3W5] Period 3  jobs [486,675 → 506,675]
+  [P4W1] Period 4  jobs [559,225 → 579,225]
+  [P4W2] Period 4  jobs [585,500 → 605,500]
+  [P4W3] Period 4  jobs [611,775 → 631,775]
+  [P4W4] Period 4  jobs [638,050 → 658,050]
+  [P4W5] Period 4  jobs [664,325 → 684,325]
+  [P5W1] Period 5  jobs [736,875 → 756,875]
+  [P5W2] Period 5  jobs [763,150 → 783,150]
+  [P5W3] Period 5  jobs [789,425 → 809,425]
+  [P5W4] Period 5  jobs [815,700 → 835,700]
+  [P5W5] Period 5  jobs [841,975 → 861,975]
+
+Loading test dataset...
+  Dataset in object store: 28 MB (888,251 jobs)
+  Experiment : PPO_kestrel-scheduler_109a3_00000_0_2026-08-02_01-21-11
+  Checkpoint : checkpoint_000019
+
+Loading PPO policy (once, reused across all windows)...
+  Loading policy from: /home/jp_abreu/DRL-Project/checkpoints/ppo_kestrel_v6/PPO_kestrel-scheduler_109a3_00000_0_2026-08-02_01-21-11/checkpoint_000019/policies/default_policy/policy_state.pkl
+  Inferred: mlp_input=426, rest_dim=42, obs_dim=394, n_actions=6
+[SetTransformer] obs_dim=394 | waiting_dim=224 | running_dim=128 | rest_dim=42 | mlp_input=426 | outputs=6
+  Matched keys: 18/18
+  set_transformer_kestrel loaded (obs_dim=394, n_actions=6)
+
+
+----------------------------------------------------------------------------
+WINDOW 1/25 [P1W1]  Period 1  jobs [26,275 → 46,275]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=9.67h  slowdown=139.19  jobs=19991  (85s)
+  [2] FirstFit             ✓  wait=25.78h  slowdown=628.03  jobs=19991  (40s)
+  [3] MemoryFitBest        ✓  wait=27.29h  slowdown=682.79  jobs=19991  (247s)
+  [4] LoadBalance          ✓  wait=27.18h  slowdown=743.89  jobs=19991  (50s)
+  [5] WorstFit             ✓  wait=41.11h  slowdown=1206.36  jobs=19991  (67s)
+  [6] Random               ✓  wait=33.51h  slowdown=954.75  jobs=19991  (53s)
+  Window done in 543s  |  Elapsed: 9.3min  |  ETA: 222.6min
+
+----------------------------------------------------------------------------
+WINDOW 2/25 [P1W2]  Period 1  jobs [52,550 → 72,550]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=0.14h  slowdown=2.48  jobs=20000  (23s)
+  [2] FirstFit             ✓  wait=0.09h  slowdown=1.38  jobs=20000  (7s)
+  [3] MemoryFitBest        ✓  wait=0.09h  slowdown=1.39  jobs=20000  (7s)
+  [4] LoadBalance          ✓  wait=0.09h  slowdown=1.38  jobs=20000  (7s)
+  [5] WorstFit             ✓  wait=0.09h  slowdown=1.39  jobs=20000  (7s)
+  [6] Random               ✓  wait=0.10h  slowdown=1.59  jobs=20000  (8s)
+  Window done in 60s  |  Elapsed: 10.3min  |  ETA: 118.1min
+
+----------------------------------------------------------------------------
+WINDOW 3/25 [P1W3]  Period 1  jobs [78,825 → 98,825]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=6.29h  slowdown=203.89  jobs=19999  (128s)
+  [2] FirstFit             ✓  wait=6.17h  slowdown=217.16  jobs=19999  (73s)
+  [3] MemoryFitBest        ✓  wait=6.26h  slowdown=217.79  jobs=19999  (69s)
+  [4] LoadBalance          ✓  wait=7.80h  slowdown=353.79  jobs=19999  (71s)
+  [5] WorstFit             ✓  wait=10.65h  slowdown=588.69  jobs=19999  (69s)
+  [6] Random               ✓  wait=11.12h  slowdown=415.84  jobs=19999  (34s)
+  Window done in 443s  |  Elapsed: 17.7min  |  ETA: 129.5min
+
+----------------------------------------------------------------------------
+WINDOW 4/25 [P1W4]  Period 1  jobs [105,100 → 125,100]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=0.00h  slowdown=1.00  jobs=20000  (19s)
+  [2] FirstFit             ✓  wait=0.00h  slowdown=1.00  jobs=20000  (5s)
+  [3] MemoryFitBest        ✓  wait=0.00h  slowdown=1.00  jobs=20000  (5s)
+  [4] LoadBalance          ✓  wait=0.00h  slowdown=1.00  jobs=20000  (5s)
+  [5] WorstFit             ✓  wait=0.42h  slowdown=15.01  jobs=20000  (97s)
+  [6] Random               ✓  wait=0.00h  slowdown=1.16  jobs=20000  (5s)
+  Window done in 136s  |  Elapsed: 19.9min  |  ETA: 104.6min
+
+----------------------------------------------------------------------------
+WINDOW 5/25 [P1W5]  Period 1  jobs [131,375 → 151,375]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=2.74h  slowdown=71.91  jobs=20000  (36s)
+  [2] FirstFit             ✓  wait=2.26h  slowdown=56.24  jobs=20000  (18s)
+  [3] MemoryFitBest        ✓  wait=2.28h  slowdown=57.19  jobs=20000  (18s)
+  [4] LoadBalance          ✓  wait=2.26h  slowdown=56.21  jobs=20000  (18s)
+  [5] WorstFit             ✓  wait=4.83h  slowdown=161.19  jobs=20000  (20s)
+  [6] Random               ✓  wait=4.08h  slowdown=130.66  jobs=20000  (20s)
+  Window done in 130s  |  Elapsed: 22.1min  |  ETA: 88.4min
+
+----------------------------------------------------------------------------
+WINDOW 6/25 [P2W1]  Period 2  jobs [203,925 → 223,925]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=19.09h  slowdown=139.08  jobs=19998  (84s)
+  [2] FirstFit             ✓  wait=15.73h  slowdown=114.01  jobs=19998  (58s)
+  [3] MemoryFitBest        ✓  wait=16.34h  slowdown=117.71  jobs=19998  (62s)
+  [4] LoadBalance          ✓  wait=16.03h  slowdown=114.60  jobs=19998  (59s)
+  [5] WorstFit             ✓  wait=24.50h  slowdown=168.87  jobs=19998  (67s)
+  [6] Random               ✓  wait=25.70h  slowdown=172.79  jobs=19998  (70s)
+  Window done in 400s  |  Elapsed: 28.8min  |  ETA: 91.1min
+
+----------------------------------------------------------------------------
+WINDOW 7/25 [P2W2]  Period 2  jobs [230,200 → 250,200]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=2.95h  slowdown=351.44  jobs=19997  (53s)
+  [2] FirstFit             ✓  wait=2.43h  slowdown=290.82  jobs=19997  (33s)
+  [3] MemoryFitBest        ✓  wait=2.52h  slowdown=301.94  jobs=19997  (33s)
+  [4] LoadBalance          ✓  wait=2.38h  slowdown=288.29  jobs=19997  (33s)
+  [5] WorstFit             ✓  wait=17.26h  slowdown=1942.96  jobs=19997  (55s)
+  [6] Random               ✓  wait=14.27h  slowdown=1612.89  jobs=19997  (49s)
+  Window done in 256s  |  Elapsed: 33.0min  |  ETA: 84.9min
+
+----------------------------------------------------------------------------
+WINDOW 8/25 [P2W3]  Period 2  jobs [256,475 → 276,475]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=1.56h  slowdown=42.83  jobs=20000  (69s)
+  [2] FirstFit             ✓  wait=1.51h  slowdown=41.65  jobs=20000  (25s)
+  [3] MemoryFitBest        ✓  wait=1.51h  slowdown=41.66  jobs=20000  (25s)
+  [4] LoadBalance          ✓  wait=1.51h  slowdown=41.65  jobs=20000  (25s)
+  [5] WorstFit             ✓  wait=2.44h  slowdown=87.25  jobs=20000  (21s)
+  [6] Random               ✓  wait=2.34h  slowdown=69.05  jobs=20000  (25s)
+  Window done in 190s  |  Elapsed: 36.2min  |  ETA: 76.9min
+
+----------------------------------------------------------------------------
+WINDOW 9/25 [P2W4]  Period 2  jobs [282,750 → 302,750]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=3.16h  slowdown=84.85  jobs=19994  (44s)
+  [2] FirstFit             ✓  wait=2.71h  slowdown=67.28  jobs=19994  (25s)
+  [3] MemoryFitBest        ✓  wait=3.16h  slowdown=81.58  jobs=19994  (27s)
+  [4] LoadBalance          ✓  wait=2.70h  slowdown=67.34  jobs=19994  (25s)
+  [5] WorstFit             ✓  wait=10.79h  slowdown=301.73  jobs=19994  (62s)
+  [6] Random               ✓  wait=11.06h  slowdown=335.49  jobs=19994  (57s)
+  Window done in 240s  |  Elapsed: 40.2min  |  ETA: 71.5min
+
+----------------------------------------------------------------------------
+WINDOW 10/25 [P2W5]  Period 2  jobs [309,025 → 329,025]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=3.20h  slowdown=50.43  jobs=19998  (51s)
+  [2] FirstFit             ✓  wait=2.86h  slowdown=36.45  jobs=19998  (19s)
+  [3] MemoryFitBest        ✓  wait=2.86h  slowdown=36.45  jobs=19998  (19s)
+  [4] LoadBalance          ✓  wait=2.86h  slowdown=36.44  jobs=19998  (19s)
+  [5] WorstFit             ✓  wait=4.17h  slowdown=94.55  jobs=19998  (28s)
+  [6] Random               ✓  wait=3.44h  slowdown=62.69  jobs=19998  (21s)
+  Window done in 157s  |  Elapsed: 42.8min  |  ETA: 64.2min
+
+----------------------------------------------------------------------------
+WINDOW 11/25 [P3W1]  Period 3  jobs [381,575 → 401,575]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=0.04h  slowdown=2.28  jobs=20000  (20s)
+  [2] FirstFit             ✓  wait=0.01h  slowdown=1.45  jobs=20000  (5s)
+  [3] MemoryFitBest        ✓  wait=0.01h  slowdown=1.45  jobs=20000  (5s)
+  [4] LoadBalance          ✓  wait=0.01h  slowdown=1.45  jobs=20000  (5s)
+  [5] WorstFit             ✓  wait=0.05h  slowdown=3.92  jobs=20000  (6s)
+  [6] Random               ✓  wait=0.92h  slowdown=41.68  jobs=20000  (10s)
+  Window done in 51s  |  Elapsed: 43.7min  |  ETA: 55.6min
+
+----------------------------------------------------------------------------
+WINDOW 12/25 [P3W2]  Period 3  jobs [407,850 → 427,850]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=15.35h  slowdown=769.68  jobs=20000  (31s)
+  [2] FirstFit             ✓  wait=15.33h  slowdown=768.24  jobs=20000  (15s)
+  [3] MemoryFitBest        ✓  wait=16.10h  slowdown=812.10  jobs=20000  (15s)
+  [4] LoadBalance          ✓  wait=15.31h  slowdown=768.12  jobs=20000  (16s)
+  [5] WorstFit             ✓  wait=22.23h  slowdown=1097.34  jobs=20000  (16s)
+  [6] Random               ✓  wait=19.03h  slowdown=942.56  jobs=20000  (17s)
+  Window done in 109s  |  Elapsed: 45.5min  |  ETA: 49.3min
+
+----------------------------------------------------------------------------
+WINDOW 13/25 [P3W3]  Period 3  jobs [434,125 → 454,125]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=1.35h  slowdown=92.41  jobs=19999  (115s)
+  [2] FirstFit             ✓  wait=1.27h  slowdown=86.66  jobs=19999  (35s)
+  [3] MemoryFitBest        ✓  wait=1.30h  slowdown=89.33  jobs=19999  (36s)
+  [4] LoadBalance          ✓  wait=1.21h  slowdown=82.33  jobs=19999  (36s)
+  [5] WorstFit             ✓  wait=3.79h  slowdown=246.61  jobs=19999  (51s)
+  [6] Random               ✓  wait=2.65h  slowdown=174.15  jobs=19999  (46s)
+  Window done in 320s  |  Elapsed: 50.8min  |  ETA: 46.9min
+
+----------------------------------------------------------------------------
+WINDOW 14/25 [P3W4]  Period 3  jobs [460,400 → 480,400]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=1.81h  slowdown=64.90  jobs=19973  (32s)
+  [2] FirstFit             ✓  wait=4.63h  slowdown=184.86  jobs=19973  (24s)
+  [3] MemoryFitBest        ✓  wait=5.48h  slowdown=205.99  jobs=19973  (57s)
+  [4] LoadBalance          ✓  wait=3.02h  slowdown=102.45  jobs=19973  (20s)
+  [5] WorstFit             ✓  wait=20.30h  slowdown=355.10  jobs=19973  (220s)
+  [6] Random               ✓  wait=14.17h  slowdown=534.64  jobs=19973  (137s)
+  Window done in 490s  |  Elapsed: 59.0min  |  ETA: 46.3min
+
+----------------------------------------------------------------------------
+WINDOW 15/25 [P3W5]  Period 3  jobs [486,675 → 506,675]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=11.18h  slowdown=133.34  jobs=19986  (45s)
+  [2] FirstFit             ✓  wait=10.03h  slowdown=125.39  jobs=19986  (27s)
+  [3] MemoryFitBest        ✓  wait=10.83h  slowdown=158.61  jobs=19986  (24s)
+  [4] LoadBalance          ✓  wait=9.36h  slowdown=125.45  jobs=19986  (23s)
+  [5] WorstFit             ✓  wait=25.02h  slowdown=467.06  jobs=19986  (68s)
+  [6] Random               ✓  wait=19.82h  slowdown=389.73  jobs=19986  (87s)
+  Window done in 274s  |  Elapsed: 63.5min  |  ETA: 42.3min
+
+----------------------------------------------------------------------------
+WINDOW 16/25 [P4W1]  Period 4  jobs [559,225 → 579,225]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=17.72h  slowdown=1132.14  jobs=19990  (140s)
+  [2] FirstFit             ✓  wait=23.25h  slowdown=1433.15  jobs=19990  (46s)
+  [3] MemoryFitBest        ✓  wait=20.06h  slowdown=1152.25  jobs=19990  (42s)
+  [4] LoadBalance          ✓  wait=19.56h  slowdown=1121.46  jobs=19990  (36s)
+  [5] WorstFit             ✓  wait=23.28h  slowdown=1307.94  jobs=19990  (46s)
+  [6] Random               ✓  wait=23.26h  slowdown=1295.37  jobs=19990  (40s)
+  Window done in 349s  |  Elapsed: 69.3min  |  ETA: 39.0min
+
+----------------------------------------------------------------------------
+WINDOW 17/25 [P4W2]  Period 4  jobs [585,500 → 605,500]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=4.74h  slowdown=48.14  jobs=19998  (34s)
+  [2] FirstFit             ✓  wait=3.84h  slowdown=39.24  jobs=19998  (16s)
+  [3] MemoryFitBest        ✓  wait=4.56h  slowdown=46.58  jobs=19998  (17s)
+  [4] LoadBalance          ✓  wait=3.72h  slowdown=38.09  jobs=19998  (17s)
+  [5] WorstFit             ✓  wait=4.27h  slowdown=47.99  jobs=19998  (26s)
+  [6] Random               ✓  wait=3.85h  slowdown=41.19  jobs=19998  (17s)
+  Window done in 127s  |  Elapsed: 71.5min  |  ETA: 33.6min
+
+----------------------------------------------------------------------------
+WINDOW 18/25 [P4W3]  Period 4  jobs [611,775 → 631,775]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=27.07h  slowdown=266.97  jobs=19992  (56s)
+  [2] FirstFit             ✓  wait=26.81h  slowdown=261.65  jobs=19992  (40s)
+  [3] MemoryFitBest        ✓  wait=29.04h  slowdown=279.95  jobs=19992  (40s)
+  [4] LoadBalance          ✓  wait=26.77h  slowdown=263.50  jobs=19992  (40s)
+  [5] WorstFit             ✓  wait=43.42h  slowdown=458.21  jobs=19992  (50s)
+  [6] Random               ✓  wait=49.15h  slowdown=537.17  jobs=19992  (46s)
+  Window done in 274s  |  Elapsed: 76.0min  |  ETA: 29.6min
+
+----------------------------------------------------------------------------
+WINDOW 19/25 [P4W4]  Period 4  jobs [638,050 → 658,050]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=8.94h  slowdown=184.23  jobs=19987  (61s)
+  [2] FirstFit             ✓  wait=6.53h  slowdown=126.41  jobs=19987  (38s)
+  [3] MemoryFitBest        ✓  wait=8.23h  slowdown=154.32  jobs=19987  (40s)
+  [4] LoadBalance          ✓  wait=6.49h  slowdown=130.48  jobs=19987  (31s)
+  [5] WorstFit             ✓  wait=23.80h  slowdown=497.99  jobs=19987  (162s)
+  [6] Random               ✓  wait=24.00h  slowdown=502.45  jobs=19987  (89s)
+  Window done in 421s  |  Elapsed: 83.0min  |  ETA: 26.2min
+
+----------------------------------------------------------------------------
+WINDOW 20/25 [P4W5]  Period 4  jobs [664,325 → 684,325]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=0.03h  slowdown=1.81  jobs=19996  (34s)
+  [2] FirstFit             ✓  wait=0.78h  slowdown=18.56  jobs=19996  (16s)
+  [3] MemoryFitBest        ✓  wait=0.78h  slowdown=18.56  jobs=19996  (16s)
+  [4] LoadBalance          ✓  wait=0.02h  slowdown=1.64  jobs=19996  (6s)
+  [5] WorstFit             ✓  wait=3.80h  slowdown=101.57  jobs=19996  (24s)
+  [6] Random               ✓  wait=2.72h  slowdown=66.58  jobs=19996  (21s)
+  Window done in 117s  |  Elapsed: 85.0min  |  ETA: 21.2min
+
+----------------------------------------------------------------------------
+WINDOW 21/25 [P5W1]  Period 5  jobs [736,875 → 756,875]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=32.21h  slowdown=341.78  jobs=19988  (149s)
+  [2] FirstFit             ✓  wait=35.30h  slowdown=356.85  jobs=19988  (130s)
+  [3] MemoryFitBest        ✓  wait=34.84h  slowdown=355.59  jobs=19988  (130s)
+  [4] LoadBalance          ✓  wait=34.90h  slowdown=354.96  jobs=19988  (131s)
+  [5] WorstFit             ✓  wait=41.36h  slowdown=531.39  jobs=19988  (140s)
+  [6] Random               ✓  wait=39.34h  slowdown=531.21  jobs=19988  (128s)
+  Window done in 808s  |  Elapsed: 98.5min  |  ETA: 18.8min
+
+----------------------------------------------------------------------------
+WINDOW 22/25 [P5W2]  Period 5  jobs [763,150 → 783,150]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=26.49h  slowdown=462.78  jobs=19998  (85s)
+  [2] FirstFit             ✓  wait=23.30h  slowdown=340.86  jobs=19998  (84s)
+  [3] MemoryFitBest        ✓  wait=23.68h  slowdown=342.13  jobs=19998  (85s)
+  [4] LoadBalance          ✓  wait=24.32h  slowdown=345.56  jobs=19998  (86s)
+  [5] WorstFit             ✓  wait=25.10h  slowdown=457.57  jobs=19998  (87s)
+  [6] Random               ✓  wait=26.08h  slowdown=485.52  jobs=19998  (93s)
+  Window done in 520s  |  Elapsed: 107.1min  |  ETA: 14.6min
+
+----------------------------------------------------------------------------
+WINDOW 23/25 [P5W3]  Period 5  jobs [789,425 → 809,425]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=25.70h  slowdown=501.74  jobs=19992  (123s)
+  [2] FirstFit             ✓  wait=26.04h  slowdown=374.67  jobs=19992  (157s)
+  [3] MemoryFitBest        ✓  wait=28.05h  slowdown=397.90  jobs=19992  (266s)
+  [4] LoadBalance          ✓  wait=25.94h  slowdown=371.11  jobs=19992  (174s)
+  [5] WorstFit             ✓  wait=33.95h  slowdown=658.28  jobs=19992  (76s)
+  [6] Random               ✓  wait=26.31h  slowdown=517.75  jobs=19992  (76s)
+  Window done in 873s  |  Elapsed: 121.7min  |  ETA: 10.6min
+
+----------------------------------------------------------------------------
+WINDOW 24/25 [P5W4]  Period 5  jobs [815,700 → 835,700]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=21.82h  slowdown=273.45  jobs=19999  (243s)
+  [2] FirstFit             ✓  wait=20.32h  slowdown=247.30  jobs=19999  (191s)
+  [3] MemoryFitBest        ✓  wait=21.03h  slowdown=249.54  jobs=19999  (191s)
+  [4] LoadBalance          ✓  wait=19.95h  slowdown=237.47  jobs=19999  (193s)
+  [5] WorstFit             ✓  wait=20.08h  slowdown=248.90  jobs=19999  (225s)
+  [6] Random               ✓  wait=18.12h  slowdown=233.54  jobs=19999  (247s)
+  Window done in 1292s  |  Elapsed: 143.2min  |  ETA: 6.0min
+
+----------------------------------------------------------------------------
+WINDOW 25/25 [P5W5]  Period 5  jobs [841,975 → 861,975]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=0.10h  slowdown=2.80  jobs=19999  (20s)
+  [2] FirstFit             ✓  wait=0.04h  slowdown=1.75  jobs=19999  (4s)
+  [3] MemoryFitBest        ✓  wait=0.04h  slowdown=1.75  jobs=19999  (4s)
+  [4] LoadBalance          ✓  wait=0.04h  slowdown=1.75  jobs=19999  (4s)
+  [5] WorstFit             ✓  wait=7.15h  slowdown=135.81  jobs=19999  (16s)
+  [6] Random               ✓  wait=1.68h  slowdown=34.99  jobs=19999  (15s)
+  Window done in 65s  |  Elapsed: 144.3min  |  ETA: 0.0min
+
+==============================================================================================================
+AVERAGED RESULTS (25 windows x 20,000 jobs) - PPO 
+==============================================================================================================
+Method                     Wait(h)  Slowdown   CoreW%   MemW%   GPUW%   Std%   Big%  G384%   G768%   G1536%  Defer%  Forced%    InferMs    Jobs
+--------------------------------------------------------------------------------------------------------------
+PPO                           9.73    214.62     62.2    60.7    12.4    0.0    0.0    0.0     0.0      0.0    13.7      0.0      0.695   19994
+FirstFit                     10.28    232.84     62.2    60.8    12.8    0.0    0.0    0.0     0.0      0.0     0.0      0.0      0.003   19994
+MemoryFitBest                10.65    232.22     62.2    60.7    12.7    0.0    0.0    0.0     0.0      0.0     0.0      0.0      0.005   19994
+LoadBalance                  10.14    226.02     62.2    60.7    12.7    0.0    0.0    0.0     0.0      0.0     0.0      0.0      0.007   19994
+WorstFit                     16.55    447.35     62.9    63.2    21.0    0.0    0.0    0.0     0.0      0.0     0.0      0.0      0.003   19994
+Random                       15.07    403.42     62.7    63.1    19.3    0.0    0.0    0.0     0.0      0.0     0.4      0.0      0.016   19994
+
+==============================================================================================================
+PPO vs FCFS+FirstFit  (averaged across all windows)
+==============================================================================================================
+
+----------------------------------------------------------------------------
+DISTRIBUTION ACROSS ALL WINDOWS  [Wait time (h)]  (mean ± std  |  min → max)
+----------------------------------------------------------------------------
+  PPO                          9.73 ± 10.12  |    0.00 →  32.21
+  FirstFit                    10.28 ± 10.76  |    0.00 →  35.30
+  MemoryFitBest               10.65 ± 10.94  |    0.00 →  34.84
+  LoadBalance                 10.14 ± 10.74  |    0.00 →  34.90
+  WorstFit                    16.55 ± 13.47  |    0.05 →  43.42
+  Random                      15.07 ± 13.21  |    0.00 →  49.15
+
+----------------------------------------------------------------------------
+DISTRIBUTION ACROSS ALL WINDOWS  [Slowdown]  (mean ± std  |  min → max)
+----------------------------------------------------------------------------
+  PPO                        214.62 ± 263.72  |    1.00 → 1132.14
+  FirstFit                   232.84 ± 311.60  |    1.00 → 1433.15
+  MemoryFitBest              232.22 ± 276.77  |    1.00 → 1152.25
+  LoadBalance                226.02 ± 276.88  |    1.00 → 1121.46
+  WorstFit                   447.35 ± 470.42  |    1.39 → 1942.96
+  Random                     403.42 ± 410.39  |    1.16 → 1612.89
+
+----------------------------------------------------------------------------
+DISTRIBUTION ACROSS ALL WINDOWS  [Inference time (ms/action)]  (mean ± std  |  min → max)
+----------------------------------------------------------------------------
+  PPO                          0.70 ±  0.01  |    0.68 →   0.73
+  FirstFit                     0.00 ±  0.00  |    0.00 →   0.00
+  MemoryFitBest                0.00 ±  0.00  |    0.00 →   0.01
+  LoadBalance                  0.01 ±  0.00  |    0.01 →   0.01
+  WorstFit                     0.00 ±  0.00  |    0.00 →   0.00
+  Random                       0.02 ±  0.00  |    0.02 →   0.02
+
+----------------------------------------------------------------------------
+PER-PERIOD BREAKDOWN  [avg_wait_time_h]
+----------------------------------------------------------------------------
+  Period 1:
+    PPO                        wait=3.77h  slowdown=83.70
+    FirstFit                   wait=6.86h  slowdown=180.76
+    MemoryFitBest              wait=7.18h  slowdown=192.03
+    LoadBalance                wait=7.47h  slowdown=231.25
+    WorstFit                   wait=11.42h  slowdown=394.53
+    Random                     wait=9.76h  slowdown=300.80
+  Period 2:
+    PPO                        wait=5.99h  slowdown=133.73
+    FirstFit                   wait=5.05h  slowdown=110.04
+    MemoryFitBest              wait=5.28h  slowdown=115.87
+    LoadBalance                wait=5.10h  slowdown=109.66
+    WorstFit                   wait=11.83h  slowdown=519.07
+    Random                     wait=11.36h  slowdown=450.58
+  Period 3:
+    PPO                        wait=5.95h  slowdown=212.52
+    FirstFit                   wait=6.25h  slowdown=233.32
+    MemoryFitBest              wait=6.74h  slowdown=253.50
+    LoadBalance                wait=5.79h  slowdown=215.96
+    WorstFit                   wait=14.28h  slowdown=434.01
+    Random                     wait=11.32h  slowdown=416.55
+  Period 4:
+    PPO                        wait=11.70h  slowdown=326.66
+    FirstFit                   wait=12.24h  slowdown=375.80
+    MemoryFitBest              wait=12.53h  slowdown=330.33
+    LoadBalance                wait=11.31h  slowdown=311.03
+    WorstFit                   wait=19.71h  slowdown=482.74
+    Random                     wait=20.60h  slowdown=488.55
+  Period 5:
+    PPO                        wait=21.26h  slowdown=316.51
+    FirstFit                   wait=21.00h  slowdown=264.28
+    MemoryFitBest              wait=21.53h  slowdown=269.38
+    LoadBalance                wait=21.03h  slowdown=262.17
+    WorstFit                   wait=25.53h  slowdown=406.39
+    Random                     wait=22.31h  slowdown=360.60
+
+----------------------------------------------------------------------------
+PER-WINDOW DETAIL  [wait_h]
+----------------------------------------------------------------------------
+Method                       P1W1    P1W2    P1W3    P1W4    P1W5    P2W1    P2W2    P2W3    P2W4    P2W5    P3W1    P3W2    P3W3    P3W4    P3W5    P4W1    P4W2    P4W3    P4W4    P4W5    P5W1    P5W2    P5W3    P5W4    P5W5
+PPO                          9.7h    0.1h    6.3h    0.0h    2.7h   19.1h    2.9h    1.6h    3.2h    3.2h    0.0h   15.4h    1.3h    1.8h   11.2h   17.7h    4.7h   27.1h    8.9h    0.0h   32.2h   26.5h   25.7h   21.8h    0.1h
+FirstFit                    25.8h    0.1h    6.2h    0.0h    2.3h   15.7h    2.4h    1.5h    2.7h    2.9h    0.0h   15.3h    1.3h    4.6h   10.0h   23.3h    3.8h   26.8h    6.5h    0.8h   35.3h   23.3h   26.0h   20.3h    0.0h
+MemoryFitBest               27.3h    0.1h    6.3h    0.0h    2.3h   16.3h    2.5h    1.5h    3.2h    2.9h    0.0h   16.1h    1.3h    5.5h   10.8h   20.1h    4.6h   29.0h    8.2h    0.8h   34.8h   23.7h   28.1h   21.0h    0.0h
+LoadBalance                 27.2h    0.1h    7.8h    0.0h    2.3h   16.0h    2.4h    1.5h    2.7h    2.9h    0.0h   15.3h    1.2h    3.0h    9.4h   19.6h    3.7h   26.8h    6.5h    0.0h   34.9h   24.3h   25.9h   19.9h    0.0h
+WorstFit                    41.1h    0.1h   10.7h    0.4h    4.8h   24.5h   17.3h    2.4h   10.8h    4.2h    0.1h   22.2h    3.8h   20.3h   25.0h   23.3h    4.3h   43.4h   23.8h    3.8h   41.4h   25.1h   33.9h   20.1h    7.2h
+Random                      33.5h    0.1h   11.1h    0.0h    4.1h   25.7h   14.3h    2.3h   11.1h    3.4h    0.9h   19.0h    2.6h   14.2h   19.8h   23.3h    3.8h   49.2h   24.0h    2.7h   39.3h   26.1h   26.3h   18.1h    1.7h
+
+  Per-window  : /home/jp_abreu/DRL-Project/results/kestrel/evaluation/plots23_20261012_042518/eval23_per_window_20261012_042518.json
+  Averaged    : /home/jp_abreu/DRL-Project/results/kestrel/evaluation/plots23_20261012_042518/eval23_averaged_20261012_042518.json
+  By period   : /home/jp_abreu/DRL-Project/results/kestrel/evaluation/plots23_20261012_042518/eval23_by_period_20261012_042518.json
+  Bar chart:   comparison_bar.png
+  Radar chart: comparison_radar.png
+  Utilization: utilization.png
+  Action dist: action_dist.png
+  Plots saved -> /home/jp_abreu/DRL-Project/results/kestrel/evaluation/plots23_20261012_042518
+  Per-window wait: eval_per_window_wait.png
+  Plots       : /home/jp_abreu/DRL-Project/results/kestrel/evaluation/plots23_20261012_042518
+
+  Total time  : 144.4 min
+
+============================================================================
+STRATIFIED EVALUATION COMPLETE - PPO / DQN vs Baselines
+============================================================================
+  OK in 8689s  (min jobs completed: 19973)
+  Checkpoint: /home/jp_abreu/DRL-Project/checkpoints/ppo_kestrel_v6/PPO_kestrel-scheduler_109a3_00000_0_2026-08-02_01-21-11/checkpoint_000019/policies/default_policy/policy_state.pkl
+
+========================================================
+CONFIG  episode-jobs=10000  warmup=0.5
+Log     /home/jp_abreu/analyse_logs/kestrel/test/run_175994/10000jobs_warmup0.5.log
+Started 2026-10-12 06:49:30
+========================================================
+2026-10-12 06:50:03,994	INFO worker.py:2023 -- Started a local Ray instance.
+/home/jp_abreu/venv/lib64/python3.11/site-packages/ray/_private/worker.py:2062: FutureWarning: Tip: In future versions of Ray, Ray will no longer override accelerator visible devices env var if num_gpus=0 or num_gpus=None (default). To enable this behavior and turn off this error message, set RAY_ACCEL_ENV_VAR_OVERRIDE_ON_ZERO=0
+  warnings.warn(
+[36m(pid=gcs_server)[0m [2026-10-12 06:50:27,571 E 511602 511602] (gcs_server) gcs_server.cc:303: Failed to establish connection to the event+metrics exporter agent. Events and metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+[33m(raylet)[0m [2026-10-12 06:50:33,920 E 511718 511718] (raylet) main.cc:979: Failed to establish connection to the metrics exporter agent. Metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+[2026-10-12 06:50:38,730 E 511575 511763] core_worker_process.cc:837: Failed to establish connection to the metrics exporter agent. Metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+[36m(pid=511764)[0m [2026-10-12 06:50:38,725 E 511764 511838] core_worker_process.cc:837: Failed to establish connection to the metrics exporter agent. Metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+
+============================================================================
+KESTREL STRATIFIED EVALUATION - PPO / DQN vs Baselines
+============================================================================
+
+Test set            : data/Kestrel/processed/kestrel_test.parquet
+Test jobs           : 888,251
+Period              : 2025-10-06 23:32:00+01:00 → 2026-01-01 06:44:14+00:00
+Episode jobs        : 10,000
+Periods             : 5
+Windows per period  : 5
+Total windows       : 25
+Warm-up             : 50% of nodes per pool
+
+Evaluation windows:
+  [P1W1] Period 1  jobs [27,941 → 37,941]
+  [P1W2] Period 1  jobs [55,882 → 65,882]
+  [P1W3] Period 1  jobs [83,823 → 93,823]
+  [P1W4] Period 1  jobs [111,764 → 121,764]
+  [P1W5] Period 1  jobs [139,705 → 149,705]
+  [P2W1] Period 2  jobs [205,591 → 215,591]
+  [P2W2] Period 2  jobs [233,532 → 243,532]
+  [P2W3] Period 2  jobs [261,473 → 271,473]
+  [P2W4] Period 2  jobs [289,414 → 299,414]
+  [P2W5] Period 2  jobs [317,355 → 327,355]
+  [P3W1] Period 3  jobs [383,241 → 393,241]
+  [P3W2] Period 3  jobs [411,182 → 421,182]
+  [P3W3] Period 3  jobs [439,123 → 449,123]
+  [P3W4] Period 3  jobs [467,064 → 477,064]
+  [P3W5] Period 3  jobs [495,005 → 505,005]
+  [P4W1] Period 4  jobs [560,891 → 570,891]
+  [P4W2] Period 4  jobs [588,832 → 598,832]
+  [P4W3] Period 4  jobs [616,773 → 626,773]
+  [P4W4] Period 4  jobs [644,714 → 654,714]
+  [P4W5] Period 4  jobs [672,655 → 682,655]
+  [P5W1] Period 5  jobs [738,541 → 748,541]
+  [P5W2] Period 5  jobs [766,482 → 776,482]
+  [P5W3] Period 5  jobs [794,423 → 804,423]
+  [P5W4] Period 5  jobs [822,364 → 832,364]
+  [P5W5] Period 5  jobs [850,305 → 860,305]
+
+Loading test dataset...
+  Dataset in object store: 28 MB (888,251 jobs)
+  Experiment : PPO_kestrel-scheduler_109a3_00000_0_2026-08-02_01-21-11
+  Checkpoint : checkpoint_000019
+
+Loading PPO policy (once, reused across all windows)...
+  Loading policy from: /home/jp_abreu/DRL-Project/checkpoints/ppo_kestrel_v6/PPO_kestrel-scheduler_109a3_00000_0_2026-08-02_01-21-11/checkpoint_000019/policies/default_policy/policy_state.pkl
+  Inferred: mlp_input=426, rest_dim=42, obs_dim=394, n_actions=6
+[SetTransformer] obs_dim=394 | waiting_dim=224 | running_dim=128 | rest_dim=42 | mlp_input=426 | outputs=6
+  Matched keys: 18/18
+  set_transformer_kestrel loaded (obs_dim=394, n_actions=6)
+
+
+----------------------------------------------------------------------------
+WINDOW 1/25 [P1W1]  Period 1  jobs [27,941 → 37,941]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=2.07h  slowdown=145.86  jobs=9991  (19s)
+  [2] FirstFit             ✓  wait=2.07h  slowdown=155.24  jobs=9991  (10s)
+  [3] MemoryFitBest        ✓  wait=2.38h  slowdown=177.93  jobs=9991  (11s)
+  [4] LoadBalance          ✓  wait=1.34h  slowdown=87.77  jobs=9991  (10s)
+  [5] WorstFit             ✓  wait=12.59h  slowdown=896.36  jobs=9991  (15s)
+  [6] Random               ✓  wait=11.87h  slowdown=919.35  jobs=9991  (15s)
+  Window done in 79s  |  Elapsed: 1.5min  |  ETA: 37.2min
+
+----------------------------------------------------------------------------
+WINDOW 2/25 [P1W2]  Period 1  jobs [55,882 → 65,882]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=0.01h  slowdown=1.56  jobs=10000  (11s)
+  [2] FirstFit             ✓  wait=0.00h  slowdown=1.04  jobs=10000  (4s)
+  [3] MemoryFitBest        ✓  wait=0.00h  slowdown=1.04  jobs=10000  (4s)
+  [4] LoadBalance          ✓  wait=0.00h  slowdown=1.04  jobs=10000  (4s)
+  [5] WorstFit             ✓  wait=0.00h  slowdown=1.04  jobs=10000  (4s)
+  [6] Random               ✓  wait=0.00h  slowdown=1.13  jobs=10000  (4s)
+  Window done in 30s  |  Elapsed: 2.0min  |  ETA: 23.5min
+
+----------------------------------------------------------------------------
+WINDOW 3/25 [P1W3]  Period 1  jobs [83,823 → 93,823]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=0.09h  slowdown=7.46  jobs=10000  (12s)
+  [2] FirstFit             ✓  wait=0.05h  slowdown=6.97  jobs=10000  (4s)
+  [3] MemoryFitBest        ✓  wait=0.05h  slowdown=6.97  jobs=10000  (4s)
+  [4] LoadBalance          ✓  wait=0.05h  slowdown=6.91  jobs=10000  (4s)
+  [5] WorstFit             ✓  wait=3.23h  slowdown=491.09  jobs=10000  (8s)
+  [6] Random               ✓  wait=1.41h  slowdown=302.67  jobs=10000  (6s)
+  Window done in 37s  |  Elapsed: 2.7min  |  ETA: 19.5min
+
+----------------------------------------------------------------------------
+WINDOW 4/25 [P1W4]  Period 1  jobs [111,764 → 121,764]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=0.00h  slowdown=1.03  jobs=10000  (11s)
+  [2] FirstFit             ✓  wait=0.00h  slowdown=1.00  jobs=10000  (3s)
+  [3] MemoryFitBest        ✓  wait=0.00h  slowdown=1.00  jobs=10000  (3s)
+  [4] LoadBalance          ✓  wait=0.00h  slowdown=1.00  jobs=10000  (3s)
+  [5] WorstFit             ✓  wait=0.00h  slowdown=1.00  jobs=10000  (3s)
+  [6] Random               ✓  wait=0.00h  slowdown=1.01  jobs=10000  (3s)
+  Window done in 27s  |  Elapsed: 3.1min  |  ETA: 16.3min
+
+----------------------------------------------------------------------------
+WINDOW 5/25 [P1W5]  Period 1  jobs [139,705 → 149,705]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=2.33h  slowdown=86.16  jobs=10000  (21s)
+  [2] FirstFit             ✓  wait=1.61h  slowdown=59.72  jobs=10000  (11s)
+  [3] MemoryFitBest        ✓  wait=1.63h  slowdown=60.42  jobs=10000  (12s)
+  [4] LoadBalance          ✓  wait=1.60h  slowdown=59.30  jobs=10000  (12s)
+  [5] WorstFit             ✓  wait=5.63h  slowdown=242.71  jobs=10000  (13s)
+  [6] Random               ✓  wait=4.75h  slowdown=202.49  jobs=10000  (13s)
+  Window done in 81s  |  Elapsed: 4.5min  |  ETA: 17.9min
+
+----------------------------------------------------------------------------
+WINDOW 6/25 [P2W1]  Period 2  jobs [205,591 → 215,591]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=13.77h  slowdown=132.44  jobs=9999  (25s)
+  [2] FirstFit             ✓  wait=14.55h  slowdown=136.61  jobs=9999  (16s)
+  [3] MemoryFitBest        ✓  wait=14.81h  slowdown=139.20  jobs=9999  (16s)
+  [4] LoadBalance          ✓  wait=14.63h  slowdown=137.22  jobs=9999  (16s)
+  [5] WorstFit             ✓  wait=22.73h  slowdown=218.79  jobs=9999  (17s)
+  [6] Random               ✓  wait=19.59h  slowdown=187.21  jobs=9999  (17s)
+  Window done in 108s  |  Elapsed: 6.3min  |  ETA: 19.8min
+
+----------------------------------------------------------------------------
+WINDOW 7/25 [P2W2]  Period 2  jobs [233,532 → 243,532]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=2.21h  slowdown=234.81  jobs=9997  (20s)
+  [2] FirstFit             ✓  wait=1.49h  slowdown=184.39  jobs=9997  (10s)
+  [3] MemoryFitBest        ✓  wait=1.51h  slowdown=186.81  jobs=9997  (10s)
+  [4] LoadBalance          ✓  wait=1.57h  slowdown=187.37  jobs=9997  (10s)
+  [5] WorstFit             ✓  wait=10.09h  slowdown=856.74  jobs=9997  (15s)
+  [6] Random               ✓  wait=6.65h  slowdown=596.25  jobs=9997  (15s)
+  Window done in 81s  |  Elapsed: 7.6min  |  ETA: 19.6min
+
+----------------------------------------------------------------------------
+WINDOW 8/25 [P2W3]  Period 2  jobs [261,473 → 271,473]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=0.04h  slowdown=3.24  jobs=10000  (51s)
+  [2] FirstFit             ✓  wait=0.03h  slowdown=2.75  jobs=10000  (10s)
+  [3] MemoryFitBest        ✓  wait=0.03h  slowdown=2.75  jobs=10000  (10s)
+  [4] LoadBalance          ✓  wait=0.03h  slowdown=2.75  jobs=10000  (10s)
+  [5] WorstFit             ✓  wait=0.05h  slowdown=4.22  jobs=10000  (10s)
+  [6] Random               ✓  wait=0.05h  slowdown=4.45  jobs=10000  (10s)
+  Window done in 100s  |  Elapsed: 9.3min  |  ETA: 19.7min
+
+----------------------------------------------------------------------------
+WINDOW 9/25 [P2W4]  Period 2  jobs [289,414 → 299,414]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=2.17h  slowdown=109.94  jobs=9998  (26s)
+  [2] FirstFit             ✓  wait=1.99h  slowdown=101.08  jobs=9998  (18s)
+  [3] MemoryFitBest        ✓  wait=1.99h  slowdown=101.08  jobs=9998  (18s)
+  [4] LoadBalance          ✓  wait=1.99h  slowdown=101.08  jobs=9998  (18s)
+  [5] WorstFit             ✓  wait=3.42h  slowdown=169.86  jobs=9998  (18s)
+  [6] Random               ✓  wait=3.35h  slowdown=166.40  jobs=9998  (19s)
+  Window done in 117s  |  Elapsed: 11.2min  |  ETA: 20.0min
+
+----------------------------------------------------------------------------
+WINDOW 10/25 [P2W5]  Period 2  jobs [317,355 → 327,355]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=2.42h  slowdown=51.34  jobs=9999  (18s)
+  [2] FirstFit             ✓  wait=2.01h  slowdown=34.07  jobs=9999  (7s)
+  [3] MemoryFitBest        ✓  wait=2.01h  slowdown=34.07  jobs=9999  (7s)
+  [4] LoadBalance          ✓  wait=2.01h  slowdown=34.06  jobs=9999  (7s)
+  [5] WorstFit             ✓  wait=2.53h  slowdown=58.09  jobs=9999  (8s)
+  [6] Random               ✓  wait=2.24h  slowdown=44.51  jobs=9999  (8s)
+  Window done in 57s  |  Elapsed: 12.2min  |  ETA: 18.3min
+
+----------------------------------------------------------------------------
+WINDOW 11/25 [P3W1]  Period 3  jobs [383,241 → 393,241]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=0.00h  slowdown=1.00  jobs=10000  (10s)
+  [2] FirstFit             ✓  wait=0.00h  slowdown=1.00  jobs=10000  (3s)
+  [3] MemoryFitBest        ✓  wait=0.00h  slowdown=1.00  jobs=10000  (3s)
+  [4] LoadBalance          ✓  wait=0.00h  slowdown=1.00  jobs=10000  (3s)
+  [5] WorstFit             ✓  wait=0.00h  slowdown=1.00  jobs=10000  (3s)
+  [6] Random               ✓  wait=0.00h  slowdown=1.00  jobs=10000  (3s)
+  Window done in 25s  |  Elapsed: 12.6min  |  ETA: 16.0min
+
+----------------------------------------------------------------------------
+WINDOW 12/25 [P3W2]  Period 3  jobs [411,182 → 421,182]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=0.08h  slowdown=1.31  jobs=10000  (10s)
+  [2] FirstFit             ✓  wait=0.10h  slowdown=1.25  jobs=10000  (3s)
+  [3] MemoryFitBest        ✓  wait=0.12h  slowdown=1.30  jobs=10000  (3s)
+  [4] LoadBalance          ✓  wait=0.07h  slowdown=1.19  jobs=10000  (3s)
+  [5] WorstFit             ✓  wait=0.38h  slowdown=6.45  jobs=10000  (3s)
+  [6] Random               ✓  wait=0.16h  slowdown=4.04  jobs=10000  (3s)
+  Window done in 24s  |  Elapsed: 13.0min  |  ETA: 14.1min
+
+----------------------------------------------------------------------------
+WINDOW 13/25 [P3W3]  Period 3  jobs [439,123 → 449,123]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=0.19h  slowdown=11.44  jobs=10000  (44s)
+  [2] FirstFit             ✓  wait=0.17h  slowdown=9.64  jobs=10000  (9s)
+  [3] MemoryFitBest        ✓  wait=0.17h  slowdown=9.64  jobs=10000  (9s)
+  [4] LoadBalance          ✓  wait=0.17h  slowdown=9.64  jobs=10000  (9s)
+  [5] WorstFit             ✓  wait=0.18h  slowdown=9.83  jobs=10000  (9s)
+  [6] Random               ✓  wait=0.19h  slowdown=11.32  jobs=10000  (10s)
+  Window done in 90s  |  Elapsed: 14.5min  |  ETA: 13.4min
+
+----------------------------------------------------------------------------
+WINDOW 14/25 [P3W4]  Period 3  jobs [467,064 → 477,064]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=0.40h  slowdown=10.74  jobs=9983  (14s)
+  [2] FirstFit             ✓  wait=0.32h  slowdown=8.55  jobs=9983  (6s)
+  [3] MemoryFitBest        ✓  wait=0.36h  slowdown=9.34  jobs=9983  (6s)
+  [4] LoadBalance          ✓  wait=0.32h  slowdown=8.55  jobs=9983  (6s)
+  [5] WorstFit             ✓  wait=5.00h  slowdown=171.40  jobs=9983  (11s)
+  [6] Random               ✓  wait=4.78h  slowdown=160.16  jobs=9983  (37s)
+  Window done in 79s  |  Elapsed: 15.8min  |  ETA: 12.4min
+
+----------------------------------------------------------------------------
+WINDOW 15/25 [P3W5]  Period 3  jobs [495,005 → 505,005]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=4.82h  slowdown=72.58  jobs=9991  (16s)
+  [2] FirstFit             ✓  wait=3.76h  slowdown=52.46  jobs=9991  (7s)
+  [3] MemoryFitBest        ✓  wait=4.60h  slowdown=56.37  jobs=9991  (7s)
+  [4] LoadBalance          ✓  wait=3.60h  slowdown=52.28  jobs=9991  (6s)
+  [5] WorstFit             ✓  wait=9.07h  slowdown=75.77  jobs=9991  (18s)
+  [6] Random               ✓  wait=7.23h  slowdown=68.97  jobs=9991  (19s)
+  Window done in 74s  |  Elapsed: 17.1min  |  ETA: 11.4min
+
+----------------------------------------------------------------------------
+WINDOW 16/25 [P4W1]  Period 4  jobs [560,891 → 570,891]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=2.22h  slowdown=49.53  jobs=9994  (14s)
+  [2] FirstFit             ✓  wait=2.67h  slowdown=58.44  jobs=9994  (8s)
+  [3] MemoryFitBest        ✓  wait=2.60h  slowdown=57.48  jobs=9994  (6s)
+  [4] LoadBalance          ✓  wait=2.80h  slowdown=60.94  jobs=9994  (6s)
+  [5] WorstFit             ✓  wait=4.09h  slowdown=74.25  jobs=9994  (6s)
+  [6] Random               ✓  wait=3.98h  slowdown=87.13  jobs=9994  (6s)
+  Window done in 45s  |  Elapsed: 17.8min  |  ETA: 10.0min
+
+----------------------------------------------------------------------------
+WINDOW 17/25 [P4W2]  Period 4  jobs [588,832 → 598,832]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=0.68h  slowdown=3.76  jobs=10000  (14s)
+  [2] FirstFit             ✓  wait=0.54h  slowdown=3.07  jobs=10000  (5s)
+  [3] MemoryFitBest        ✓  wait=0.54h  slowdown=3.06  jobs=10000  (5s)
+  [4] LoadBalance          ✓  wait=0.54h  slowdown=3.06  jobs=10000  (5s)
+  [5] WorstFit             ✓  wait=1.01h  slowdown=5.61  jobs=10000  (11s)
+  [6] Random               ✓  wait=0.81h  slowdown=4.60  jobs=10000  (13s)
+  Window done in 53s  |  Elapsed: 18.7min  |  ETA: 8.8min
+
+----------------------------------------------------------------------------
+WINDOW 18/25 [P4W3]  Period 4  jobs [616,773 → 626,773]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=5.90h  slowdown=40.86  jobs=9996  (16s)
+  [2] FirstFit             ✓  wait=4.84h  slowdown=35.22  jobs=9996  (3s)
+  [3] MemoryFitBest        ✓  wait=5.07h  slowdown=36.78  jobs=9996  (3s)
+  [4] LoadBalance          ✓  wait=4.85h  slowdown=35.28  jobs=9996  (3s)
+  [5] WorstFit             ✓  wait=8.15h  slowdown=48.40  jobs=9996  (7s)
+  [6] Random               ✓  wait=7.74h  slowdown=51.58  jobs=9996  (5s)
+  Window done in 38s  |  Elapsed: 19.3min  |  ETA: 7.5min
+
+----------------------------------------------------------------------------
+WINDOW 19/25 [P4W4]  Period 4  jobs [644,714 → 654,714]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=3.07h  slowdown=60.48  jobs=9996  (14s)
+  [2] FirstFit             ✓  wait=3.03h  slowdown=59.77  jobs=9996  (7s)
+  [3] MemoryFitBest        ✓  wait=3.12h  slowdown=61.28  jobs=9996  (7s)
+  [4] LoadBalance          ✓  wait=3.03h  slowdown=59.80  jobs=9996  (7s)
+  [5] WorstFit             ✓  wait=9.10h  slowdown=159.62  jobs=9996  (73s)
+  [6] Random               ✓  wait=5.44h  slowdown=105.63  jobs=9996  (10s)
+  Window done in 119s  |  Elapsed: 21.3min  |  ETA: 6.7min
+
+----------------------------------------------------------------------------
+WINDOW 20/25 [P4W5]  Period 4  jobs [672,655 → 682,655]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=0.03h  slowdown=1.64  jobs=9999  (21s)
+  [2] FirstFit             ✓  wait=3.13h  slowdown=22.04  jobs=9999  (15s)
+  [3] MemoryFitBest        ✓  wait=3.13h  slowdown=22.04  jobs=9999  (15s)
+  [4] LoadBalance          ✓  wait=0.01h  slowdown=1.46  jobs=9999  (4s)
+  [5] WorstFit             ✓  wait=0.51h  slowdown=17.49  jobs=9999  (5s)
+  [6] Random               ✓  wait=0.95h  slowdown=33.58  jobs=9999  (5s)
+  Window done in 65s  |  Elapsed: 22.4min  |  ETA: 5.6min
+
+----------------------------------------------------------------------------
+WINDOW 21/25 [P5W1]  Period 5  jobs [738,541 → 748,541]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=39.40h  slowdown=554.58  jobs=9992  (56s)
+  [2] FirstFit             ✓  wait=38.36h  slowdown=505.27  jobs=9992  (54s)
+  [3] MemoryFitBest        ✓  wait=38.34h  slowdown=504.97  jobs=9992  (54s)
+  [4] LoadBalance          ✓  wait=37.95h  slowdown=501.33  jobs=9992  (55s)
+  [5] WorstFit             ✓  wait=53.65h  slowdown=618.14  jobs=9992  (36s)
+  [6] Random               ✓  wait=46.36h  slowdown=479.60  jobs=9992  (44s)
+  Window done in 299s  |  Elapsed: 27.4min  |  ETA: 5.2min
+
+----------------------------------------------------------------------------
+WINDOW 22/25 [P5W2]  Period 5  jobs [766,482 → 776,482]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=25.33h  slowdown=1072.09  jobs=10000  (33s)
+  [2] FirstFit             ✓  wait=18.08h  slowdown=552.89  jobs=10000  (30s)
+  [3] MemoryFitBest        ✓  wait=18.52h  slowdown=593.44  jobs=10000  (30s)
+  [4] LoadBalance          ✓  wait=18.81h  slowdown=603.97  jobs=10000  (31s)
+  [5] WorstFit             ✓  wait=20.34h  slowdown=635.67  jobs=10000  (33s)
+  [6] Random               ✓  wait=21.28h  slowdown=658.47  jobs=10000  (35s)
+  Window done in 192s  |  Elapsed: 30.6min  |  ETA: 4.2min
+
+----------------------------------------------------------------------------
+WINDOW 23/25 [P5W3]  Period 5  jobs [794,423 → 804,423]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=1.00h  slowdown=4.24  jobs=9992  (21s)
+  [2] FirstFit             ✓  wait=0.86h  slowdown=3.53  jobs=9992  (6s)
+  [3] MemoryFitBest        ✓  wait=0.86h  slowdown=3.53  jobs=9992  (6s)
+  [4] LoadBalance          ✓  wait=0.86h  slowdown=3.51  jobs=9992  (6s)
+  [5] WorstFit             ✓  wait=2.12h  slowdown=9.91  jobs=9992  (9s)
+  [6] Random               ✓  wait=2.04h  slowdown=6.94  jobs=9992  (9s)
+  Window done in 57s  |  Elapsed: 31.5min  |  ETA: 2.7min
+
+----------------------------------------------------------------------------
+WINDOW 24/25 [P5W4]  Period 5  jobs [822,364 → 832,364]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=7.34h  slowdown=58.82  jobs=10000  (280s)
+  [2] FirstFit             ✓  wait=11.87h  slowdown=81.16  jobs=10000  (80s)
+  [3] MemoryFitBest        ✓  wait=11.87h  slowdown=81.16  jobs=10000  (80s)
+  [4] LoadBalance          ✓  wait=11.91h  slowdown=84.65  jobs=10000  (100s)
+  [5] WorstFit             ✓  wait=11.99h  slowdown=94.15  jobs=10000  (101s)
+  [6] Random               ✓  wait=13.70h  slowdown=105.09  jobs=10000  (96s)
+  Window done in 737s  |  Elapsed: 43.8min  |  ETA: 1.8min
+
+----------------------------------------------------------------------------
+WINDOW 25/25 [P5W5]  Period 5  jobs [850,305 → 860,305]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=0.59h  slowdown=15.67  jobs=10000  (13s)
+  [2] FirstFit             ✓  wait=0.50h  slowdown=13.35  jobs=10000  (6s)
+  [3] MemoryFitBest        ✓  wait=0.50h  slowdown=13.35  jobs=10000  (6s)
+  [4] LoadBalance          ✓  wait=0.50h  slowdown=13.35  jobs=10000  (6s)
+  [5] WorstFit             ✓  wait=1.16h  slowdown=28.55  jobs=10000  (7s)
+  [6] Random               ✓  wait=1.06h  slowdown=26.58  jobs=10000  (7s)
+  Window done in 45s  |  Elapsed: 44.5min  |  ETA: 0.0min
+
+==============================================================================================================
+AVERAGED RESULTS (25 windows x 10,000 jobs) - PPO 
+==============================================================================================================
+Method                     Wait(h)  Slowdown   CoreW%   MemW%   GPUW%   Std%   Big%  G384%   G768%   G1536%  Defer%  Forced%    InferMs    Jobs
+--------------------------------------------------------------------------------------------------------------
+PPO                           4.65    109.30     66.7    63.8    14.1    0.0    0.0    0.0     0.0      0.0    16.4      0.0      0.696    9997
+FirstFit                      4.48     83.62     66.8    64.3    15.1    0.0    0.0    0.0     0.0      0.0     0.0      0.0      0.003    9997
+MemoryFitBest                 4.57     86.64     66.8    64.2    15.2    0.0    0.0    0.0     0.0      0.0     0.0      0.0      0.005    9997
+LoadBalance                   4.35     82.34     66.8    64.3    15.0    0.0    0.0    0.0     0.0      0.0     0.0      0.0      0.007    9997
+WorstFit                      7.48    195.85     67.2    66.3    22.1    0.0    0.0    0.0     0.0      0.0     0.0      0.0      0.003    9997
+Random                        6.63    169.21     67.2    66.2    21.0    0.0    0.0    0.0     0.0      0.0     0.6      0.0      0.016    9997
+
+==============================================================================================================
+PPO vs FCFS+FirstFit  (averaged across all windows)
+==============================================================================================================
+
+----------------------------------------------------------------------------
+DISTRIBUTION ACROSS ALL WINDOWS  [Wait time (h)]  (mean ± std  |  min → max)
+----------------------------------------------------------------------------
+  PPO                          4.65 ±  8.94  |    0.00 →  39.40
+  FirstFit                     4.48 ±  8.32  |    0.00 →  38.36
+  MemoryFitBest                4.57 ±  8.35  |    0.00 →  38.34
+  LoadBalance                  4.35 ±  8.36  |    0.00 →  37.95
+  WorstFit                     7.48 ± 11.23  |    0.00 →  53.65
+  Random                       6.63 ±  9.98  |    0.00 →  46.36
+
+----------------------------------------------------------------------------
+DISTRIBUTION ACROSS ALL WINDOWS  [Slowdown]  (mean ± std  |  min → max)
+----------------------------------------------------------------------------
+  PPO                        109.30 ± 227.29  |    1.00 → 1072.09
+  FirstFit                    83.62 ± 140.91  |    1.00 → 552.89
+  MemoryFitBest               86.64 ± 146.91  |    1.00 → 593.44
+  LoadBalance                 82.34 ± 147.24  |    1.00 → 603.97
+  WorstFit                   195.85 ± 270.08  |    1.00 → 896.36
+  Random                     169.21 ± 237.55  |    1.00 → 919.35
+
+----------------------------------------------------------------------------
+DISTRIBUTION ACROSS ALL WINDOWS  [Inference time (ms/action)]  (mean ± std  |  min → max)
+----------------------------------------------------------------------------
+  PPO                          0.70 ±  0.01  |    0.68 →   0.73
+  FirstFit                     0.00 ±  0.00  |    0.00 →   0.00
+  MemoryFitBest                0.00 ±  0.00  |    0.00 →   0.01
+  LoadBalance                  0.01 ±  0.00  |    0.01 →   0.01
+  WorstFit                     0.00 ±  0.00  |    0.00 →   0.00
+  Random                       0.02 ±  0.00  |    0.02 →   0.02
+
+----------------------------------------------------------------------------
+PER-PERIOD BREAKDOWN  [avg_wait_time_h]
+----------------------------------------------------------------------------
+  Period 1:
+    PPO                        wait=0.90h  slowdown=48.41
+    FirstFit                   wait=0.75h  slowdown=44.80
+    MemoryFitBest              wait=0.81h  slowdown=49.47
+    LoadBalance                wait=0.60h  slowdown=31.20
+    WorstFit                   wait=4.29h  slowdown=326.44
+    Random                     wait=3.61h  slowdown=285.33
+  Period 2:
+    PPO                        wait=4.12h  slowdown=106.35
+    FirstFit                   wait=4.01h  slowdown=91.78
+    MemoryFitBest              wait=4.07h  slowdown=92.78
+    LoadBalance                wait=4.05h  slowdown=92.50
+    WorstFit                   wait=7.76h  slowdown=261.54
+    Random                     wait=6.38h  slowdown=199.77
+  Period 3:
+    PPO                        wait=1.10h  slowdown=19.41
+    FirstFit                   wait=0.87h  slowdown=14.58
+    MemoryFitBest              wait=1.05h  slowdown=15.53
+    LoadBalance                wait=0.83h  slowdown=14.53
+    WorstFit                   wait=2.92h  slowdown=52.89
+    Random                     wait=2.47h  slowdown=49.10
+  Period 4:
+    PPO                        wait=2.38h  slowdown=31.25
+    FirstFit                   wait=2.84h  slowdown=35.71
+    MemoryFitBest              wait=2.89h  slowdown=36.13
+    LoadBalance                wait=2.25h  slowdown=32.11
+    WorstFit                   wait=4.57h  slowdown=61.07
+    Random                     wait=3.78h  slowdown=56.50
+  Period 5:
+    PPO                        wait=14.73h  slowdown=341.08
+    FirstFit                   wait=13.93h  slowdown=231.24
+    MemoryFitBest              wait=14.02h  slowdown=239.29
+    LoadBalance                wait=14.01h  slowdown=241.36
+    WorstFit                   wait=17.85h  slowdown=277.29
+    Random                     wait=16.89h  slowdown=255.34
+
+----------------------------------------------------------------------------
+PER-WINDOW DETAIL  [wait_h]
+----------------------------------------------------------------------------
+Method                       P1W1    P1W2    P1W3    P1W4    P1W5    P2W1    P2W2    P2W3    P2W4    P2W5    P3W1    P3W2    P3W3    P3W4    P3W5    P4W1    P4W2    P4W3    P4W4    P4W5    P5W1    P5W2    P5W3    P5W4    P5W5
+PPO                          2.1h    0.0h    0.1h    0.0h    2.3h   13.8h    2.2h    0.0h    2.2h    2.4h    0.0h    0.1h    0.2h    0.4h    4.8h    2.2h    0.7h    5.9h    3.1h    0.0h   39.4h   25.3h    1.0h    7.3h    0.6h
+FirstFit                     2.1h    0.0h    0.1h    0.0h    1.6h   14.6h    1.5h    0.0h    2.0h    2.0h    0.0h    0.1h    0.2h    0.3h    3.8h    2.7h    0.5h    4.8h    3.0h    3.1h   38.4h   18.1h    0.9h   11.9h    0.5h
+MemoryFitBest                2.4h    0.0h    0.1h    0.0h    1.6h   14.8h    1.5h    0.0h    2.0h    2.0h    0.0h    0.1h    0.2h    0.4h    4.6h    2.6h    0.5h    5.1h    3.1h    3.1h   38.3h   18.5h    0.9h   11.9h    0.5h
+LoadBalance                  1.3h    0.0h    0.1h    0.0h    1.6h   14.6h    1.6h    0.0h    2.0h    2.0h    0.0h    0.1h    0.2h    0.3h    3.6h    2.8h    0.5h    4.8h    3.0h    0.0h   37.9h   18.8h    0.9h   11.9h    0.5h
+WorstFit                    12.6h    0.0h    3.2h    0.0h    5.6h   22.7h   10.1h    0.0h    3.4h    2.5h    0.0h    0.4h    0.2h    5.0h    9.1h    4.1h    1.0h    8.2h    9.1h    0.5h   53.7h   20.3h    2.1h   12.0h    1.2h
+Random                      11.9h    0.0h    1.4h    0.0h    4.8h   19.6h    6.7h    0.0h    3.4h    2.2h    0.0h    0.2h    0.2h    4.8h    7.2h    4.0h    0.8h    7.7h    5.4h    0.9h   46.4h   21.3h    2.0h   13.7h    1.1h
+
+  Per-window  : /home/jp_abreu/DRL-Project/results/kestrel/evaluation/plots23_20261012_065011/eval23_per_window_20261012_065011.json
+  Averaged    : /home/jp_abreu/DRL-Project/results/kestrel/evaluation/plots23_20261012_065011/eval23_averaged_20261012_065011.json
+  By period   : /home/jp_abreu/DRL-Project/results/kestrel/evaluation/plots23_20261012_065011/eval23_by_period_20261012_065011.json
+  Bar chart:   comparison_bar.png
+  Radar chart: comparison_radar.png
+  Utilization: utilization.png
+  Action dist: action_dist.png
+  Plots saved -> /home/jp_abreu/DRL-Project/results/kestrel/evaluation/plots23_20261012_065011
+  Per-window wait: eval_per_window_wait.png
+  Plots       : /home/jp_abreu/DRL-Project/results/kestrel/evaluation/plots23_20261012_065011
+
+  Total time  : 44.6 min
+
+============================================================================
+STRATIFIED EVALUATION COMPLETE - PPO / DQN vs Baselines
+============================================================================
+  OK in 2704s  (min jobs completed: 9983)
+  Checkpoint: /home/jp_abreu/DRL-Project/checkpoints/ppo_kestrel_v6/PPO_kestrel-scheduler_109a3_00000_0_2026-08-02_01-21-11/checkpoint_000019/policies/default_policy/policy_state.pkl
+
+========================================================
+CONFIG  episode-jobs=10000  warmup=0.8
+Log     /home/jp_abreu/analyse_logs/kestrel/test/run_175994/10000jobs_warmup0.8.log
+Started 2026-10-12 07:34:38
+========================================================
+2026-10-12 07:35:12,423	INFO worker.py:2023 -- Started a local Ray instance.
+/home/jp_abreu/venv/lib64/python3.11/site-packages/ray/_private/worker.py:2062: FutureWarning: Tip: In future versions of Ray, Ray will no longer override accelerator visible devices env var if num_gpus=0 or num_gpus=None (default). To enable this behavior and turn off this error message, set RAY_ACCEL_ENV_VAR_OVERRIDE_ON_ZERO=0
+  warnings.warn(
+[36m(pid=gcs_server)[0m [2026-10-12 07:35:35,591 E 515376 515376] (gcs_server) gcs_server.cc:303: Failed to establish connection to the event+metrics exporter agent. Events and metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+[33m(raylet)[0m [2026-10-12 07:35:42,350 E 515475 515475] (raylet) main.cc:979: Failed to establish connection to the metrics exporter agent. Metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+[2026-10-12 07:35:47,209 E 515333 515520] core_worker_process.cc:837: Failed to establish connection to the metrics exporter agent. Metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+[36m(pid=515521)[0m [2026-10-12 07:35:47,204 E 515521 515595] core_worker_process.cc:837: Failed to establish connection to the metrics exporter agent. Metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+
+============================================================================
+KESTREL STRATIFIED EVALUATION - PPO / DQN vs Baselines
+============================================================================
+
+Test set            : data/Kestrel/processed/kestrel_test.parquet
+Test jobs           : 888,251
+Period              : 2025-10-06 23:32:00+01:00 → 2026-01-01 06:44:14+00:00
+Episode jobs        : 10,000
+Periods             : 5
+Windows per period  : 5
+Total windows       : 25
+Warm-up             : 80% of nodes per pool
+
+Evaluation windows:
+  [P1W1] Period 1  jobs [27,941 → 37,941]
+  [P1W2] Period 1  jobs [55,882 → 65,882]
+  [P1W3] Period 1  jobs [83,823 → 93,823]
+  [P1W4] Period 1  jobs [111,764 → 121,764]
+  [P1W5] Period 1  jobs [139,705 → 149,705]
+  [P2W1] Period 2  jobs [205,591 → 215,591]
+  [P2W2] Period 2  jobs [233,532 → 243,532]
+  [P2W3] Period 2  jobs [261,473 → 271,473]
+  [P2W4] Period 2  jobs [289,414 → 299,414]
+  [P2W5] Period 2  jobs [317,355 → 327,355]
+  [P3W1] Period 3  jobs [383,241 → 393,241]
+  [P3W2] Period 3  jobs [411,182 → 421,182]
+  [P3W3] Period 3  jobs [439,123 → 449,123]
+  [P3W4] Period 3  jobs [467,064 → 477,064]
+  [P3W5] Period 3  jobs [495,005 → 505,005]
+  [P4W1] Period 4  jobs [560,891 → 570,891]
+  [P4W2] Period 4  jobs [588,832 → 598,832]
+  [P4W3] Period 4  jobs [616,773 → 626,773]
+  [P4W4] Period 4  jobs [644,714 → 654,714]
+  [P4W5] Period 4  jobs [672,655 → 682,655]
+  [P5W1] Period 5  jobs [738,541 → 748,541]
+  [P5W2] Period 5  jobs [766,482 → 776,482]
+  [P5W3] Period 5  jobs [794,423 → 804,423]
+  [P5W4] Period 5  jobs [822,364 → 832,364]
+  [P5W5] Period 5  jobs [850,305 → 860,305]
+
+Loading test dataset...
+  Dataset in object store: 28 MB (888,251 jobs)
+  Experiment : PPO_kestrel-scheduler_109a3_00000_0_2026-08-02_01-21-11
+  Checkpoint : checkpoint_000019
+
+Loading PPO policy (once, reused across all windows)...
+  Loading policy from: /home/jp_abreu/DRL-Project/checkpoints/ppo_kestrel_v6/PPO_kestrel-scheduler_109a3_00000_0_2026-08-02_01-21-11/checkpoint_000019/policies/default_policy/policy_state.pkl
+  Inferred: mlp_input=426, rest_dim=42, obs_dim=394, n_actions=6
+[SetTransformer] obs_dim=394 | waiting_dim=224 | running_dim=128 | rest_dim=42 | mlp_input=426 | outputs=6
+  Matched keys: 18/18
+  set_transformer_kestrel loaded (obs_dim=394, n_actions=6)
+
+
+----------------------------------------------------------------------------
+WINDOW 1/25 [P1W1]  Period 1  jobs [27,941 → 37,941]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=2.08h  slowdown=145.88  jobs=9991  (19s)
+  [2] FirstFit             ✓  wait=2.07h  slowdown=155.26  jobs=9991  (10s)
+  [3] MemoryFitBest        ✓  wait=2.39h  slowdown=177.95  jobs=9991  (11s)
+  [4] LoadBalance          ✓  wait=1.34h  slowdown=87.79  jobs=9991  (10s)
+  [5] WorstFit             ✓  wait=12.56h  slowdown=915.11  jobs=9991  (29s)
+  [6] Random               ✓  wait=6.98h  slowdown=488.27  jobs=9991  (15s)
+  Window done in 94s  |  Elapsed: 1.8min  |  ETA: 43.5min
+
+----------------------------------------------------------------------------
+WINDOW 2/25 [P1W2]  Period 1  jobs [55,882 → 65,882]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=0.05h  slowdown=3.52  jobs=10000  (14s)
+  [2] FirstFit             ✓  wait=0.02h  slowdown=2.14  jobs=10000  (5s)
+  [3] MemoryFitBest        ✓  wait=0.02h  slowdown=2.14  jobs=10000  (5s)
+  [4] LoadBalance          ✓  wait=0.02h  slowdown=2.14  jobs=10000  (5s)
+  [5] WorstFit             ✓  wait=0.02h  slowdown=2.23  jobs=10000  (5s)
+  [6] Random               ✓  wait=0.05h  slowdown=3.98  jobs=10000  (6s)
+  Window done in 40s  |  Elapsed: 2.5min  |  ETA: 28.5min
+
+----------------------------------------------------------------------------
+WINDOW 3/25 [P1W3]  Period 1  jobs [83,823 → 93,823]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=1.24h  slowdown=23.02  jobs=10000  (12s)
+  [2] FirstFit             ✓  wait=1.18h  slowdown=22.67  jobs=10000  (4s)
+  [3] MemoryFitBest        ✓  wait=1.18h  slowdown=22.67  jobs=10000  (4s)
+  [4] LoadBalance          ✓  wait=1.18h  slowdown=22.68  jobs=10000  (4s)
+  [5] WorstFit             ✓  wait=5.50h  slowdown=780.31  jobs=10000  (8s)
+  [6] Random               ✓  wait=1.94h  slowdown=187.11  jobs=10000  (6s)
+  Window done in 38s  |  Elapsed: 3.1min  |  ETA: 22.8min
+
+----------------------------------------------------------------------------
+WINDOW 4/25 [P1W4]  Period 1  jobs [111,764 → 121,764]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=0.01h  slowdown=1.67  jobs=10000  (12s)
+  [2] FirstFit             ✓  wait=0.00h  slowdown=1.20  jobs=10000  (4s)
+  [3] MemoryFitBest        ✓  wait=0.00h  slowdown=1.20  jobs=10000  (4s)
+  [4] LoadBalance          ✓  wait=0.00h  slowdown=1.20  jobs=10000  (4s)
+  [5] WorstFit             ✓  wait=0.00h  slowdown=1.20  jobs=10000  (4s)
+  [6] Random               ✓  wait=0.01h  slowdown=1.37  jobs=10000  (4s)
+  Window done in 32s  |  Elapsed: 3.6min  |  ETA: 19.1min
+
+----------------------------------------------------------------------------
+WINDOW 5/25 [P1W5]  Period 1  jobs [139,705 → 149,705]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=2.33h  slowdown=86.22  jobs=10000  (21s)
+  [2] FirstFit             ✓  wait=1.61h  slowdown=59.75  jobs=10000  (12s)
+  [3] MemoryFitBest        ✓  wait=1.63h  slowdown=60.46  jobs=10000  (12s)
+  [4] LoadBalance          ✓  wait=1.60h  slowdown=59.34  jobs=10000  (12s)
+  [5] WorstFit             ✓  wait=6.44h  slowdown=279.08  jobs=10000  (13s)
+  [6] Random               ✓  wait=5.42h  slowdown=231.71  jobs=10000  (13s)
+  Window done in 82s  |  Elapsed: 5.0min  |  ETA: 20.1min
+
+----------------------------------------------------------------------------
+WINDOW 6/25 [P2W1]  Period 2  jobs [205,591 → 215,591]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=17.45h  slowdown=130.63  jobs=9999  (28s)
+  [2] FirstFit             ✓  wait=16.73h  slowdown=137.78  jobs=9999  (18s)
+  [3] MemoryFitBest        ✓  wait=16.26h  slowdown=130.31  jobs=9999  (17s)
+  [4] LoadBalance          ✓  wait=16.52h  slowdown=124.08  jobs=9999  (17s)
+  [5] WorstFit             ✓  wait=17.70h  slowdown=133.43  jobs=9999  (18s)
+  [6] Random               ✓  wait=18.25h  slowdown=138.40  jobs=9999  (18s)
+  Window done in 116s  |  Elapsed: 7.0min  |  ETA: 22.0min
+
+----------------------------------------------------------------------------
+WINDOW 7/25 [P2W2]  Period 2  jobs [233,532 → 243,532]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=2.34h  slowdown=236.88  jobs=9997  (20s)
+  [2] FirstFit             ✓  wait=1.63h  slowdown=187.00  jobs=9997  (10s)
+  [3] MemoryFitBest        ✓  wait=1.65h  slowdown=189.38  jobs=9997  (10s)
+  [4] LoadBalance          ✓  wait=1.69h  slowdown=189.24  jobs=9997  (11s)
+  [5] WorstFit             ✓  wait=4.23h  slowdown=431.41  jobs=9997  (13s)
+  [6] Random               ✓  wait=8.47h  slowdown=715.82  jobs=9997  (16s)
+  Window done in 80s  |  Elapsed: 8.3min  |  ETA: 21.3min
+
+----------------------------------------------------------------------------
+WINDOW 8/25 [P2W3]  Period 2  jobs [261,473 → 271,473]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=0.09h  slowdown=6.40  jobs=10000  (65s)
+  [2] FirstFit             ✓  wait=0.08h  slowdown=5.87  jobs=10000  (10s)
+  [3] MemoryFitBest        ✓  wait=0.08h  slowdown=5.87  jobs=10000  (10s)
+  [4] LoadBalance          ✓  wait=0.08h  slowdown=5.87  jobs=10000  (10s)
+  [5] WorstFit             ✓  wait=0.09h  slowdown=7.34  jobs=10000  (10s)
+  [6] Random               ✓  wait=0.09h  slowdown=7.04  jobs=10000  (10s)
+  Window done in 114s  |  Elapsed: 10.2min  |  ETA: 21.7min
+
+----------------------------------------------------------------------------
+WINDOW 9/25 [P2W4]  Period 2  jobs [289,414 → 299,414]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=2.05h  slowdown=104.03  jobs=9998  (27s)
+  [2] FirstFit             ✓  wait=1.96h  slowdown=99.65  jobs=9998  (18s)
+  [3] MemoryFitBest        ✓  wait=1.96h  slowdown=99.65  jobs=9998  (18s)
+  [4] LoadBalance          ✓  wait=1.96h  slowdown=99.66  jobs=9998  (18s)
+  [5] WorstFit             ✓  wait=3.54h  slowdown=173.92  jobs=9998  (18s)
+  [6] Random               ✓  wait=3.03h  slowdown=151.21  jobs=9998  (19s)
+  Window done in 118s  |  Elapsed: 12.2min  |  ETA: 21.6min
+
+----------------------------------------------------------------------------
+WINDOW 10/25 [P2W5]  Period 2  jobs [317,355 → 327,355]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=2.54h  slowdown=55.92  jobs=9999  (19s)
+  [2] FirstFit             ✓  wait=2.08h  slowdown=36.70  jobs=9999  (8s)
+  [3] MemoryFitBest        ✓  wait=2.08h  slowdown=36.70  jobs=9999  (8s)
+  [4] LoadBalance          ✓  wait=2.08h  slowdown=36.71  jobs=9999  (8s)
+  [5] WorstFit             ✓  wait=2.30h  slowdown=46.67  jobs=9999  (8s)
+  [6] Random               ✓  wait=2.39h  slowdown=50.77  jobs=9999  (9s)
+  Window done in 58s  |  Elapsed: 13.1min  |  ETA: 19.7min
+
+----------------------------------------------------------------------------
+WINDOW 11/25 [P3W1]  Period 3  jobs [383,241 → 393,241]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=0.01h  slowdown=2.28  jobs=10000  (12s)
+  [2] FirstFit             ✓  wait=0.00h  slowdown=1.01  jobs=10000  (3s)
+  [3] MemoryFitBest        ✓  wait=0.00h  slowdown=1.01  jobs=10000  (3s)
+  [4] LoadBalance          ✓  wait=0.00h  slowdown=1.01  jobs=10000  (3s)
+  [5] WorstFit             ✓  wait=0.00h  slowdown=1.01  jobs=10000  (3s)
+  [6] Random               ✓  wait=0.00h  slowdown=1.01  jobs=10000  (4s)
+  Window done in 29s  |  Elapsed: 13.6min  |  ETA: 17.3min
+
+----------------------------------------------------------------------------
+WINDOW 12/25 [P3W2]  Period 3  jobs [411,182 → 421,182]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=0.09h  slowdown=1.45  jobs=10000  (10s)
+  [2] FirstFit             ✓  wait=0.10h  slowdown=1.28  jobs=10000  (3s)
+  [3] MemoryFitBest        ✓  wait=0.12h  slowdown=1.34  jobs=10000  (3s)
+  [4] LoadBalance          ✓  wait=0.07h  slowdown=1.22  jobs=10000  (3s)
+  [5] WorstFit             ✓  wait=0.38h  slowdown=6.48  jobs=10000  (3s)
+  [6] Random               ✓  wait=0.29h  slowdown=5.56  jobs=10000  (3s)
+  Window done in 25s  |  Elapsed: 14.0min  |  ETA: 15.2min
+
+----------------------------------------------------------------------------
+WINDOW 13/25 [P3W3]  Period 3  jobs [439,123 → 449,123]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=0.25h  slowdown=16.13  jobs=10000  (45s)
+  [2] FirstFit             ✓  wait=0.24h  slowdown=14.80  jobs=10000  (10s)
+  [3] MemoryFitBest        ✓  wait=0.24h  slowdown=14.80  jobs=10000  (10s)
+  [4] LoadBalance          ✓  wait=0.24h  slowdown=14.80  jobs=10000  (10s)
+  [5] WorstFit             ✓  wait=0.27h  slowdown=15.18  jobs=10000  (10s)
+  [6] Random               ✓  wait=0.26h  slowdown=16.01  jobs=10000  (11s)
+  Window done in 97s  |  Elapsed: 15.6min  |  ETA: 14.4min
+
+----------------------------------------------------------------------------
+WINDOW 14/25 [P3W4]  Period 3  jobs [467,064 → 477,064]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=0.40h  slowdown=10.74  jobs=9983  (14s)
+  [2] FirstFit             ✓  wait=0.32h  slowdown=8.55  jobs=9983  (6s)
+  [3] MemoryFitBest        ✓  wait=0.36h  slowdown=9.34  jobs=9983  (6s)
+  [4] LoadBalance          ✓  wait=0.32h  slowdown=8.55  jobs=9983  (6s)
+  [5] WorstFit             ✓  wait=5.30h  slowdown=176.54  jobs=9983  (21s)
+  [6] Random               ✓  wait=5.35h  slowdown=190.72  jobs=9983  (44s)
+  Window done in 95s  |  Elapsed: 17.2min  |  ETA: 13.5min
+
+----------------------------------------------------------------------------
+WINDOW 15/25 [P3W5]  Period 3  jobs [495,005 → 505,005]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=4.69h  slowdown=64.47  jobs=9991  (16s)
+  [2] FirstFit             ✓  wait=4.74h  slowdown=62.57  jobs=9991  (7s)
+  [3] MemoryFitBest        ✓  wait=6.38h  slowdown=76.18  jobs=9991  (9s)
+  [4] LoadBalance          ✓  wait=4.61h  slowdown=66.60  jobs=9991  (7s)
+  [5] WorstFit             ✓  wait=8.58h  slowdown=80.82  jobs=9991  (18s)
+  [6] Random               ✓  wait=11.98h  slowdown=132.16  jobs=9991  (13s)
+  Window done in 71s  |  Elapsed: 18.4min  |  ETA: 12.3min
+
+----------------------------------------------------------------------------
+WINDOW 16/25 [P4W1]  Period 4  jobs [560,891 → 570,891]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=2.38h  slowdown=54.36  jobs=9994  (18s)
+  [2] FirstFit             ✓  wait=3.07h  slowdown=68.51  jobs=9994  (6s)
+  [3] MemoryFitBest        ✓  wait=3.45h  slowdown=72.72  jobs=9994  (6s)
+  [4] LoadBalance          ✓  wait=3.05h  slowdown=67.24  jobs=9994  (6s)
+  [5] WorstFit             ✓  wait=4.28h  slowdown=99.99  jobs=9994  (6s)
+  [6] Random               ✓  wait=4.38h  slowdown=103.85  jobs=9994  (7s)
+  Window done in 51s  |  Elapsed: 19.3min  |  ETA: 10.8min
+
+----------------------------------------------------------------------------
+WINDOW 17/25 [P4W2]  Period 4  jobs [588,832 → 598,832]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=2.22h  slowdown=8.71  jobs=10000  (18s)
+  [2] FirstFit             ✓  wait=2.06h  slowdown=5.94  jobs=10000  (17s)
+  [3] MemoryFitBest        ✓  wait=2.09h  slowdown=6.34  jobs=10000  (15s)
+  [4] LoadBalance          ✓  wait=2.06h  slowdown=5.98  jobs=10000  (17s)
+  [5] WorstFit             ✓  wait=2.77h  slowdown=19.68  jobs=10000  (20s)
+  [6] Random               ✓  wait=2.45h  slowdown=14.15  jobs=10000  (18s)
+  Window done in 106s  |  Elapsed: 21.0min  |  ETA: 9.9min
+
+----------------------------------------------------------------------------
+WINDOW 18/25 [P4W3]  Period 4  jobs [616,773 → 626,773]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=6.42h  slowdown=50.52  jobs=9996  (17s)
+  [2] FirstFit             ✓  wait=5.52h  slowdown=46.86  jobs=9996  (5s)
+  [3] MemoryFitBest        ✓  wait=5.70h  slowdown=47.84  jobs=9996  (6s)
+  [4] LoadBalance          ✓  wait=5.54h  slowdown=46.99  jobs=9996  (5s)
+  [5] WorstFit             ✓  wait=8.37h  slowdown=61.26  jobs=9996  (6s)
+  [6] Random               ✓  wait=12.07h  slowdown=79.55  jobs=9996  (6s)
+  Window done in 46s  |  Elapsed: 21.8min  |  ETA: 8.5min
+
+----------------------------------------------------------------------------
+WINDOW 19/25 [P4W4]  Period 4  jobs [644,714 → 654,714]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=3.04h  slowdown=59.96  jobs=9996  (15s)
+  [2] FirstFit             ✓  wait=3.00h  slowdown=59.23  jobs=9996  (7s)
+  [3] MemoryFitBest        ✓  wait=3.11h  slowdown=61.18  jobs=9996  (7s)
+  [4] LoadBalance          ✓  wait=3.02h  slowdown=59.58  jobs=9996  (7s)
+  [5] WorstFit             ✓  wait=7.44h  slowdown=131.70  jobs=9996  (13s)
+  [6] Random               ✓  wait=7.20h  slowdown=127.55  jobs=9996  (12s)
+  Window done in 61s  |  Elapsed: 22.8min  |  ETA: 7.2min
+
+----------------------------------------------------------------------------
+WINDOW 20/25 [P4W5]  Period 4  jobs [672,655 → 682,655]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=0.09h  slowdown=2.80  jobs=9999  (22s)
+  [2] FirstFit             ✓  wait=0.04h  slowdown=2.41  jobs=9999  (4s)
+  [3] MemoryFitBest        ✓  wait=0.04h  slowdown=2.41  jobs=9999  (4s)
+  [4] LoadBalance          ✓  wait=0.02h  slowdown=1.70  jobs=9999  (4s)
+  [5] WorstFit             ✓  wait=0.45h  slowdown=13.32  jobs=9999  (5s)
+  [6] Random               ✓  wait=0.25h  slowdown=9.02  jobs=9999  (5s)
+  Window done in 44s  |  Elapsed: 23.5min  |  ETA: 5.9min
+
+----------------------------------------------------------------------------
+WINDOW 21/25 [P5W1]  Period 5  jobs [738,541 → 748,541]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=39.40h  slowdown=554.58  jobs=9992  (56s)
+  [2] FirstFit             ✓  wait=38.36h  slowdown=505.27  jobs=9992  (54s)
+  [3] MemoryFitBest        ✓  wait=38.34h  slowdown=504.97  jobs=9992  (54s)
+  [4] LoadBalance          ✓  wait=38.08h  slowdown=502.36  jobs=9992  (55s)
+  [5] WorstFit             ✓  wait=53.41h  slowdown=718.33  jobs=9992  (48s)
+  [6] Random               ✓  wait=46.00h  slowdown=484.53  jobs=9992  (71s)
+  Window done in 337s  |  Elapsed: 29.2min  |  ETA: 5.6min
+
+----------------------------------------------------------------------------
+WINDOW 22/25 [P5W2]  Period 5  jobs [766,482 → 776,482]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=26.48h  slowdown=753.64  jobs=10000  (43s)
+  [2] FirstFit             ✓  wait=20.49h  slowdown=635.17  jobs=10000  (32s)
+  [3] MemoryFitBest        ✓  wait=20.48h  slowdown=634.60  jobs=10000  (32s)
+  [4] LoadBalance          ✓  wait=20.25h  slowdown=625.12  jobs=10000  (32s)
+  [5] WorstFit             ✓  wait=21.93h  slowdown=715.53  jobs=10000  (35s)
+  [6] Random               ✓  wait=21.28h  slowdown=638.06  jobs=10000  (35s)
+  Window done in 209s  |  Elapsed: 32.6min  |  ETA: 4.5min
+
+----------------------------------------------------------------------------
+WINDOW 23/25 [P5W3]  Period 5  jobs [794,423 → 804,423]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=2.06h  slowdown=6.82  jobs=9992  (26s)
+  [2] FirstFit             ✓  wait=1.94h  slowdown=6.36  jobs=9992  (8s)
+  [3] MemoryFitBest        ✓  wait=2.15h  slowdown=7.02  jobs=9992  (8s)
+  [4] LoadBalance          ✓  wait=1.97h  slowdown=6.43  jobs=9992  (8s)
+  [5] WorstFit             ✓  wait=2.30h  slowdown=9.86  jobs=9992  (9s)
+  [6] Random               ✓  wait=2.30h  slowdown=9.71  jobs=9992  (9s)
+  Window done in 67s  |  Elapsed: 33.8min  |  ETA: 2.9min
+
+----------------------------------------------------------------------------
+WINDOW 24/25 [P5W4]  Period 5  jobs [822,364 → 832,364]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=11.99h  slowdown=81.86  jobs=10000  (105s)
+  [2] FirstFit             ✓  wait=13.53h  slowdown=102.44  jobs=10000  (84s)
+  [3] MemoryFitBest        ✓  wait=12.97h  slowdown=87.46  jobs=10000  (83s)
+  [4] LoadBalance          ✓  wait=13.89h  slowdown=105.75  jobs=10000  (80s)
+  [5] WorstFit             ✓  wait=14.26h  slowdown=103.32  jobs=10000  (98s)
+  [6] Random               ✓  wait=14.45h  slowdown=104.78  jobs=10000  (98s)
+  Window done in 548s  |  Elapsed: 42.9min  |  ETA: 1.8min
+
+----------------------------------------------------------------------------
+WINDOW 25/25 [P5W5]  Period 5  jobs [850,305 → 860,305]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=0.98h  slowdown=25.28  jobs=10000  (14s)
+  [2] FirstFit             ✓  wait=0.91h  slowdown=23.37  jobs=10000  (7s)
+  [3] MemoryFitBest        ✓  wait=0.91h  slowdown=23.37  jobs=10000  (7s)
+  [4] LoadBalance          ✓  wait=0.91h  slowdown=23.37  jobs=10000  (7s)
+  [5] WorstFit             ✓  wait=1.05h  slowdown=26.15  jobs=10000  (8s)
+  [6] Random               ✓  wait=1.15h  slowdown=28.48  jobs=10000  (8s)
+  Window done in 50s  |  Elapsed: 43.7min  |  ETA: 0.0min
+
+==============================================================================================================
+AVERAGED RESULTS (25 windows x 10,000 jobs) - PPO 
+==============================================================================================================
+Method                     Wait(h)  Slowdown   CoreW%   MemW%   GPUW%   Std%   Big%  G384%   G768%   G1536%  Defer%  Forced%    InferMs    Jobs
+--------------------------------------------------------------------------------------------------------------
+PPO                           5.23     99.51     66.7    63.9    14.4    0.0    0.0    0.0     0.0      0.0    16.7      0.0      0.701    9997
+FirstFit                      4.87     90.07     66.9    64.4    15.4    0.0    0.0    0.0     0.0      0.0     0.0      0.0      0.003    9997
+MemoryFitBest                 4.94     91.08     66.9    64.4    15.5    0.0    0.0    0.0     0.0      0.0     0.0      0.0      0.005    9997
+LoadBalance                   4.82     86.62     66.9    64.5    15.4    0.0    0.0    0.0     0.0      0.0     0.0      0.0      0.006    9997
+WorstFit                      7.33    198.00     67.1    66.0    21.0    0.0    0.0    0.0     0.0      0.0     0.0      0.0      0.003    9997
+Random                        7.04    156.83     67.1    66.0    20.1    0.0    0.0    0.0     0.0      0.0     0.8      0.0      0.016    9997
+
+==============================================================================================================
+PPO vs FCFS+FirstFit  (averaged across all windows)
+==============================================================================================================
+
+----------------------------------------------------------------------------
+DISTRIBUTION ACROSS ALL WINDOWS  [Wait time (h)]  (mean ± std  |  min → max)
+----------------------------------------------------------------------------
+  PPO                          5.23 ±  9.24  |    0.01 →  39.40
+  FirstFit                     4.87 ±  8.63  |    0.00 →  38.36
+  MemoryFitBest                4.94 ±  8.57  |    0.00 →  38.34
+  LoadBalance                  4.82 ±  8.58  |    0.00 →  38.08
+  WorstFit                     7.33 ± 11.01  |    0.00 →  53.41
+  Random                       7.04 ±  9.88  |    0.00 →  46.00
+
+----------------------------------------------------------------------------
+DISTRIBUTION ACROSS ALL WINDOWS  [Slowdown]  (mean ± std  |  min → max)
+----------------------------------------------------------------------------
+  PPO                         99.51 ± 174.99  |    1.45 → 753.64
+  FirstFit                    90.07 ± 151.67  |    1.01 → 635.17
+  MemoryFitBest               91.08 ± 151.80  |    1.01 → 634.60
+  LoadBalance                 86.62 ± 149.22  |    1.01 → 625.12
+  WorstFit                   198.00 ± 274.93  |    1.01 → 915.11
+  Random                     156.83 ± 201.08  |    1.01 → 715.82
+
+----------------------------------------------------------------------------
+DISTRIBUTION ACROSS ALL WINDOWS  [Inference time (ms/action)]  (mean ± std  |  min → max)
+----------------------------------------------------------------------------
+  PPO                          0.70 ±  0.01  |    0.69 →   0.72
+  FirstFit                     0.00 ±  0.00  |    0.00 →   0.00
+  MemoryFitBest                0.00 ±  0.00  |    0.00 →   0.01
+  LoadBalance                  0.01 ±  0.00  |    0.01 →   0.01
+  WorstFit                     0.00 ±  0.00  |    0.00 →   0.00
+  Random                       0.02 ±  0.00  |    0.02 →   0.02
+
+----------------------------------------------------------------------------
+PER-PERIOD BREAKDOWN  [avg_wait_time_h]
+----------------------------------------------------------------------------
+  Period 1:
+    PPO                        wait=1.14h  slowdown=52.06
+    FirstFit                   wait=0.98h  slowdown=48.21
+    MemoryFitBest              wait=1.04h  slowdown=52.88
+    LoadBalance                wait=0.83h  slowdown=34.63
+    WorstFit                   wait=4.91h  slowdown=395.59
+    Random                     wait=2.88h  slowdown=182.49
+  Period 2:
+    PPO                        wait=4.89h  slowdown=106.77
+    FirstFit                   wait=4.49h  slowdown=93.40
+    MemoryFitBest              wait=4.40h  slowdown=92.38
+    LoadBalance                wait=4.47h  slowdown=91.11
+    WorstFit                   wait=5.57h  slowdown=158.56
+    Random                     wait=6.45h  slowdown=212.65
+  Period 3:
+    PPO                        wait=1.09h  slowdown=19.01
+    FirstFit                   wait=1.08h  slowdown=17.64
+    MemoryFitBest              wait=1.42h  slowdown=20.53
+    LoadBalance                wait=1.05h  slowdown=18.44
+    WorstFit                   wait=2.91h  slowdown=56.01
+    Random                     wait=3.58h  slowdown=69.09
+  Period 4:
+    PPO                        wait=2.83h  slowdown=35.27
+    FirstFit                   wait=2.74h  slowdown=36.59
+    MemoryFitBest              wait=2.88h  slowdown=38.10
+    LoadBalance                wait=2.74h  slowdown=36.30
+    WorstFit                   wait=4.66h  slowdown=65.19
+    Random                     wait=5.27h  slowdown=66.82
+  Period 5:
+    PPO                        wait=16.18h  slowdown=284.44
+    FirstFit                   wait=15.05h  slowdown=254.52
+    MemoryFitBest              wait=14.97h  slowdown=251.48
+    LoadBalance                wait=15.02h  slowdown=252.61
+    WorstFit                   wait=18.59h  slowdown=314.64
+    Random                     wait=17.04h  slowdown=253.11
+
+----------------------------------------------------------------------------
+PER-WINDOW DETAIL  [wait_h]
+----------------------------------------------------------------------------
+Method                       P1W1    P1W2    P1W3    P1W4    P1W5    P2W1    P2W2    P2W3    P2W4    P2W5    P3W1    P3W2    P3W3    P3W4    P3W5    P4W1    P4W2    P4W3    P4W4    P4W5    P5W1    P5W2    P5W3    P5W4    P5W5
+PPO                          2.1h    0.0h    1.2h    0.0h    2.3h   17.4h    2.3h    0.1h    2.1h    2.5h    0.0h    0.1h    0.3h    0.4h    4.7h    2.4h    2.2h    6.4h    3.0h    0.1h   39.4h   26.5h    2.1h   12.0h    1.0h
+FirstFit                     2.1h    0.0h    1.2h    0.0h    1.6h   16.7h    1.6h    0.1h    2.0h    2.1h    0.0h    0.1h    0.2h    0.3h    4.7h    3.1h    2.1h    5.5h    3.0h    0.0h   38.4h   20.5h    1.9h   13.5h    0.9h
+MemoryFitBest                2.4h    0.0h    1.2h    0.0h    1.6h   16.3h    1.6h    0.1h    2.0h    2.1h    0.0h    0.1h    0.2h    0.4h    6.4h    3.4h    2.1h    5.7h    3.1h    0.0h   38.3h   20.5h    2.1h   13.0h    0.9h
+LoadBalance                  1.3h    0.0h    1.2h    0.0h    1.6h   16.5h    1.7h    0.1h    2.0h    2.1h    0.0h    0.1h    0.2h    0.3h    4.6h    3.0h    2.1h    5.5h    3.0h    0.0h   38.1h   20.3h    2.0h   13.9h    0.9h
+WorstFit                    12.6h    0.0h    5.5h    0.0h    6.4h   17.7h    4.2h    0.1h    3.5h    2.3h    0.0h    0.4h    0.3h    5.3h    8.6h    4.3h    2.8h    8.4h    7.4h    0.5h   53.4h   21.9h    2.3h   14.3h    1.0h
+Random                       7.0h    0.0h    1.9h    0.0h    5.4h   18.2h    8.5h    0.1h    3.0h    2.4h    0.0h    0.3h    0.3h    5.4h   12.0h    4.4h    2.5h   12.1h    7.2h    0.2h   46.0h   21.3h    2.3h   14.5h    1.2h
+
+  Per-window  : /home/jp_abreu/DRL-Project/results/kestrel/evaluation/plots23_20261012_073519/eval23_per_window_20261012_073519.json
+  Averaged    : /home/jp_abreu/DRL-Project/results/kestrel/evaluation/plots23_20261012_073519/eval23_averaged_20261012_073519.json
+  By period   : /home/jp_abreu/DRL-Project/results/kestrel/evaluation/plots23_20261012_073519/eval23_by_period_20261012_073519.json
+  Bar chart:   comparison_bar.png
+  Radar chart: comparison_radar.png
+  Utilization: utilization.png
+  Action dist: action_dist.png
+  Plots saved -> /home/jp_abreu/DRL-Project/results/kestrel/evaluation/plots23_20261012_073519
+  Per-window wait: eval_per_window_wait.png
+  Plots       : /home/jp_abreu/DRL-Project/results/kestrel/evaluation/plots23_20261012_073519
+
+  Total time  : 43.8 min
+
+============================================================================
+STRATIFIED EVALUATION COMPLETE - PPO / DQN vs Baselines
+============================================================================
+  OK in 2656s  (min jobs completed: 9983)
+  Checkpoint: /home/jp_abreu/DRL-Project/checkpoints/ppo_kestrel_v6/PPO_kestrel-scheduler_109a3_00000_0_2026-08-02_01-21-11/checkpoint_000019/policies/default_policy/policy_state.pkl
+
+========================================================
+CONFIG  episode-jobs=20000  warmup=0.8
+Log     /home/jp_abreu/analyse_logs/kestrel/test/run_175994/20000jobs_warmup0.8.log
+Started 2026-10-12 08:18:58
+========================================================
+2026-10-12 08:19:31,250	INFO worker.py:2023 -- Started a local Ray instance.
+/home/jp_abreu/venv/lib64/python3.11/site-packages/ray/_private/worker.py:2062: FutureWarning: Tip: In future versions of Ray, Ray will no longer override accelerator visible devices env var if num_gpus=0 or num_gpus=None (default). To enable this behavior and turn off this error message, set RAY_ACCEL_ENV_VAR_OVERRIDE_ON_ZERO=0
+  warnings.warn(
+[36m(pid=gcs_server)[0m [2026-10-12 08:19:55,735 E 518466 518466] (gcs_server) gcs_server.cc:303: Failed to establish connection to the event+metrics exporter agent. Events and metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+[33m(raylet)[0m [2026-10-12 08:20:01,185 E 518563 518563] (raylet) main.cc:979: Failed to establish connection to the metrics exporter agent. Metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+[2026-10-12 08:20:05,841 E 518409 518608] core_worker_process.cc:837: Failed to establish connection to the metrics exporter agent. Metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+[36m(pid=518609)[0m [2026-10-12 08:20:05,836 E 518609 518683] core_worker_process.cc:837: Failed to establish connection to the metrics exporter agent. Metrics will not be exported. Exporter agent status: RpcError: Running out of retries to initialize the metrics agent. rpc_code: 14
+
+============================================================================
+KESTREL STRATIFIED EVALUATION - PPO / DQN vs Baselines
+============================================================================
+
+Test set            : data/Kestrel/processed/kestrel_test.parquet
+Test jobs           : 888,251
+Period              : 2025-10-06 23:32:00+01:00 → 2026-01-01 06:44:14+00:00
+Episode jobs        : 20,000
+Periods             : 5
+Windows per period  : 5
+Total windows       : 25
+Warm-up             : 80% of nodes per pool
+
+Evaluation windows:
+  [P1W1] Period 1  jobs [26,275 → 46,275]
+  [P1W2] Period 1  jobs [52,550 → 72,550]
+  [P1W3] Period 1  jobs [78,825 → 98,825]
+  [P1W4] Period 1  jobs [105,100 → 125,100]
+  [P1W5] Period 1  jobs [131,375 → 151,375]
+  [P2W1] Period 2  jobs [203,925 → 223,925]
+  [P2W2] Period 2  jobs [230,200 → 250,200]
+  [P2W3] Period 2  jobs [256,475 → 276,475]
+  [P2W4] Period 2  jobs [282,750 → 302,750]
+  [P2W5] Period 2  jobs [309,025 → 329,025]
+  [P3W1] Period 3  jobs [381,575 → 401,575]
+  [P3W2] Period 3  jobs [407,850 → 427,850]
+  [P3W3] Period 3  jobs [434,125 → 454,125]
+  [P3W4] Period 3  jobs [460,400 → 480,400]
+  [P3W5] Period 3  jobs [486,675 → 506,675]
+  [P4W1] Period 4  jobs [559,225 → 579,225]
+  [P4W2] Period 4  jobs [585,500 → 605,500]
+  [P4W3] Period 4  jobs [611,775 → 631,775]
+  [P4W4] Period 4  jobs [638,050 → 658,050]
+  [P4W5] Period 4  jobs [664,325 → 684,325]
+  [P5W1] Period 5  jobs [736,875 → 756,875]
+  [P5W2] Period 5  jobs [763,150 → 783,150]
+  [P5W3] Period 5  jobs [789,425 → 809,425]
+  [P5W4] Period 5  jobs [815,700 → 835,700]
+  [P5W5] Period 5  jobs [841,975 → 861,975]
+
+Loading test dataset...
+  Dataset in object store: 28 MB (888,251 jobs)
+  Experiment : PPO_kestrel-scheduler_109a3_00000_0_2026-08-02_01-21-11
+  Checkpoint : checkpoint_000019
+
+Loading PPO policy (once, reused across all windows)...
+  Loading policy from: /home/jp_abreu/DRL-Project/checkpoints/ppo_kestrel_v6/PPO_kestrel-scheduler_109a3_00000_0_2026-08-02_01-21-11/checkpoint_000019/policies/default_policy/policy_state.pkl
+  Inferred: mlp_input=426, rest_dim=42, obs_dim=394, n_actions=6
+[SetTransformer] obs_dim=394 | waiting_dim=224 | running_dim=128 | rest_dim=42 | mlp_input=426 | outputs=6
+  Matched keys: 18/18
+  set_transformer_kestrel loaded (obs_dim=394, n_actions=6)
+
+
+----------------------------------------------------------------------------
+WINDOW 1/25 [P1W1]  Period 1  jobs [26,275 → 46,275]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=9.76h  slowdown=140.40  jobs=19991  (85s)
+  [2] FirstFit             ✓  wait=14.29h  slowdown=243.27  jobs=19991  (38s)
+  [3] MemoryFitBest        ✓  wait=19.79h  slowdown=409.14  jobs=19991  (29s)
+  [4] LoadBalance          ✓  wait=19.34h  slowdown=395.19  jobs=19991  (27s)
+  [5] WorstFit             ✓  wait=29.56h  slowdown=809.43  jobs=19991  (71s)
+  [6] Random               ✓  wait=27.21h  slowdown=673.31  jobs=19991  (40s)
+  Window done in 290s  |  Elapsed: 5.0min  |  ETA: 121.1min
+
+----------------------------------------------------------------------------
+WINDOW 2/25 [P1W2]  Period 1  jobs [52,550 → 72,550]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=0.17h  slowdown=4.02  jobs=20000  (28s)
+  [2] FirstFit             ✓  wait=0.10h  slowdown=1.76  jobs=20000  (10s)
+  [3] MemoryFitBest        ✓  wait=0.10h  slowdown=1.76  jobs=20000  (10s)
+  [4] LoadBalance          ✓  wait=0.10h  slowdown=1.77  jobs=20000  (10s)
+  [5] WorstFit             ✓  wait=0.10h  slowdown=1.80  jobs=20000  (10s)
+  [6] Random               ✓  wait=0.12h  slowdown=2.47  jobs=20000  (11s)
+  Window done in 80s  |  Elapsed: 6.4min  |  ETA: 73.3min
+
+----------------------------------------------------------------------------
+WINDOW 3/25 [P1W3]  Period 1  jobs [78,825 → 98,825]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=6.29h  slowdown=204.01  jobs=19999  (130s)
+  [2] FirstFit             ✓  wait=6.17h  slowdown=217.21  jobs=19999  (74s)
+  [3] MemoryFitBest        ✓  wait=6.26h  slowdown=217.84  jobs=19999  (71s)
+  [4] LoadBalance          ✓  wait=7.80h  slowdown=353.84  jobs=19999  (72s)
+  [5] WorstFit             ✓  wait=10.65h  slowdown=588.74  jobs=19999  (70s)
+  [6] Random               ✓  wait=8.89h  slowdown=488.81  jobs=19999  (80s)
+  Window done in 497s  |  Elapsed: 14.6min  |  ETA: 107.4min
+
+----------------------------------------------------------------------------
+WINDOW 4/25 [P1W4]  Period 1  jobs [105,100 → 125,100]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=0.01h  slowdown=1.60  jobs=20000  (21s)
+  [2] FirstFit             ✓  wait=0.01h  slowdown=1.40  jobs=20000  (6s)
+  [3] MemoryFitBest        ✓  wait=0.01h  slowdown=1.40  jobs=20000  (6s)
+  [4] LoadBalance          ✓  wait=0.01h  slowdown=1.40  jobs=20000  (6s)
+  [5] WorstFit             ✓  wait=0.01h  slowdown=1.45  jobs=20000  (6s)
+  [6] Random               ✓  wait=0.01h  slowdown=1.52  jobs=20000  (6s)
+  Window done in 51s  |  Elapsed: 15.5min  |  ETA: 81.3min
+
+----------------------------------------------------------------------------
+WINDOW 5/25 [P1W5]  Period 1  jobs [131,375 → 151,375]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=2.77h  slowdown=73.62  jobs=20000  (41s)
+  [2] FirstFit             ✓  wait=2.26h  slowdown=56.57  jobs=20000  (21s)
+  [3] MemoryFitBest        ✓  wait=2.29h  slowdown=57.52  jobs=20000  (20s)
+  [4] LoadBalance          ✓  wait=2.26h  slowdown=56.54  jobs=20000  (21s)
+  [5] WorstFit             ✓  wait=5.15h  slowdown=174.06  jobs=20000  (22s)
+  [6] Random               ✓  wait=4.26h  slowdown=138.18  jobs=20000  (24s)
+  Window done in 149s  |  Elapsed: 18.0min  |  ETA: 71.9min
+
+----------------------------------------------------------------------------
+WINDOW 6/25 [P2W1]  Period 2  jobs [203,925 → 223,925]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=23.67h  slowdown=164.35  jobs=19998  (87s)
+  [2] FirstFit             ✓  wait=23.45h  slowdown=161.76  jobs=19998  (72s)
+  [3] MemoryFitBest        ✓  wait=23.80h  slowdown=170.36  jobs=19998  (70s)
+  [4] LoadBalance          ✓  wait=23.88h  slowdown=164.46  jobs=19998  (68s)
+  [5] WorstFit             ✓  wait=25.17h  slowdown=176.69  jobs=19998  (73s)
+  [6] Random               ✓  wait=26.61h  slowdown=184.20  jobs=19998  (72s)
+  Window done in 442s  |  Elapsed: 25.4min  |  ETA: 80.3min
+
+----------------------------------------------------------------------------
+WINDOW 7/25 [P2W2]  Period 2  jobs [230,200 → 250,200]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=4.06h  slowdown=382.00  jobs=19997  (56s)
+  [2] FirstFit             ✓  wait=3.33h  slowdown=317.24  jobs=19997  (35s)
+  [3] MemoryFitBest        ✓  wait=3.49h  slowdown=336.55  jobs=19997  (35s)
+  [4] LoadBalance          ✓  wait=3.34h  slowdown=318.33  jobs=19997  (35s)
+  [5] WorstFit             ✓  wait=12.73h  slowdown=1332.26  jobs=19997  (50s)
+  [6] Random               ✓  wait=12.07h  slowdown=1261.44  jobs=19997  (48s)
+  Window done in 260s  |  Elapsed: 29.7min  |  ETA: 76.3min
+
+----------------------------------------------------------------------------
+WINDOW 8/25 [P2W3]  Period 2  jobs [256,475 → 276,475]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=1.56h  slowdown=43.04  jobs=20000  (73s)
+  [2] FirstFit             ✓  wait=1.51h  slowdown=41.78  jobs=20000  (25s)
+  [3] MemoryFitBest        ✓  wait=1.51h  slowdown=41.78  jobs=20000  (25s)
+  [4] LoadBalance          ✓  wait=1.51h  slowdown=41.78  jobs=20000  (25s)
+  [5] WorstFit             ✓  wait=1.92h  slowdown=72.16  jobs=20000  (25s)
+  [6] Random               ✓  wait=2.36h  slowdown=70.66  jobs=20000  (26s)
+  Window done in 199s  |  Elapsed: 33.0min  |  ETA: 70.1min
+
+----------------------------------------------------------------------------
+WINDOW 9/25 [P2W4]  Period 2  jobs [282,750 → 302,750]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=3.24h  slowdown=85.27  jobs=19994  (45s)
+  [2] FirstFit             ✓  wait=2.93h  slowdown=68.74  jobs=19994  (25s)
+  [3] MemoryFitBest        ✓  wait=3.41h  slowdown=83.25  jobs=19994  (28s)
+  [4] LoadBalance          ✓  wait=3.00h  slowdown=69.32  jobs=19994  (25s)
+  [5] WorstFit             ✓  wait=12.03h  slowdown=375.25  jobs=19994  (52s)
+  [6] Random               ✓  wait=16.48h  slowdown=559.44  jobs=19994  (37s)
+  Window done in 211s  |  Elapsed: 36.5min  |  ETA: 64.9min
+
+----------------------------------------------------------------------------
+WINDOW 10/25 [P2W5]  Period 2  jobs [309,025 → 329,025]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=3.23h  slowdown=52.58  jobs=19998  (83s)
+  [2] FirstFit             ✓  wait=2.88h  slowdown=38.27  jobs=19998  (19s)
+  [3] MemoryFitBest        ✓  wait=2.88h  slowdown=38.27  jobs=19998  (19s)
+  [4] LoadBalance          ✓  wait=2.88h  slowdown=38.26  jobs=19998  (19s)
+  [5] WorstFit             ✓  wait=4.43h  slowdown=100.05  jobs=19998  (30s)
+  [6] Random               ✓  wait=3.72h  slowdown=77.16  jobs=19998  (22s)
+  Window done in 192s  |  Elapsed: 39.7min  |  ETA: 59.6min
+
+----------------------------------------------------------------------------
+WINDOW 11/25 [P3W1]  Period 3  jobs [381,575 → 401,575]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=0.05h  slowdown=3.77  jobs=20000  (24s)
+  [2] FirstFit             ✓  wait=0.01h  slowdown=1.52  jobs=20000  (7s)
+  [3] MemoryFitBest        ✓  wait=0.01h  slowdown=1.52  jobs=20000  (7s)
+  [4] LoadBalance          ✓  wait=0.01h  slowdown=1.52  jobs=20000  (7s)
+  [5] WorstFit             ✓  wait=0.06h  slowdown=4.00  jobs=20000  (7s)
+  [6] Random               ✓  wait=0.87h  slowdown=41.59  jobs=20000  (13s)
+  Window done in 64s  |  Elapsed: 40.8min  |  ETA: 51.9min
+
+----------------------------------------------------------------------------
+WINDOW 12/25 [P3W2]  Period 3  jobs [407,850 → 427,850]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=15.36h  slowdown=771.00  jobs=20000  (33s)
+  [2] FirstFit             ✓  wait=15.34h  slowdown=768.67  jobs=20000  (17s)
+  [3] MemoryFitBest        ✓  wait=16.10h  slowdown=812.53  jobs=20000  (16s)
+  [4] LoadBalance          ✓  wait=15.32h  slowdown=768.55  jobs=20000  (17s)
+  [5] WorstFit             ✓  wait=22.23h  slowdown=1097.77  jobs=20000  (17s)
+  [6] Random               ✓  wait=19.63h  slowdown=998.54  jobs=20000  (18s)
+  Window done in 118s  |  Elapsed: 42.8min  |  ETA: 46.3min
+
+----------------------------------------------------------------------------
+WINDOW 13/25 [P3W3]  Period 3  jobs [434,125 → 454,125]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=4.95h  slowdown=317.70  jobs=19999  (68s)
+  [2] FirstFit             ✓  wait=2.88h  slowdown=141.41  jobs=19999  (494s)
+  [3] MemoryFitBest        ✓  wait=2.88h  slowdown=141.41  jobs=19999  (494s)
+  [4] LoadBalance          ✓  wait=2.87h  slowdown=141.39  jobs=19999  (494s)
+  [5] WorstFit             ✓  wait=5.05h  slowdown=223.70  jobs=19999  (486s)
+  [6] Random               ✓  wait=3.91h  slowdown=196.88  jobs=19999  (447s)
+  Window done in 2484s  |  Elapsed: 84.2min  |  ETA: 77.7min
+
+----------------------------------------------------------------------------
+WINDOW 14/25 [P3W4]  Period 3  jobs [460,400 → 480,400]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=1.81h  slowdown=64.90  jobs=19973  (32s)
+  [2] FirstFit             ✓  wait=4.63h  slowdown=184.86  jobs=19973  (24s)
+  [3] MemoryFitBest        ✓  wait=5.48h  slowdown=205.99  jobs=19973  (57s)
+  [4] LoadBalance          ✓  wait=2.97h  slowdown=106.44  jobs=19973  (21s)
+  [5] WorstFit             ✓  wait=23.01h  slowdown=691.29  jobs=19973  (109s)
+  [6] Random               ✓  wait=13.63h  slowdown=551.68  jobs=19973  (300s)
+  Window done in 542s  |  Elapsed: 93.2min  |  ETA: 73.2min
+
+----------------------------------------------------------------------------
+WINDOW 15/25 [P3W5]  Period 3  jobs [486,675 → 506,675]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=11.18h  slowdown=133.34  jobs=19986  (45s)
+  [2] FirstFit             ✓  wait=10.03h  slowdown=125.39  jobs=19986  (27s)
+  [3] MemoryFitBest        ✓  wait=10.83h  slowdown=158.61  jobs=19986  (24s)
+  [4] LoadBalance          ✓  wait=10.10h  slowdown=137.02  jobs=19986  (23s)
+  [5] WorstFit             ✓  wait=24.76h  slowdown=454.44  jobs=19986  (73s)
+  [6] Random               ✓  wait=16.65h  slowdown=312.97  jobs=19986  (95s)
+  Window done in 287s  |  Elapsed: 98.0min  |  ETA: 65.3min
+
+----------------------------------------------------------------------------
+WINDOW 16/25 [P4W1]  Period 4  jobs [559,225 → 579,225]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=17.29h  slowdown=1134.45  jobs=19990  (145s)
+  [2] FirstFit             ✓  wait=23.43h  slowdown=1433.68  jobs=19990  (47s)
+  [3] MemoryFitBest        ✓  wait=19.91h  slowdown=1144.97  jobs=19990  (40s)
+  [4] LoadBalance          ✓  wait=19.87h  slowdown=1119.56  jobs=19990  (36s)
+  [5] WorstFit             ✓  wait=24.09h  slowdown=1409.06  jobs=19990  (42s)
+  [6] Random               ✓  wait=23.90h  slowdown=1303.30  jobs=19990  (43s)
+  Window done in 353s  |  Elapsed: 103.9min  |  ETA: 58.4min
+
+----------------------------------------------------------------------------
+WINDOW 17/25 [P4W2]  Period 4  jobs [585,500 → 605,500]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=4.78h  slowdown=51.93  jobs=19998  (37s)
+  [2] FirstFit             ✓  wait=4.02h  slowdown=43.75  jobs=19998  (16s)
+  [3] MemoryFitBest        ✓  wait=3.97h  slowdown=42.84  jobs=19998  (16s)
+  [4] LoadBalance          ✓  wait=4.06h  slowdown=44.16  jobs=19998  (16s)
+  [5] WorstFit             ✓  wait=3.75h  slowdown=42.30  jobs=19998  (16s)
+  [6] Random               ✓  wait=3.84h  slowdown=42.81  jobs=19998  (16s)
+  Window done in 117s  |  Elapsed: 105.8min  |  ETA: 49.8min
+
+----------------------------------------------------------------------------
+WINDOW 18/25 [P4W3]  Period 4  jobs [611,775 → 631,775]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=23.65h  slowdown=245.47  jobs=19992  (53s)
+  [2] FirstFit             ✓  wait=22.51h  slowdown=236.90  jobs=19992  (36s)
+  [3] MemoryFitBest        ✓  wait=24.51h  slowdown=250.90  jobs=19992  (37s)
+  [4] LoadBalance          ✓  wait=25.60h  slowdown=256.31  jobs=19992  (38s)
+  [5] WorstFit             ✓  wait=40.78h  slowdown=405.11  jobs=19992  (39s)
+  [6] Random               ✓  wait=45.70h  slowdown=474.21  jobs=19992  (44s)
+  Window done in 247s  |  Elapsed: 109.9min  |  ETA: 42.8min
+
+----------------------------------------------------------------------------
+WINDOW 19/25 [P4W4]  Period 4  jobs [638,050 → 658,050]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=9.51h  slowdown=205.05  jobs=19987  (61s)
+  [2] FirstFit             ✓  wait=7.56h  slowdown=149.93  jobs=19987  (42s)
+  [3] MemoryFitBest        ✓  wait=9.86h  slowdown=188.01  jobs=19987  (46s)
+  [4] LoadBalance          ✓  wait=7.81h  slowdown=159.62  jobs=19987  (38s)
+  [5] WorstFit             ✓  wait=19.59h  slowdown=398.61  jobs=19987  (80s)
+  [6] Random               ✓  wait=20.78h  slowdown=408.32  jobs=19987  (139s)
+  Window done in 407s  |  Elapsed: 116.7min  |  ETA: 36.9min
+
+----------------------------------------------------------------------------
+WINDOW 20/25 [P4W5]  Period 4  jobs [664,325 → 684,325]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=0.10h  slowdown=2.98  jobs=19996  (36s)
+  [2] FirstFit             ✓  wait=0.93h  slowdown=20.44  jobs=19996  (17s)
+  [3] MemoryFitBest        ✓  wait=0.68h  slowdown=19.51  jobs=19996  (9s)
+  [4] LoadBalance          ✓  wait=0.20h  slowdown=4.15  jobs=19996  (8s)
+  [5] WorstFit             ✓  wait=6.10h  slowdown=148.37  jobs=19996  (24s)
+  [6] Random               ✓  wait=5.37h  slowdown=128.87  jobs=19996  (24s)
+  Window done in 118s  |  Elapsed: 118.7min  |  ETA: 29.7min
+
+----------------------------------------------------------------------------
+WINDOW 21/25 [P5W1]  Period 5  jobs [736,875 → 756,875]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=32.22h  slowdown=342.89  jobs=19988  (151s)
+  [2] FirstFit             ✓  wait=35.32h  slowdown=359.13  jobs=19988  (131s)
+  [3] MemoryFitBest        ✓  wait=34.86h  slowdown=357.87  jobs=19988  (131s)
+  [4] LoadBalance          ✓  wait=33.21h  slowdown=353.44  jobs=19988  (135s)
+  [5] WorstFit             ✓  wait=37.90h  slowdown=546.04  jobs=19988  (154s)
+  [6] Random               ✓  wait=47.90h  slowdown=807.53  jobs=19988  (129s)
+  Window done in 832s  |  Elapsed: 132.6min  |  ETA: 25.2min
+
+----------------------------------------------------------------------------
+WINDOW 22/25 [P5W2]  Period 5  jobs [763,150 → 783,150]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=27.02h  slowdown=486.40  jobs=19998  (88s)
+  [2] FirstFit             ✓  wait=22.76h  slowdown=384.63  jobs=19998  (87s)
+  [3] MemoryFitBest        ✓  wait=25.23h  slowdown=428.47  jobs=19998  (80s)
+  [4] LoadBalance          ✓  wait=25.28h  slowdown=476.23  jobs=19998  (88s)
+  [5] WorstFit             ✓  wait=26.44h  slowdown=488.61  jobs=19998  (84s)
+  [6] Random               ✓  wait=26.24h  slowdown=467.50  jobs=19998  (88s)
+  Window done in 515s  |  Elapsed: 141.1min  |  ETA: 19.2min
+
+----------------------------------------------------------------------------
+WINDOW 23/25 [P5W3]  Period 5  jobs [789,425 → 809,425]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=31.66h  slowdown=633.86  jobs=19992  (153s)
+  [2] FirstFit             ✓  wait=30.94h  slowdown=610.80  jobs=19992  (92s)
+  [3] MemoryFitBest        ✓  wait=30.53h  slowdown=593.44  jobs=19992  (93s)
+  [4] LoadBalance          ✓  wait=31.07h  slowdown=612.55  jobs=19992  (94s)
+  [5] WorstFit             ✓  wait=33.17h  slowdown=649.39  jobs=19992  (156s)
+  [6] Random               ✓  wait=32.91h  slowdown=651.30  jobs=19992  (87s)
+  Window done in 675s  |  Elapsed: 152.4min  |  ETA: 13.3min
+
+----------------------------------------------------------------------------
+WINDOW 24/25 [P5W4]  Period 5  jobs [815,700 → 835,700]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=23.85h  slowdown=291.80  jobs=19999  (210s)
+  [2] FirstFit             ✓  wait=23.71h  slowdown=295.23  jobs=19999  (229s)
+  [3] MemoryFitBest        ✓  wait=23.81h  slowdown=298.86  jobs=19999  (229s)
+  [4] LoadBalance          ✓  wait=22.93h  slowdown=281.69  jobs=19999  (208s)
+  [5] WorstFit             ✓  wait=24.36h  slowdown=301.91  jobs=19999  (225s)
+  [6] Random               ✓  wait=26.87h  slowdown=314.71  jobs=19999  (163s)
+  Window done in 1264s  |  Elapsed: 173.4min  |  ETA: 7.2min
+
+----------------------------------------------------------------------------
+WINDOW 25/25 [P5W5]  Period 5  jobs [841,975 → 861,975]
+----------------------------------------------------------------------------
+  [1] PPO                  ✓  wait=0.10h  slowdown=2.80  jobs=19999  (20s)
+  [2] FirstFit             ✓  wait=0.04h  slowdown=1.75  jobs=19999  (5s)
+  [3] MemoryFitBest        ✓  wait=0.04h  slowdown=1.75  jobs=19999  (5s)
+  [4] LoadBalance          ✓  wait=0.04h  slowdown=1.75  jobs=19999  (5s)
+  [5] WorstFit             ✓  wait=1.63h  slowdown=34.43  jobs=19999  (16s)
+  [6] Random               ✓  wait=1.91h  slowdown=39.41  jobs=19999  (17s)
+  Window done in 68s  |  Elapsed: 174.6min  |  ETA: 0.0min
+
+==============================================================================================================
+AVERAGED RESULTS (25 windows x 20,000 jobs) - PPO 
+==============================================================================================================
+Method                     Wait(h)  Slowdown   CoreW%   MemW%   GPUW%   Std%   Big%  G384%   G768%   G1536%  Defer%  Forced%    InferMs    Jobs
+--------------------------------------------------------------------------------------------------------------
+PPO                          10.33    233.57     62.2    60.7    12.7    0.0    0.0    0.0     0.0      0.0    14.4      0.0      0.699   19994
+FirstFit                     10.44    236.24     62.3    61.0    13.2    0.0    0.0    0.0     0.0      0.0     0.0      0.0      0.003   19994
+MemoryFitBest                10.89    240.18     62.3    61.0    13.2    0.0    0.0    0.0     0.0      0.0     0.0      0.0      0.005   19994
+LoadBalance                  10.62    236.21     62.3    60.9    13.3    0.0    0.0    0.0     0.0      0.0     0.0      0.0      0.006   19994
+WorstFit                     15.79    421.08     62.6    62.6    18.9    0.0    0.0    0.0     0.0      0.0     0.0      0.0      0.003   19994
+Random                       15.67    407.87     62.6    62.4    17.6    0.0    0.0    0.0     0.0      0.0     0.5      0.0      0.016   19994
+
+==============================================================================================================
+PPO vs FCFS+FirstFit  (averaged across all windows)
+==============================================================================================================
+
+----------------------------------------------------------------------------
+DISTRIBUTION ACROSS ALL WINDOWS  [Wait time (h)]  (mean ± std  |  min → max)
+----------------------------------------------------------------------------
+  PPO                         10.33 ± 10.53  |    0.01 →  32.22
+  FirstFit                    10.44 ± 10.74  |    0.01 →  35.32
+  MemoryFitBest               10.89 ± 10.86  |    0.01 →  34.86
+  LoadBalance                 10.62 ± 10.84  |    0.01 →  33.21
+  WorstFit                    15.79 ± 12.52  |    0.01 →  40.78
+  Random                      15.67 ± 13.61  |    0.01 →  47.90
+
+----------------------------------------------------------------------------
+DISTRIBUTION ACROSS ALL WINDOWS  [Slowdown]  (mean ± std  |  min → max)
+----------------------------------------------------------------------------
+  PPO                        233.57 ± 271.16  |    1.60 → 1134.45
+  FirstFit                   236.24 ± 308.76  |    1.40 → 1433.68
+  MemoryFitBest              240.18 ± 271.35  |    1.40 → 1144.97
+  LoadBalance                236.21 ± 269.79  |    1.40 → 1119.56
+  WorstFit                   421.08 ± 394.18  |    1.45 → 1409.06
+  Random                     407.87 ± 371.24  |    1.52 → 1303.30
+
+----------------------------------------------------------------------------
+DISTRIBUTION ACROSS ALL WINDOWS  [Inference time (ms/action)]  (mean ± std  |  min → max)
+----------------------------------------------------------------------------
+  PPO                          0.70 ±  0.01  |    0.68 →   0.73
+  FirstFit                     0.00 ±  0.00  |    0.00 →   0.00
+  MemoryFitBest                0.00 ±  0.00  |    0.00 →   0.01
+  LoadBalance                  0.01 ±  0.00  |    0.01 →   0.01
+  WorstFit                     0.00 ±  0.00  |    0.00 →   0.00
+  Random                       0.02 ±  0.00  |    0.02 →   0.02
+
+----------------------------------------------------------------------------
+PER-PERIOD BREAKDOWN  [avg_wait_time_h]
+----------------------------------------------------------------------------
+  Period 1:
+    PPO                        wait=3.80h  slowdown=84.73
+    FirstFit                   wait=4.57h  slowdown=104.04
+    MemoryFitBest              wait=5.69h  slowdown=137.53
+    LoadBalance                wait=5.90h  slowdown=161.75
+    WorstFit                   wait=9.10h  slowdown=315.10
+    Random                     wait=8.10h  slowdown=260.86
+  Period 2:
+    PPO                        wait=7.15h  slowdown=145.45
+    FirstFit                   wait=6.82h  slowdown=125.56
+    MemoryFitBest              wait=7.02h  slowdown=134.04
+    LoadBalance                wait=6.92h  slowdown=126.43
+    WorstFit                   wait=11.25h  slowdown=411.28
+    Random                     wait=12.25h  slowdown=430.58
+  Period 3:
+    PPO                        wait=6.67h  slowdown=258.14
+    FirstFit                   wait=6.58h  slowdown=244.37
+    MemoryFitBest              wait=7.06h  slowdown=264.01
+    LoadBalance                wait=6.26h  slowdown=230.98
+    WorstFit                   wait=15.02h  slowdown=494.24
+    Random                     wait=10.94h  slowdown=420.33
+  Period 4:
+    PPO                        wait=11.07h  slowdown=327.98
+    FirstFit                   wait=11.69h  slowdown=376.94
+    MemoryFitBest              wait=11.79h  slowdown=329.25
+    LoadBalance                wait=11.51h  slowdown=316.76
+    WorstFit                   wait=18.86h  slowdown=480.69
+    Random                     wait=19.92h  slowdown=471.50
+  Period 5:
+    PPO                        wait=22.97h  slowdown=351.55
+    FirstFit                   wait=22.55h  slowdown=330.31
+    MemoryFitBest              wait=22.89h  slowdown=336.08
+    LoadBalance                wait=22.50h  slowdown=345.13
+    WorstFit                   wait=24.70h  slowdown=404.08
+    Random                     wait=27.17h  slowdown=456.09
+
+----------------------------------------------------------------------------
+PER-WINDOW DETAIL  [wait_h]
+----------------------------------------------------------------------------
+Method                       P1W1    P1W2    P1W3    P1W4    P1W5    P2W1    P2W2    P2W3    P2W4    P2W5    P3W1    P3W2    P3W3    P3W4    P3W5    P4W1    P4W2    P4W3    P4W4    P4W5    P5W1    P5W2    P5W3    P5W4    P5W5
+PPO                          9.8h    0.2h    6.3h    0.0h    2.8h   23.7h    4.1h    1.6h    3.2h    3.2h    0.1h   15.4h    5.0h    1.8h   11.2h   17.3h    4.8h   23.6h    9.5h    0.1h   32.2h   27.0h   31.7h   23.8h    0.1h
+FirstFit                    14.3h    0.1h    6.2h    0.0h    2.3h   23.5h    3.3h    1.5h    2.9h    2.9h    0.0h   15.3h    2.9h    4.6h   10.0h   23.4h    4.0h   22.5h    7.6h    0.9h   35.3h   22.8h   30.9h   23.7h    0.0h
+MemoryFitBest               19.8h    0.1h    6.3h    0.0h    2.3h   23.8h    3.5h    1.5h    3.4h    2.9h    0.0h   16.1h    2.9h    5.5h   10.8h   19.9h    4.0h   24.5h    9.9h    0.7h   34.9h   25.2h   30.5h   23.8h    0.0h
+LoadBalance                 19.3h    0.1h    7.8h    0.0h    2.3h   23.9h    3.3h    1.5h    3.0h    2.9h    0.0h   15.3h    2.9h    3.0h   10.1h   19.9h    4.1h   25.6h    7.8h    0.2h   33.2h   25.3h   31.1h   22.9h    0.0h
+WorstFit                    29.6h    0.1h   10.7h    0.0h    5.2h   25.2h   12.7h    1.9h   12.0h    4.4h    0.1h   22.2h    5.1h   23.0h   24.8h   24.1h    3.7h   40.8h   19.6h    6.1h   37.9h   26.4h   33.2h   24.4h    1.6h
+Random                      27.2h    0.1h    8.9h    0.0h    4.3h   26.6h   12.1h    2.4h   16.5h    3.7h    0.9h   19.6h    3.9h   13.6h   16.6h   23.9h    3.8h   45.7h   20.8h    5.4h   47.9h   26.2h   32.9h   26.9h    1.9h
+
+  Per-window  : /home/jp_abreu/DRL-Project/results/kestrel/evaluation/plots23_20261012_081938/eval23_per_window_20261012_081938.json
+  Averaged    : /home/jp_abreu/DRL-Project/results/kestrel/evaluation/plots23_20261012_081938/eval23_averaged_20261012_081938.json
+  By period   : /home/jp_abreu/DRL-Project/results/kestrel/evaluation/plots23_20261012_081938/eval23_by_period_20261012_081938.json
+  Bar chart:   comparison_bar.png
+  Radar chart: comparison_radar.png
+  Utilization: utilization.png
+  Action dist: action_dist.png
+  Plots saved -> /home/jp_abreu/DRL-Project/results/kestrel/evaluation/plots23_20261012_081938
+  Per-window wait: eval_per_window_wait.png
+  Plots       : /home/jp_abreu/DRL-Project/results/kestrel/evaluation/plots23_20261012_081938
+
+  Total time  : 174.6 min
+
+============================================================================
+STRATIFIED EVALUATION COMPLETE - PPO / DQN vs Baselines
+============================================================================
+  OK in 10506s  (min jobs completed: 19973)
+  Checkpoint: /home/jp_abreu/DRL-Project/checkpoints/ppo_kestrel_v6/PPO_kestrel-scheduler_109a3_00000_0_2026-08-02_01-21-11/checkpoint_000019/policies/default_policy/policy_state.pkl
+
+========================================================
+SWEEP COMPLETE  2026-10-12 11:14:08
+Logs: /home/jp_abreu/analyse_logs/kestrel/test/run_175994
+All 6 configs OK.

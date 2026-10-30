@@ -1,0 +1,2700 @@
+
+====================================================================================================
+Simulation Time:    0.05 days  |  Pending:    1  |  Running:  13  |  Completed:     37
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard        1613      0       115        3226         -
+   large            287      1         0         575         -
+   huge              46      1         1          93         -
+   gpu               50      0         0         100       100
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:     1  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:   15.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'standard/half', 'large/full', 'large/half', 'huge/full', 'huge/half', 'gpu/full', 'gpu/half']
+   CHOSEN -> STANDARD/HALF  optimal  [fills mixed node]
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%       1613n
+   standard/half              48 GB     37.5 GB       22.0%       3227hs  <- chosen (optimal)
+   large/full                192 GB     37.5 GB       80.5%        287n
+   large/half                 96 GB     37.5 GB       61.0%        575hs
+   huge/full                 768 GB     37.5 GB       95.1%         46n
+   huge/half                 384 GB     37.5 GB       90.2%         93hs
+   gpu/full                  768 GB     37.5 GB       95.1%         50n
+   gpu/half                  384 GB     37.5 GB       90.2%        100hs
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.05 days  |  Pending:    1  |  Running:  62  |  Completed:     38
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard        1415      0       313        2830         -
+   large            287      1         0         575         -
+   huge              46      1         1          93         -
+   gpu               50      0         0         100       100
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    4  |  Cores:   144  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:   24.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'large/full', 'huge/full', 'gpu/full']
+   CHOSEN -> STANDARD/FULL  optimal
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full             384 GB     37.5 GB       90.2%       1419n  <- chosen (optimal)
+   standard/half              48 GB     37.5 GB       22.0%       2838hs  (ineligible)
+   large/full                768 GB     37.5 GB       95.1%        287n
+   large/half                 96 GB     37.5 GB       61.0%        575hs  (ineligible)
+   huge/full                3072 GB     37.5 GB       98.8%         46n
+   huge/half                 384 GB     37.5 GB       90.2%         93hs  (ineligible)
+   gpu/full                 3072 GB     37.5 GB       98.8%         50n
+   gpu/half                  384 GB     37.5 GB       90.2%        100hs  (ineligible)
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.06 days  |  Pending:    1  |  Running: 111  |  Completed:     39
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard        1225      1       502        2451         -
+   large            287      1         0         575         -
+   huge              46      1         1          93         -
+   gpu               50      0         0         100       100
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    4  |  Cores:   144  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:   24.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'large/full', 'huge/full', 'gpu/full']
+   CHOSEN -> STANDARD/FULL  optimal
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full             384 GB     37.5 GB       90.2%       1229n  <- chosen (optimal)
+   standard/half              48 GB     37.5 GB       22.0%       2459hs  (ineligible)
+   large/full                768 GB     37.5 GB       95.1%        287n
+   large/half                 96 GB     37.5 GB       61.0%        575hs  (ineligible)
+   huge/full                3072 GB     37.5 GB       98.8%         46n
+   huge/half                 384 GB     37.5 GB       90.2%         93hs  (ineligible)
+   gpu/full                 3072 GB     37.5 GB       98.8%         50n
+   gpu/half                  384 GB     37.5 GB       90.2%        100hs  (ineligible)
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.08 days  |  Pending:    5  |  Running: 159  |  Completed:     41
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard        1103      0       625        2206         -
+   large            288      0         0         576         -
+   huge              46      1         1          93         -
+   gpu               50      0         0         100       100
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:     1  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:   30.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'standard/half', 'large/full', 'large/half', 'huge/full', 'huge/half', 'gpu/full', 'gpu/half']
+   CHOSEN -> STANDARD/HALF  optimal  [fills mixed node]
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%       1103n
+   standard/half              48 GB     37.5 GB       22.0%       2207hs  <- chosen (optimal)
+   large/full                192 GB     37.5 GB       80.5%        288n
+   large/half                 96 GB     37.5 GB       61.0%        576hs
+   huge/full                 768 GB     37.5 GB       95.1%         46n
+   huge/half                 384 GB     37.5 GB       90.2%         93hs
+   gpu/full                  768 GB     37.5 GB       95.1%         50n
+   gpu/half                  384 GB     37.5 GB       90.2%        100hs
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.08 days  |  Pending:    3  |  Running: 164  |  Completed:     86
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard        1100      1       627        2201         -
+   large            288      0         0         576         -
+   huge              46      1         1          93         -
+   gpu               50      0         0         100       100
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:     1  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:   30.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'standard/half', 'large/full', 'large/half', 'huge/full', 'huge/half', 'gpu/full', 'gpu/half']
+   CHOSEN -> STANDARD/HALF  optimal  [fills mixed node]
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%       1100n
+   standard/half              48 GB     37.5 GB       22.0%       2202hs  <- chosen (optimal)
+   large/full                192 GB     37.5 GB       80.5%        288n
+   large/half                 96 GB     37.5 GB       61.0%        576hs
+   huge/full                 768 GB     37.5 GB       95.1%         46n
+   huge/half                 384 GB     37.5 GB       90.2%         93hs
+   gpu/full                  768 GB     37.5 GB       95.1%         50n
+   gpu/half                  384 GB     37.5 GB       90.2%        100hs
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.08 days  |  Pending:    2  |  Running: 195  |  Completed:    105
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard        1098      0       630        2196         -
+   large            275      0        13         550         -
+   huge              46      1         1          93         -
+   gpu               50      0         0         100       100
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:     1  |  GPUs:   0  |  Mem:    76.0 GB  |  Walltime:    4.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'large/full', 'large/half', 'huge/full', 'huge/half', 'gpu/full', 'gpu/half']
+   CHOSEN -> LARGE/HALF sub-optimal  (best: standard/full)  [fills mixed node]
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     76.0 GB       20.8%       1098n  <- best
+   standard/half              48 GB     76.0 GB        0.0%       2196hs  (ineligible)
+   large/full                192 GB     76.0 GB       60.4%        275n
+   large/half                 96 GB     76.0 GB       20.8%        551hs  <- chosen (sub-opt)
+   huge/full                 768 GB     76.0 GB       90.1%         46n
+   huge/half                 384 GB     76.0 GB       80.2%         93hs
+   gpu/full                  768 GB     76.0 GB       90.1%         50n
+   gpu/half                  384 GB     76.0 GB       80.2%        100hs
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.08 days  |  Pending:    2  |  Running: 223  |  Completed:    127
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard        1099      0       629        2198         -
+   large            260      0        28         520         -
+   huge              46      1         1          93         -
+   gpu               50      0         0         100       100
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:     1  |  GPUs:   0  |  Mem:    76.0 GB  |  Walltime:    4.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'large/full', 'large/half', 'huge/full', 'huge/half', 'gpu/full', 'gpu/half']
+   CHOSEN -> LARGE/HALF sub-optimal  (best: standard/full)  [fills mixed node]
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     76.0 GB       20.8%       1099n  <- best
+   standard/half              48 GB     76.0 GB        0.0%       2198hs  (ineligible)
+   large/full                192 GB     76.0 GB       60.4%        260n
+   large/half                 96 GB     76.0 GB       20.8%        521hs  <- chosen (sub-opt)
+   huge/full                 768 GB     76.0 GB       90.1%         46n
+   huge/half                 384 GB     76.0 GB       80.2%         93hs
+   gpu/full                  768 GB     76.0 GB       90.1%         50n
+   gpu/half                  384 GB     76.0 GB       80.2%        100hs
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.08 days  |  Pending:    9  |  Running: 255  |  Completed:    145
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard        1098      1       629        2197         -
+   large            244      1        43         489         -
+   huge              46      1         1          93         -
+   gpu               50      0         0         100       100
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:     1  |  GPUs:   0  |  Mem:    76.0 GB  |  Walltime:    4.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'large/full', 'large/half', 'huge/full', 'huge/half', 'gpu/full', 'gpu/half']
+   CHOSEN -> LARGE/HALF sub-optimal  (best: standard/full)
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     76.0 GB       20.8%       1098n  <- best
+   standard/half              48 GB     76.0 GB        0.0%       2197hs  (ineligible)
+   large/full                192 GB     76.0 GB       60.4%        245n
+   large/half                 96 GB     76.0 GB       20.8%        490hs  <- chosen (sub-opt)
+   huge/full                 768 GB     76.0 GB       90.1%         46n
+   huge/half                 384 GB     76.0 GB       80.2%         93hs
+   gpu/full                  768 GB     76.0 GB       90.1%         50n
+   gpu/half                  384 GB     76.0 GB       80.2%        100hs
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.08 days  |  Pending:    2  |  Running: 268  |  Completed:    182
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard        1097      1       630        2195         -
+   large            239      0        49         478         -
+   huge              46      1         1          93         -
+   gpu               50      0         0         100       100
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:     1  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:   30.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'standard/half', 'large/full', 'large/half', 'huge/full', 'huge/half', 'gpu/full', 'gpu/half']
+   CHOSEN -> STANDARD/HALF  optimal  [fills mixed node]
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%       1097n
+   standard/half              48 GB     37.5 GB       22.0%       2196hs  <- chosen (optimal)
+   large/full                192 GB     37.5 GB       80.5%        239n
+   large/half                 96 GB     37.5 GB       61.0%        478hs
+   huge/full                 768 GB     37.5 GB       95.1%         46n
+   huge/half                 384 GB     37.5 GB       90.2%         93hs
+   gpu/full                  768 GB     37.5 GB       95.1%         50n
+   gpu/half                  384 GB     37.5 GB       90.2%        100hs
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.08 days  |  Pending:   12  |  Running: 278  |  Completed:    222
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard        1098      4       626        2200         -
+   large            231      1        56         463         -
+   huge              46      1         1          93         -
+   gpu               50      0         0         100       100
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:     1  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:   30.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'standard/half', 'large/full', 'large/half', 'huge/full', 'huge/half', 'gpu/full', 'gpu/half']
+   CHOSEN -> STANDARD/HALF  optimal  [fills mixed node]
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%       1098n
+   standard/half              48 GB     37.5 GB       22.0%       2201hs  <- chosen (optimal)
+   large/full                192 GB     37.5 GB       80.5%        231n
+   large/half                 96 GB     37.5 GB       61.0%        463hs
+   huge/full                 768 GB     37.5 GB       95.1%         46n
+   huge/half                 384 GB     37.5 GB       90.2%         93hs
+   gpu/full                  768 GB     37.5 GB       95.1%         50n
+   gpu/half                  384 GB     37.5 GB       90.2%        100hs
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.08 days  |  Pending:    6  |  Running: 313  |  Completed:    237
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard        1099      2       627        2200         -
+   large            214      0        74         428         -
+   huge              46      1         1          93         -
+   gpu               50      0         0         100       100
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:     1  |  GPUs:   0  |  Mem:    76.0 GB  |  Walltime:    4.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'large/full', 'large/half', 'huge/full', 'huge/half', 'gpu/full', 'gpu/half']
+   CHOSEN -> LARGE/HALF sub-optimal  (best: standard/full)  [fills mixed node]
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     76.0 GB       20.8%       1099n  <- best
+   standard/half              48 GB     76.0 GB        0.0%       2200hs  (ineligible)
+   large/full                192 GB     76.0 GB       60.4%        214n
+   large/half                 96 GB     76.0 GB       20.8%        429hs  <- chosen (sub-opt)
+   huge/full                 768 GB     76.0 GB       90.1%         46n
+   huge/half                 384 GB     76.0 GB       80.2%         93hs
+   gpu/full                  768 GB     76.0 GB       90.1%         50n
+   gpu/half                  384 GB     76.0 GB       80.2%        100hs
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.08 days  |  Pending:    4  |  Running: 344  |  Completed:    256
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard        1099      1       628        2199         -
+   large            199      0        89         398         -
+   huge              46      1         1          93         -
+   gpu               50      0         0         100       100
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:     1  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:   30.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'standard/half', 'large/full', 'large/half', 'huge/full', 'huge/half', 'gpu/full', 'gpu/half']
+   CHOSEN -> STANDARD/HALF  optimal  [fills mixed node]
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%       1099n
+   standard/half              48 GB     37.5 GB       22.0%       2200hs  <- chosen (optimal)
+   large/full                192 GB     37.5 GB       80.5%        199n
+   large/half                 96 GB     37.5 GB       61.0%        398hs
+   huge/full                 768 GB     37.5 GB       95.1%         46n
+   huge/half                 384 GB     37.5 GB       90.2%         93hs
+   gpu/full                  768 GB     37.5 GB       95.1%         50n
+   gpu/half                  384 GB     37.5 GB       90.2%        100hs
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.08 days  |  Pending:    3  |  Running: 364  |  Completed:    286
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard        1098      3       627        2199         -
+   large            189      0        99         378         -
+   huge              46      1         1          93         -
+   gpu               50      0         0         100       100
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:     1  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:   30.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'standard/half', 'large/full', 'large/half', 'huge/full', 'huge/half', 'gpu/full', 'gpu/half']
+   CHOSEN -> STANDARD/HALF  optimal  [fills mixed node]
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%       1098n
+   standard/half              48 GB     37.5 GB       22.0%       2200hs  <- chosen (optimal)
+   large/full                192 GB     37.5 GB       80.5%        189n
+   large/half                 96 GB     37.5 GB       61.0%        378hs
+   huge/full                 768 GB     37.5 GB       95.1%         46n
+   huge/half                 384 GB     37.5 GB       90.2%         93hs
+   gpu/full                  768 GB     37.5 GB       95.1%         50n
+   gpu/half                  384 GB     37.5 GB       90.2%        100hs
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.09 days  |  Pending:    8  |  Running: 364  |  Completed:    336
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard        1087      0       641        2174         -
+   large            189      0        99         378         -
+   huge              46      1         1          93         -
+   gpu               49      0         1          98        98
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:     1  |  GPUs:   0  |  Mem:    39.6 GB  |  Walltime:   48.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'standard/half', 'large/full', 'large/half', 'huge/full', 'huge/half', 'gpu/full', 'gpu/half']
+   CHOSEN -> STANDARD/HALF  optimal  [fills mixed node]
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     39.6 GB       58.8%       1087n
+   standard/half              48 GB     39.6 GB       17.6%       2175hs  <- chosen (optimal)
+   large/full                192 GB     39.6 GB       79.4%        189n
+   large/half                 96 GB     39.6 GB       58.8%        378hs
+   huge/full                 768 GB     39.6 GB       94.9%         46n
+   huge/half                 384 GB     39.6 GB       89.7%         93hs
+   gpu/full                  768 GB     39.6 GB       94.9%         49n
+   gpu/half                  384 GB     39.6 GB       89.7%         98hs
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.11 days  |  Pending:    1  |  Running: 383  |  Completed:    367
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard        1081      2       645        2164         -
+   large            186      0       102         372         -
+   huge              46      1         1          93         -
+   gpu               45      0         5          90        90
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    4  |  Cores:     4  |  GPUs:   8  |  Mem:   330.3 GB  |  Walltime:   24.0h  |  Age:   0.0h
+   Eligible: ['gpu/full']
+   CHOSEN -> GPU/FULL  optimal
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full             384 GB    330.3 GB       14.0%       1081n  (ineligible)
+   standard/half              48 GB    330.3 GB        0.0%       2164hs  (ineligible)
+   large/full                768 GB    330.3 GB       57.0%        186n  (ineligible)
+   large/half                 96 GB    330.3 GB        0.0%        372hs  (ineligible)
+   huge/full                3072 GB    330.3 GB       89.2%         46n  (ineligible)
+   huge/half                 384 GB    330.3 GB       14.0%         93hs  (ineligible)
+   gpu/full                 3072 GB    330.3 GB       89.2%         49n  <- chosen (optimal)
+   gpu/half                  384 GB    330.3 GB       14.0%         98hs  (ineligible)
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.15 days  |  Pending:    1  |  Running: 405  |  Completed:    395
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard        1075      2       651        2152         -
+   large            186      0       102         372         -
+   huge              46      1         1          93         -
+   gpu               25      0        25          50        50
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    5  |  Cores:   180  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:   30.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'large/full', 'huge/full', 'gpu/full']
+   CHOSEN -> STANDARD/FULL  optimal
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full             480 GB     37.5 GB       92.2%       1056n  <- chosen (optimal)
+   standard/half              48 GB     37.5 GB       22.0%       2113hs  (ineligible)
+   large/full                960 GB     37.5 GB       96.1%        186n
+   large/half                 96 GB     37.5 GB       61.0%        372hs  (ineligible)
+   huge/full                3840 GB     37.5 GB       99.0%         46n
+   huge/half                 384 GB     37.5 GB       90.2%         93hs  (ineligible)
+   gpu/full                 3840 GB     37.5 GB       99.0%         25n
+   gpu/half                  384 GB     37.5 GB       90.2%         50hs  (ineligible)
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.16 days  |  Pending:    8  |  Running: 447  |  Completed:    403
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard        1046      1       681        2093         -
+   large            186      6        96         378         -
+   huge              46      1         1          93         -
+   gpu               25      0        25          50        50
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:     1  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:    3.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'standard/half', 'large/full', 'large/half', 'huge/full', 'huge/half', 'gpu/full', 'gpu/half']
+   CHOSEN -> STANDARD/HALF  optimal
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%       1047n
+   standard/half              48 GB     37.5 GB       22.0%       2094hs  <- chosen (optimal)
+   large/full                192 GB     37.5 GB       80.5%        186n
+   large/half                 96 GB     37.5 GB       61.0%        378hs
+   huge/full                 768 GB     37.5 GB       95.1%         46n
+   huge/half                 384 GB     37.5 GB       90.2%         93hs
+   gpu/full                  768 GB     37.5 GB       95.1%         25n
+   gpu/half                  384 GB     37.5 GB       90.2%         50hs
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.16 days  |  Pending:    4  |  Running: 496  |  Completed:    404
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard        1022      0       706        2044         -
+   large            186      7        95         379         -
+   huge              46      1         1          93         -
+   gpu               23      0        27          46        46
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:     1  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:    3.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'standard/half', 'large/full', 'large/half', 'huge/full', 'huge/half', 'gpu/full', 'gpu/half']
+   CHOSEN -> STANDARD/HALF  optimal  [fills mixed node]
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%       1022n
+   standard/half              48 GB     37.5 GB       22.0%       2045hs  <- chosen (optimal)
+   large/full                192 GB     37.5 GB       80.5%        186n
+   large/half                 96 GB     37.5 GB       61.0%        378hs
+   huge/full                 768 GB     37.5 GB       95.1%         46n
+   huge/half                 384 GB     37.5 GB       90.2%         93hs
+   gpu/full                  768 GB     37.5 GB       95.1%         23n
+   gpu/half                  384 GB     37.5 GB       90.2%         46hs
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.16 days  |  Pending:    4  |  Running: 545  |  Completed:    405
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard         997      1       730        1995         -
+   large            186      8        94         380         -
+   huge              46      1         1          93         -
+   gpu               21      0        29          42        42
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:     1  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:    3.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'standard/half', 'large/full', 'large/half', 'huge/full', 'huge/half', 'gpu/full', 'gpu/half']
+   CHOSEN -> STANDARD/HALF  optimal
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%        998n
+   standard/half              48 GB     37.5 GB       22.0%       1996hs  <- chosen (optimal)
+   large/full                192 GB     37.5 GB       80.5%        186n
+   large/half                 96 GB     37.5 GB       61.0%        380hs
+   huge/full                 768 GB     37.5 GB       95.1%         46n
+   huge/half                 384 GB     37.5 GB       90.2%         93hs
+   gpu/full                  768 GB     37.5 GB       95.1%         21n
+   gpu/half                  384 GB     37.5 GB       90.2%         42hs
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.16 days  |  Pending:    5  |  Running: 595  |  Completed:    405
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard         972      1       755        1945         -
+   large            186      8        94         380         -
+   huge              46      1         1          93         -
+   gpu               21      0        29          42        42
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:     1  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:    3.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'standard/half', 'large/full', 'large/half', 'huge/full', 'huge/half', 'gpu/full', 'gpu/half']
+   CHOSEN -> STANDARD/HALF  optimal
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%        973n
+   standard/half              48 GB     37.5 GB       22.0%       1946hs  <- chosen (optimal)
+   large/full                192 GB     37.5 GB       80.5%        186n
+   large/half                 96 GB     37.5 GB       61.0%        380hs
+   huge/full                 768 GB     37.5 GB       95.1%         46n
+   huge/half                 384 GB     37.5 GB       90.2%         93hs
+   gpu/full                  768 GB     37.5 GB       95.1%         21n
+   gpu/half                  384 GB     37.5 GB       90.2%         42hs
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.16 days  |  Pending:    3  |  Running: 642  |  Completed:    408
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard         948      0       780        1896         -
+   large            187      8        93         382         -
+   huge              46      1         1          93         -
+   gpu               21      0        29          42        42
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:     1  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:    3.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'standard/half', 'large/full', 'large/half', 'huge/full', 'huge/half', 'gpu/full', 'gpu/half']
+   CHOSEN -> STANDARD/HALF  optimal  [fills mixed node]
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%        948n
+   standard/half              48 GB     37.5 GB       22.0%       1897hs  <- chosen (optimal)
+   large/full                192 GB     37.5 GB       80.5%        187n
+   large/half                 96 GB     37.5 GB       61.0%        382hs
+   huge/full                 768 GB     37.5 GB       95.1%         46n
+   huge/half                 384 GB     37.5 GB       90.2%         93hs
+   gpu/full                  768 GB     37.5 GB       95.1%         21n
+   gpu/half                  384 GB     37.5 GB       90.2%         42hs
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.16 days  |  Pending:    2  |  Running: 668  |  Completed:    432
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard         932      3       793        1867         -
+   large            187     11        90         385         -
+   huge              46      1         1          93         -
+   gpu               21      0        29          42        42
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:     1  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:    3.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'standard/half', 'large/full', 'large/half', 'huge/full', 'huge/half', 'gpu/full', 'gpu/half']
+   CHOSEN -> STANDARD/HALF  optimal  [fills mixed node]
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%        932n
+   standard/half              48 GB     37.5 GB       22.0%       1868hs  <- chosen (optimal)
+   large/full                192 GB     37.5 GB       80.5%        187n
+   large/half                 96 GB     37.5 GB       61.0%        385hs
+   huge/full                 768 GB     37.5 GB       95.1%         46n
+   huge/half                 384 GB     37.5 GB       90.2%         93hs
+   gpu/full                  768 GB     37.5 GB       95.1%         21n
+   gpu/half                  384 GB     37.5 GB       90.2%         42hs
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.16 days  |  Pending:    1  |  Running: 679  |  Completed:    471
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard         928      1       799        1857         -
+   large            187     13        88         387         -
+   huge              46      1         1          93         -
+   gpu               21      0        29          42        42
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:     1  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:    3.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'standard/half', 'large/full', 'large/half', 'huge/full', 'huge/half', 'gpu/full', 'gpu/half']
+   CHOSEN -> STANDARD/HALF  optimal
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%        929n
+   standard/half              48 GB     37.5 GB       22.0%       1858hs  <- chosen (optimal)
+   large/full                192 GB     37.5 GB       80.5%        187n
+   large/half                 96 GB     37.5 GB       61.0%        387hs
+   huge/full                 768 GB     37.5 GB       95.1%         46n
+   huge/half                 384 GB     37.5 GB       90.2%         93hs
+   gpu/full                  768 GB     37.5 GB       95.1%         21n
+   gpu/half                  384 GB     37.5 GB       90.2%         42hs
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.16 days  |  Pending:    5  |  Running: 712  |  Completed:    488
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard         909      0       819        1818         -
+   large            188     17        83         393         -
+   huge              46      1         1          93         -
+   gpu               21      0        29          42        42
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:     1  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:    3.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'standard/half', 'large/full', 'large/half', 'huge/full', 'huge/half', 'gpu/full', 'gpu/half']
+   CHOSEN -> STANDARD/HALF  optimal  [fills mixed node]
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%        909n
+   standard/half              48 GB     37.5 GB       22.0%       1819hs  <- chosen (optimal)
+   large/full                192 GB     37.5 GB       80.5%        188n
+   large/half                 96 GB     37.5 GB       61.0%        393hs
+   huge/full                 768 GB     37.5 GB       95.1%         46n
+   huge/half                 384 GB     37.5 GB       90.2%         93hs
+   gpu/full                  768 GB     37.5 GB       95.1%         21n
+   gpu/half                  384 GB     37.5 GB       90.2%         42hs
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.16 days  |  Pending:    5  |  Running: 745  |  Completed:    505
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard         889      0       839        1778         -
+   large            188     24        76         400         -
+   huge              46      1         1          93         -
+   gpu               21      0        29          42        42
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:     1  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:    3.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'standard/half', 'large/full', 'large/half', 'huge/full', 'huge/half', 'gpu/full', 'gpu/half']
+   CHOSEN -> STANDARD/HALF  optimal  [fills mixed node]
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%        889n
+   standard/half              48 GB     37.5 GB       22.0%       1779hs  <- chosen (optimal)
+   large/full                192 GB     37.5 GB       80.5%        188n
+   large/half                 96 GB     37.5 GB       61.0%        399hs
+   huge/full                 768 GB     37.5 GB       95.1%         46n
+   huge/half                 384 GB     37.5 GB       90.2%         93hs
+   gpu/full                  768 GB     37.5 GB       95.1%         21n
+   gpu/half                  384 GB     37.5 GB       90.2%         42hs
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.18 days  |  Pending:    9  |  Running: 209  |  Completed:   1091
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard        1058      6       664        2122         -
+   large            285      0         3         570         -
+   huge              46      1         1          93         -
+   gpu               24      0        26          48        48
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    5  |  Cores:   180  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:    8.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'large/full', 'huge/full', 'gpu/full']
+   CHOSEN -> STANDARD/FULL  optimal
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full             480 GB     37.5 GB       92.2%       1063n  <- chosen (optimal)
+   standard/half              48 GB     37.5 GB       22.0%       2132hs  (ineligible)
+   large/full                960 GB     37.5 GB       96.1%        285n
+   large/half                 96 GB     37.5 GB       61.0%        570hs  (ineligible)
+   huge/full                3840 GB     37.5 GB       99.0%         46n
+   huge/half                 384 GB     37.5 GB       90.2%         93hs  (ineligible)
+   gpu/full                 3840 GB     37.5 GB       99.0%         24n
+   gpu/half                  384 GB     37.5 GB       90.2%         48hs  (ineligible)
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.19 days  |  Pending:  134  |  Running: 238  |  Completed:   1112
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard         970      1       757        1941         -
+   large            285      0         3         570         -
+   huge              46      1         1          93         -
+   gpu               32      0        18          64        64
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:     1  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:    2.4h  |  Age:   0.0h
+   Eligible: ['standard/full', 'standard/half', 'large/full', 'large/half', 'huge/full', 'huge/half', 'gpu/full', 'gpu/half']
+   CHOSEN -> STANDARD/HALF  optimal
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%        971n
+   standard/half              48 GB     37.5 GB       22.0%       1942hs  <- chosen (optimal)
+   large/full                192 GB     37.5 GB       80.5%        285n
+   large/half                 96 GB     37.5 GB       61.0%        570hs
+   huge/full                 768 GB     37.5 GB       95.1%         46n
+   huge/half                 384 GB     37.5 GB       90.2%         93hs
+   gpu/full                  768 GB     37.5 GB       95.1%         32n
+   gpu/half                  384 GB     37.5 GB       90.2%         64hs
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.19 days  |  Pending:   84  |  Running: 288  |  Completed:   1112
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard         914      0       814        1828         -
+   large            285      0         3         570         -
+   huge              46      1         1          93         -
+   gpu               32      0        18          64        64
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:     1  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:    2.4h  |  Age:   0.0h
+   Eligible: ['standard/full', 'standard/half', 'large/full', 'large/half', 'huge/full', 'huge/half', 'gpu/full', 'gpu/half']
+   CHOSEN -> STANDARD/HALF  optimal  [fills mixed node]
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%        914n
+   standard/half              48 GB     37.5 GB       22.0%       1829hs  <- chosen (optimal)
+   large/full                192 GB     37.5 GB       80.5%        285n
+   large/half                 96 GB     37.5 GB       61.0%        570hs
+   huge/full                 768 GB     37.5 GB       95.1%         46n
+   huge/half                 384 GB     37.5 GB       90.2%         93hs
+   gpu/full                  768 GB     37.5 GB       95.1%         32n
+   gpu/half                  384 GB     37.5 GB       90.2%         64hs
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.19 days  |  Pending:   34  |  Running: 338  |  Completed:   1112
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard         887      1       840        1775         -
+   large            285      0         3         570         -
+   huge              46      1         1          93         -
+   gpu               32      0        18          64        64
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:     1  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:    2.4h  |  Age:   0.0h
+   Eligible: ['standard/full', 'standard/half', 'large/full', 'large/half', 'huge/full', 'huge/half', 'gpu/full', 'gpu/half']
+   CHOSEN -> STANDARD/HALF  optimal
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%        888n
+   standard/half              48 GB     37.5 GB       22.0%       1776hs  <- chosen (optimal)
+   large/full                192 GB     37.5 GB       80.5%        285n
+   large/half                 96 GB     37.5 GB       61.0%        570hs
+   huge/full                 768 GB     37.5 GB       95.1%         46n
+   huge/half                 384 GB     37.5 GB       90.2%         93hs
+   gpu/full                  768 GB     37.5 GB       95.1%         32n
+   gpu/half                  384 GB     37.5 GB       90.2%         64hs
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.22 days  |  Pending:    3  |  Running: 197  |  Completed:   1303
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard        1041      5       682        2087         -
+   large            285      0         3         570         -
+   huge              46      1         1          93         -
+   gpu               37      0        13          74        74
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:     1  |  GPUs:   0  |  Mem:    39.6 GB  |  Walltime:    1.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'standard/half', 'large/full', 'large/half', 'huge/full', 'huge/half', 'gpu/full', 'gpu/half']
+   CHOSEN -> STANDARD/HALF  optimal  [fills mixed node]
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     39.6 GB       58.8%       1041n
+   standard/half              48 GB     39.6 GB       17.6%       2088hs  <- chosen (optimal)
+   large/full                192 GB     39.6 GB       79.4%        285n
+   large/half                 96 GB     39.6 GB       58.8%        570hs
+   huge/full                 768 GB     39.6 GB       94.9%         46n
+   huge/half                 384 GB     39.6 GB       89.7%         93hs
+   gpu/full                  768 GB     39.6 GB       94.9%         37n
+   gpu/half                  384 GB     39.6 GB       89.7%         74hs
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.24 days  |  Pending:    2  |  Running: 220  |  Completed:   1330
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard         987      6       735        1980         -
+   large            285      0         3         570         -
+   huge              35      0        13          70         -
+   gpu               37      0        13          74        74
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:     1  |  GPUs:   0  |  Mem:    79.1 GB  |  Walltime:   24.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'large/full', 'large/half', 'huge/full', 'huge/half', 'gpu/full', 'gpu/half']
+   CHOSEN -> HUGE/HALF sub-optimal  (best: standard/full)  [fills mixed node]
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     79.1 GB       17.6%        987n  <- best
+   standard/half              48 GB     79.1 GB        0.0%       1980hs  (ineligible)
+   large/full                192 GB     79.1 GB       58.8%        285n
+   large/half                 96 GB     79.1 GB       17.6%        570hs
+   huge/full                 768 GB     79.1 GB       89.7%         35n
+   huge/half                 384 GB     79.1 GB       79.4%         71hs  <- chosen (sub-opt)
+   gpu/full                  768 GB     79.1 GB       89.7%         37n
+   gpu/half                  384 GB     79.1 GB       79.4%         74hs
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.27 days  |  Pending:    9  |  Running: 259  |  Completed:   1341
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard         926      6       796        1858         -
+   large            284      1         3         569         -
+   huge              34      1        13          69         -
+   gpu               37      0        13          74        74
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:    36  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:   20.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'large/full', 'huge/full', 'gpu/full']
+   CHOSEN -> STANDARD/FULL  optimal
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%        927n  <- chosen (optimal)
+   standard/half              48 GB     37.5 GB       22.0%       1860hs  (ineligible)
+   large/full                192 GB     37.5 GB       80.5%        284n
+   large/half                 96 GB     37.5 GB       61.0%        569hs  (ineligible)
+   huge/full                 768 GB     37.5 GB       95.1%         34n
+   huge/half                 384 GB     37.5 GB       90.2%         69hs  (ineligible)
+   gpu/full                  768 GB     37.5 GB       95.1%         37n
+   gpu/half                  384 GB     37.5 GB       90.2%         74hs  (ineligible)
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.27 days  |  Pending:    3  |  Running: 253  |  Completed:   1397
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard         932      6       790        1870         -
+   large            284      1         3         569         -
+   huge              34      1        13          69         -
+   gpu               37      0        13          74        74
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:    36  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:   20.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'large/full', 'huge/full', 'gpu/full']
+   CHOSEN -> STANDARD/FULL  optimal
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%        933n  <- chosen (optimal)
+   standard/half              48 GB     37.5 GB       22.0%       1872hs  (ineligible)
+   large/full                192 GB     37.5 GB       80.5%        284n
+   large/half                 96 GB     37.5 GB       61.0%        569hs  (ineligible)
+   huge/full                 768 GB     37.5 GB       95.1%         34n
+   huge/half                 384 GB     37.5 GB       90.2%         69hs  (ineligible)
+   gpu/full                  768 GB     37.5 GB       95.1%         37n
+   gpu/half                  384 GB     37.5 GB       90.2%         74hs  (ineligible)
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.27 days  |  Pending:    4  |  Running: 250  |  Completed:   1450
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard         935      6       787        1876         -
+   large            284      1         3         569         -
+   huge              34      1        13          69         -
+   gpu               37      0        13          74        74
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:    36  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:   20.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'large/full', 'huge/full', 'gpu/full']
+   CHOSEN -> STANDARD/FULL  optimal
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%        936n  <- chosen (optimal)
+   standard/half              48 GB     37.5 GB       22.0%       1878hs  (ineligible)
+   large/full                192 GB     37.5 GB       80.5%        284n
+   large/half                 96 GB     37.5 GB       61.0%        569hs  (ineligible)
+   huge/full                 768 GB     37.5 GB       95.1%         34n
+   huge/half                 384 GB     37.5 GB       90.2%         69hs  (ineligible)
+   gpu/full                  768 GB     37.5 GB       95.1%         37n
+   gpu/half                  384 GB     37.5 GB       90.2%         74hs  (ineligible)
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.27 days  |  Pending:    2  |  Running: 257  |  Completed:   1493
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard         928      6       794        1862         -
+   large            284      1         3         569         -
+   huge              34      1        13          69         -
+   gpu               37      0        13          74        74
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:    36  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:   20.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'large/full', 'huge/full', 'gpu/full']
+   CHOSEN -> STANDARD/FULL  optimal
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%        929n  <- chosen (optimal)
+   standard/half              48 GB     37.5 GB       22.0%       1864hs  (ineligible)
+   large/full                192 GB     37.5 GB       80.5%        284n
+   large/half                 96 GB     37.5 GB       61.0%        569hs  (ineligible)
+   huge/full                 768 GB     37.5 GB       95.1%         34n
+   huge/half                 384 GB     37.5 GB       90.2%         69hs  (ineligible)
+   gpu/full                  768 GB     37.5 GB       95.1%         37n
+   gpu/half                  384 GB     37.5 GB       90.2%         74hs  (ineligible)
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.27 days  |  Pending:    1  |  Running: 251  |  Completed:   1549
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard         934      6       788        1874         -
+   large            284      1         3         569         -
+   huge              34      1        13          69         -
+   gpu               37      0        13          74        74
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:    36  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:   20.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'large/full', 'huge/full', 'gpu/full']
+   CHOSEN -> STANDARD/FULL  optimal
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%        935n  <- chosen (optimal)
+   standard/half              48 GB     37.5 GB       22.0%       1876hs  (ineligible)
+   large/full                192 GB     37.5 GB       80.5%        284n
+   large/half                 96 GB     37.5 GB       61.0%        569hs  (ineligible)
+   huge/full                 768 GB     37.5 GB       95.1%         34n
+   huge/half                 384 GB     37.5 GB       90.2%         69hs  (ineligible)
+   gpu/full                  768 GB     37.5 GB       95.1%         37n
+   gpu/half                  384 GB     37.5 GB       90.2%         74hs  (ineligible)
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.27 days  |  Pending:    3  |  Running: 258  |  Completed:   1592
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard         927      6       795        1860         -
+   large            284      1         3         569         -
+   huge              34      1        13          69         -
+   gpu               37      0        13          74        74
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:    36  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:   20.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'large/full', 'huge/full', 'gpu/full']
+   CHOSEN -> STANDARD/FULL  optimal
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%        928n  <- chosen (optimal)
+   standard/half              48 GB     37.5 GB       22.0%       1862hs  (ineligible)
+   large/full                192 GB     37.5 GB       80.5%        284n
+   large/half                 96 GB     37.5 GB       61.0%        569hs  (ineligible)
+   huge/full                 768 GB     37.5 GB       95.1%         34n
+   huge/half                 384 GB     37.5 GB       90.2%         69hs  (ineligible)
+   gpu/full                  768 GB     37.5 GB       95.1%         37n
+   gpu/half                  384 GB     37.5 GB       90.2%         74hs  (ineligible)
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.27 days  |  Pending:    5  |  Running: 253  |  Completed:   1647
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard         932      6       790        1870         -
+   large            284      1         3         569         -
+   huge              34      1        13          69         -
+   gpu               37      0        13          74        74
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:    36  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:   20.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'large/full', 'huge/full', 'gpu/full']
+   CHOSEN -> STANDARD/FULL  optimal
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%        931n  <- chosen (optimal)
+   standard/half              48 GB     37.5 GB       22.0%       1868hs  (ineligible)
+   large/full                192 GB     37.5 GB       80.5%        284n
+   large/half                 96 GB     37.5 GB       61.0%        569hs  (ineligible)
+   huge/full                 768 GB     37.5 GB       95.1%         34n
+   huge/half                 384 GB     37.5 GB       90.2%         69hs  (ineligible)
+   gpu/full                  768 GB     37.5 GB       95.1%         37n
+   gpu/half                  384 GB     37.5 GB       90.2%         74hs  (ineligible)
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.27 days  |  Pending:    9  |  Running: 244  |  Completed:   1706
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard         941      6       781        1888         -
+   large            284      1         3         569         -
+   huge              34      1        13          69         -
+   gpu               37      0        13          74        74
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:    36  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:   20.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'large/full', 'huge/full', 'gpu/full']
+   CHOSEN -> STANDARD/FULL  optimal
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%        942n  <- chosen (optimal)
+   standard/half              48 GB     37.5 GB       22.0%       1890hs  (ineligible)
+   large/full                192 GB     37.5 GB       80.5%        284n
+   large/half                 96 GB     37.5 GB       61.0%        569hs  (ineligible)
+   huge/full                 768 GB     37.5 GB       95.1%         34n
+   huge/half                 384 GB     37.5 GB       90.2%         69hs  (ineligible)
+   gpu/full                  768 GB     37.5 GB       95.1%         37n
+   gpu/half                  384 GB     37.5 GB       90.2%         74hs  (ineligible)
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.27 days  |  Pending:    5  |  Running: 254  |  Completed:   1746
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard         931      6       791        1868         -
+   large            284      1         3         569         -
+   huge              34      1        13          69         -
+   gpu               37      0        13          74        74
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:    36  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:   20.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'large/full', 'huge/full', 'gpu/full']
+   CHOSEN -> STANDARD/FULL  optimal
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%        932n  <- chosen (optimal)
+   standard/half              48 GB     37.5 GB       22.0%       1870hs  (ineligible)
+   large/full                192 GB     37.5 GB       80.5%        284n
+   large/half                 96 GB     37.5 GB       61.0%        569hs  (ineligible)
+   huge/full                 768 GB     37.5 GB       95.1%         34n
+   huge/half                 384 GB     37.5 GB       90.2%         69hs  (ineligible)
+   gpu/full                  768 GB     37.5 GB       95.1%         37n
+   gpu/half                  384 GB     37.5 GB       90.2%         74hs  (ineligible)
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.27 days  |  Pending:    1  |  Running: 248  |  Completed:   1802
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard         937      6       785        1880         -
+   large            284      1         3         569         -
+   huge              34      1        13          69         -
+   gpu               37      0        13          74        74
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:    36  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:   20.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'large/full', 'huge/full', 'gpu/full']
+   CHOSEN -> STANDARD/FULL  optimal
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%        938n  <- chosen (optimal)
+   standard/half              48 GB     37.5 GB       22.0%       1882hs  (ineligible)
+   large/full                192 GB     37.5 GB       80.5%        284n
+   large/half                 96 GB     37.5 GB       61.0%        569hs  (ineligible)
+   huge/full                 768 GB     37.5 GB       95.1%         34n
+   huge/half                 384 GB     37.5 GB       90.2%         69hs  (ineligible)
+   gpu/full                  768 GB     37.5 GB       95.1%         37n
+   gpu/half                  384 GB     37.5 GB       90.2%         74hs  (ineligible)
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.27 days  |  Pending:    7  |  Running: 253  |  Completed:   1847
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard         932      6       790        1870         -
+   large            284      1         3         569         -
+   huge              34      1        13          69         -
+   gpu               37      0        13          74        74
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:    36  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:   20.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'large/full', 'huge/full', 'gpu/full']
+   CHOSEN -> STANDARD/FULL  optimal
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%        933n  <- chosen (optimal)
+   standard/half              48 GB     37.5 GB       22.0%       1872hs  (ineligible)
+   large/full                192 GB     37.5 GB       80.5%        284n
+   large/half                 96 GB     37.5 GB       61.0%        569hs  (ineligible)
+   huge/full                 768 GB     37.5 GB       95.1%         34n
+   huge/half                 384 GB     37.5 GB       90.2%         69hs  (ineligible)
+   gpu/full                  768 GB     37.5 GB       95.1%         37n
+   gpu/half                  384 GB     37.5 GB       90.2%         74hs  (ineligible)
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.27 days  |  Pending:    2  |  Running: 254  |  Completed:   1896
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard         931      6       791        1868         -
+   large            284      1         3         569         -
+   huge              34      1        13          69         -
+   gpu               37      0        13          74        74
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:    36  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:   20.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'large/full', 'huge/full', 'gpu/full']
+   CHOSEN -> STANDARD/FULL  optimal
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%        932n  <- chosen (optimal)
+   standard/half              48 GB     37.5 GB       22.0%       1870hs  (ineligible)
+   large/full                192 GB     37.5 GB       80.5%        284n
+   large/half                 96 GB     37.5 GB       61.0%        569hs  (ineligible)
+   huge/full                 768 GB     37.5 GB       95.1%         34n
+   huge/half                 384 GB     37.5 GB       90.2%         69hs  (ineligible)
+   gpu/full                  768 GB     37.5 GB       95.1%         37n
+   gpu/half                  384 GB     37.5 GB       90.2%         74hs  (ineligible)
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.27 days  |  Pending:    8  |  Running: 245  |  Completed:   1955
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard         940      6       782        1886         -
+   large            284      1         3         569         -
+   huge              34      1        13          69         -
+   gpu               37      0        13          74        74
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:    36  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:   20.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'large/full', 'huge/full', 'gpu/full']
+   CHOSEN -> STANDARD/FULL  optimal
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%        941n  <- chosen (optimal)
+   standard/half              48 GB     37.5 GB       22.0%       1888hs  (ineligible)
+   large/full                192 GB     37.5 GB       80.5%        284n
+   large/half                 96 GB     37.5 GB       61.0%        569hs  (ineligible)
+   huge/full                 768 GB     37.5 GB       95.1%         34n
+   huge/half                 384 GB     37.5 GB       90.2%         69hs  (ineligible)
+   gpu/full                  768 GB     37.5 GB       95.1%         37n
+   gpu/half                  384 GB     37.5 GB       90.2%         74hs  (ineligible)
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.27 days  |  Pending:    2  |  Running: 252  |  Completed:   1998
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard         933      6       789        1872         -
+   large            284      1         3         569         -
+   huge              34      1        13          69         -
+   gpu               37      0        13          74        74
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:    36  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:   20.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'large/full', 'huge/full', 'gpu/full']
+   CHOSEN -> STANDARD/FULL  optimal
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%        934n  <- chosen (optimal)
+   standard/half              48 GB     37.5 GB       22.0%       1874hs  (ineligible)
+   large/full                192 GB     37.5 GB       80.5%        284n
+   large/half                 96 GB     37.5 GB       61.0%        569hs  (ineligible)
+   huge/full                 768 GB     37.5 GB       95.1%         34n
+   huge/half                 384 GB     37.5 GB       90.2%         69hs  (ineligible)
+   gpu/full                  768 GB     37.5 GB       95.1%         37n
+   gpu/half                  384 GB     37.5 GB       90.2%         74hs  (ineligible)
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.27 days  |  Pending:    8  |  Running: 249  |  Completed:   2051
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard         936      6       786        1878         -
+   large            284      1         3         569         -
+   huge              34      1        13          69         -
+   gpu               37      0        13          74        74
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:    36  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:   20.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'large/full', 'huge/full', 'gpu/full']
+   CHOSEN -> STANDARD/FULL  optimal
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%        937n  <- chosen (optimal)
+   standard/half              48 GB     37.5 GB       22.0%       1880hs  (ineligible)
+   large/full                192 GB     37.5 GB       80.5%        284n
+   large/half                 96 GB     37.5 GB       61.0%        569hs  (ineligible)
+   huge/full                 768 GB     37.5 GB       95.1%         34n
+   huge/half                 384 GB     37.5 GB       90.2%         69hs  (ineligible)
+   gpu/full                  768 GB     37.5 GB       95.1%         37n
+   gpu/half                  384 GB     37.5 GB       90.2%         74hs  (ineligible)
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.27 days  |  Pending:    8  |  Running: 241  |  Completed:   2109
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard         944      6       778        1894         -
+   large            284      1         3         569         -
+   huge              34      1        13          69         -
+   gpu               37      0        13          74        74
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:    36  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:   20.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'large/full', 'huge/full', 'gpu/full']
+   CHOSEN -> STANDARD/FULL  optimal
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%        945n  <- chosen (optimal)
+   standard/half              48 GB     37.5 GB       22.0%       1896hs  (ineligible)
+   large/full                192 GB     37.5 GB       80.5%        284n
+   large/half                 96 GB     37.5 GB       61.0%        569hs  (ineligible)
+   huge/full                 768 GB     37.5 GB       95.1%         34n
+   huge/half                 384 GB     37.5 GB       90.2%         69hs  (ineligible)
+   gpu/full                  768 GB     37.5 GB       95.1%         37n
+   gpu/half                  384 GB     37.5 GB       90.2%         74hs  (ineligible)
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.27 days  |  Pending:    1  |  Running: 251  |  Completed:   2149
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard         934      6       788        1874         -
+   large            284      1         3         569         -
+   huge              34      1        13          69         -
+   gpu               37      0        13          74        74
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:    36  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:   20.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'large/full', 'huge/full', 'gpu/full']
+   CHOSEN -> STANDARD/FULL  optimal
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%        935n  <- chosen (optimal)
+   standard/half              48 GB     37.5 GB       22.0%       1876hs  (ineligible)
+   large/full                192 GB     37.5 GB       80.5%        284n
+   large/half                 96 GB     37.5 GB       61.0%        569hs  (ineligible)
+   huge/full                 768 GB     37.5 GB       95.1%         34n
+   huge/half                 384 GB     37.5 GB       90.2%         69hs  (ineligible)
+   gpu/full                  768 GB     37.5 GB       95.1%         37n
+   gpu/half                  384 GB     37.5 GB       90.2%         74hs  (ineligible)
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.27 days  |  Pending:    8  |  Running: 250  |  Completed:   2200
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard         935      6       787        1876         -
+   large            284      1         3         569         -
+   huge              34      1        13          69         -
+   gpu               37      0        13          74        74
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:    36  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:   20.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'large/full', 'huge/full', 'gpu/full']
+   CHOSEN -> STANDARD/FULL  optimal
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%        936n  <- chosen (optimal)
+   standard/half              48 GB     37.5 GB       22.0%       1878hs  (ineligible)
+   large/full                192 GB     37.5 GB       80.5%        284n
+   large/half                 96 GB     37.5 GB       61.0%        569hs  (ineligible)
+   huge/full                 768 GB     37.5 GB       95.1%         34n
+   huge/half                 384 GB     37.5 GB       90.2%         69hs  (ineligible)
+   gpu/full                  768 GB     37.5 GB       95.1%         37n
+   gpu/half                  384 GB     37.5 GB       90.2%         74hs  (ineligible)
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.27 days  |  Pending:    7  |  Running: 248  |  Completed:   2252
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard         937      6       785        1880         -
+   large            284      1         3         569         -
+   huge              34      1        13          69         -
+   gpu               37      0        13          74        74
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:    36  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:   20.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'large/full', 'huge/full', 'gpu/full']
+   CHOSEN -> STANDARD/FULL  optimal
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%        938n  <- chosen (optimal)
+   standard/half              48 GB     37.5 GB       22.0%       1882hs  (ineligible)
+   large/full                192 GB     37.5 GB       80.5%        284n
+   large/half                 96 GB     37.5 GB       61.0%        569hs  (ineligible)
+   huge/full                 768 GB     37.5 GB       95.1%         34n
+   huge/half                 384 GB     37.5 GB       90.2%         69hs  (ineligible)
+   gpu/full                  768 GB     37.5 GB       95.1%         37n
+   gpu/half                  384 GB     37.5 GB       90.2%         74hs  (ineligible)
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.33 days  |  Pending:    6  |  Running: 228  |  Completed:   2322
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard         862      3       863        1727         -
+   large            284      1         3         569         -
+   huge              42      3         3          87         -
+   gpu               48      0         2          96        96
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    2  |  Cores:    72  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:  120.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'large/full', 'huge/full', 'gpu/full']
+   CHOSEN -> STANDARD/FULL  optimal
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full             192 GB     37.5 GB       80.5%        864n  <- chosen (optimal)
+   standard/half              48 GB     37.5 GB       22.0%       1731hs  (ineligible)
+   large/full                384 GB     37.5 GB       90.2%        284n
+   large/half                 96 GB     37.5 GB       61.0%        569hs  (ineligible)
+   huge/full                1536 GB     37.5 GB       97.6%         42n
+   huge/half                 384 GB     37.5 GB       90.2%         87hs  (ineligible)
+   gpu/full                 1536 GB     37.5 GB       97.6%         48n
+   gpu/half                  384 GB     37.5 GB       90.2%         96hs  (ineligible)
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.40 days  |  Pending:    3  |  Running: 254  |  Completed:   2346
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard         871      2       855        1744         -
+   large            285      0         3         570         -
+   huge              46      0         2          92         -
+   gpu               48      0         2          96        96
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:    36  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:    4.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'large/full', 'huge/full', 'gpu/full']
+   CHOSEN -> STANDARD/FULL  optimal
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%        872n  <- chosen (optimal)
+   standard/half              48 GB     37.5 GB       22.0%       1746hs  (ineligible)
+   large/full                192 GB     37.5 GB       80.5%        285n
+   large/half                 96 GB     37.5 GB       61.0%        570hs  (ineligible)
+   huge/full                 768 GB     37.5 GB       95.1%         46n
+   huge/half                 384 GB     37.5 GB       90.2%         92hs  (ineligible)
+   gpu/full                  768 GB     37.5 GB       95.1%         48n
+   gpu/half                  384 GB     37.5 GB       90.2%         96hs  (ineligible)
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.40 days  |  Pending:    7  |  Running: 304  |  Completed:   2346
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard         821      2       905        1644         -
+   large            285      0         3         570         -
+   huge              46      0         2          92         -
+   gpu               48      0         2          96        96
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:    36  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:    4.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'large/full', 'huge/full', 'gpu/full']
+   CHOSEN -> STANDARD/FULL  optimal
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%        822n  <- chosen (optimal)
+   standard/half              48 GB     37.5 GB       22.0%       1646hs  (ineligible)
+   large/full                192 GB     37.5 GB       80.5%        285n
+   large/half                 96 GB     37.5 GB       61.0%        570hs  (ineligible)
+   huge/full                 768 GB     37.5 GB       95.1%         46n
+   huge/half                 384 GB     37.5 GB       90.2%         92hs  (ineligible)
+   gpu/full                  768 GB     37.5 GB       95.1%         48n
+   gpu/half                  384 GB     37.5 GB       90.2%         96hs  (ineligible)
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.40 days  |  Pending:    6  |  Running: 354  |  Completed:   2346
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard         771      2       955        1544         -
+   large            285      0         3         570         -
+   huge              46      0         2          92         -
+   gpu               48      0         2          96        96
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:    36  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:    4.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'large/full', 'huge/full', 'gpu/full']
+   CHOSEN -> STANDARD/FULL  optimal
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%        772n  <- chosen (optimal)
+   standard/half              48 GB     37.5 GB       22.0%       1546hs  (ineligible)
+   large/full                192 GB     37.5 GB       80.5%        285n
+   large/half                 96 GB     37.5 GB       61.0%        570hs  (ineligible)
+   huge/full                 768 GB     37.5 GB       95.1%         46n
+   huge/half                 384 GB     37.5 GB       90.2%         92hs  (ineligible)
+   gpu/full                  768 GB     37.5 GB       95.1%         48n
+   gpu/half                  384 GB     37.5 GB       90.2%         96hs  (ineligible)
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.40 days  |  Pending:    4  |  Running: 404  |  Completed:   2346
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard         721      2      1005        1444         -
+   large            285      0         3         570         -
+   huge              46      0         2          92         -
+   gpu               48      0         2          96        96
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:    36  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:    4.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'large/full', 'huge/full', 'gpu/full']
+   CHOSEN -> STANDARD/FULL  optimal
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%        722n  <- chosen (optimal)
+   standard/half              48 GB     37.5 GB       22.0%       1446hs  (ineligible)
+   large/full                192 GB     37.5 GB       80.5%        285n
+   large/half                 96 GB     37.5 GB       61.0%        570hs  (ineligible)
+   huge/full                 768 GB     37.5 GB       95.1%         46n
+   huge/half                 384 GB     37.5 GB       90.2%         92hs  (ineligible)
+   gpu/full                  768 GB     37.5 GB       95.1%         48n
+   gpu/half                  384 GB     37.5 GB       90.2%         96hs  (ineligible)
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.40 days  |  Pending:    5  |  Running: 454  |  Completed:   2346
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard         671      2      1055        1344         -
+   large            285      0         3         570         -
+   huge              46      0         2          92         -
+   gpu               48      0         2          96        96
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:    36  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:    4.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'large/full', 'huge/full', 'gpu/full']
+   CHOSEN -> STANDARD/FULL  optimal
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%        672n  <- chosen (optimal)
+   standard/half              48 GB     37.5 GB       22.0%       1346hs  (ineligible)
+   large/full                192 GB     37.5 GB       80.5%        285n
+   large/half                 96 GB     37.5 GB       61.0%        570hs  (ineligible)
+   huge/full                 768 GB     37.5 GB       95.1%         46n
+   huge/half                 384 GB     37.5 GB       90.2%         92hs  (ineligible)
+   gpu/full                  768 GB     37.5 GB       95.1%         48n
+   gpu/half                  384 GB     37.5 GB       90.2%         96hs  (ineligible)
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.51 days  |  Pending:    1  |  Running: 232  |  Completed:   2618
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard         910      0       818        1820         -
+   large            285      0         3         570         -
+   huge              46      0         2          92         -
+   gpu               44      0         6          88        88
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:     2  |  GPUs:   2  |  Mem:   330.3 GB  |  Walltime:   48.0h  |  Age:   0.0h
+   Eligible: ['gpu/full']
+   CHOSEN -> GPU/FULL  optimal
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB    330.3 GB        0.0%        910n  (ineligible)
+   standard/half              48 GB    330.3 GB        0.0%       1820hs  (ineligible)
+   large/full                192 GB    330.3 GB        0.0%        285n  (ineligible)
+   large/half                 96 GB    330.3 GB        0.0%        570hs  (ineligible)
+   huge/full                 768 GB    330.3 GB       57.0%         46n  (ineligible)
+   huge/half                 384 GB    330.3 GB       14.0%         92hs  (ineligible)
+   gpu/full                  768 GB    330.3 GB       57.0%         45n  <- chosen (optimal)
+   gpu/half                  384 GB    330.3 GB       14.0%         90hs  (ineligible)
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.67 days  |  Pending:    5  |  Running: 214  |  Completed:   2686
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard         961      5       762        1927         -
+   large            285      0         3         570         -
+   huge              45      1         2          91         -
+   gpu               47      0         3          94        94
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:    36  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:    4.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'large/full', 'huge/full', 'gpu/full']
+   CHOSEN -> STANDARD/FULL  optimal
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%        962n  <- chosen (optimal)
+   standard/half              48 GB     37.5 GB       22.0%       1929hs  (ineligible)
+   large/full                192 GB     37.5 GB       80.5%        285n
+   large/half                 96 GB     37.5 GB       61.0%        570hs  (ineligible)
+   huge/full                 768 GB     37.5 GB       95.1%         45n
+   huge/half                 384 GB     37.5 GB       90.2%         91hs  (ineligible)
+   gpu/full                  768 GB     37.5 GB       95.1%         47n
+   gpu/half                  384 GB     37.5 GB       90.2%         94hs  (ineligible)
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.67 days  |  Pending:   15  |  Running: 264  |  Completed:   2686
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard         911      5       812        1827         -
+   large            285      0         3         570         -
+   huge              45      1         2          91         -
+   gpu               47      0         3          94        94
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:    36  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:    4.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'large/full', 'huge/full', 'gpu/full']
+   CHOSEN -> STANDARD/FULL  optimal
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%        912n  <- chosen (optimal)
+   standard/half              48 GB     37.5 GB       22.0%       1829hs  (ineligible)
+   large/full                192 GB     37.5 GB       80.5%        285n
+   large/half                 96 GB     37.5 GB       61.0%        570hs  (ineligible)
+   huge/full                 768 GB     37.5 GB       95.1%         45n
+   huge/half                 384 GB     37.5 GB       90.2%         91hs  (ineligible)
+   gpu/full                  768 GB     37.5 GB       95.1%         47n
+   gpu/half                  384 GB     37.5 GB       90.2%         94hs  (ineligible)
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.67 days  |  Pending:    1  |  Running: 313  |  Completed:   2687
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard         877      5       846        1759         -
+   large            285      0         3         570         -
+   huge              45      1         2          91         -
+   gpu               44      0         6          88        88
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:     1  |  GPUs:   1  |  Mem:   330.3 GB  |  Walltime:   12.0h  |  Age:   0.0h
+   Eligible: ['gpu/full', 'gpu/half']
+   CHOSEN -> GPU/HALF  optimal  [fills mixed node]
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB    330.3 GB        0.0%        877n  (ineligible)
+   standard/half              48 GB    330.3 GB        0.0%       1759hs  (ineligible)
+   large/full                192 GB    330.3 GB        0.0%        285n  (ineligible)
+   large/half                 96 GB    330.3 GB        0.0%        570hs  (ineligible)
+   huge/full                 768 GB    330.3 GB       57.0%         45n  (ineligible)
+   huge/half                 384 GB    330.3 GB       14.0%         91hs  (ineligible)
+   gpu/full                  768 GB    330.3 GB       57.0%         44n
+   gpu/half                  384 GB    330.3 GB       14.0%         89hs  <- chosen (optimal)
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.74 days  |  Pending:    4  |  Running: 239  |  Completed:   2811
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard         953      0       775        1906         -
+   large            285      0         3         570         -
+   huge              45      0         3          90         -
+   gpu               47      0         3          94        94
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:    36  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:    4.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'large/full', 'huge/full', 'gpu/full']
+   CHOSEN -> STANDARD/FULL  optimal
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%        954n  <- chosen (optimal)
+   standard/half              48 GB     37.5 GB       22.0%       1908hs  (ineligible)
+   large/full                192 GB     37.5 GB       80.5%        285n
+   large/half                 96 GB     37.5 GB       61.0%        570hs  (ineligible)
+   huge/full                 768 GB     37.5 GB       95.1%         45n
+   huge/half                 384 GB     37.5 GB       90.2%         90hs  (ineligible)
+   gpu/full                  768 GB     37.5 GB       95.1%         47n
+   gpu/half                  384 GB     37.5 GB       90.2%         94hs  (ineligible)
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.74 days  |  Pending:    6  |  Running: 289  |  Completed:   2811
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard         903      0       825        1806         -
+   large            285      0         3         570         -
+   huge              45      0         3          90         -
+   gpu               47      0         3          94        94
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:    36  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:    4.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'large/full', 'huge/full', 'gpu/full']
+   CHOSEN -> STANDARD/FULL  optimal
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%        904n  <- chosen (optimal)
+   standard/half              48 GB     37.5 GB       22.0%       1808hs  (ineligible)
+   large/full                192 GB     37.5 GB       80.5%        285n
+   large/half                 96 GB     37.5 GB       61.0%        570hs  (ineligible)
+   huge/full                 768 GB     37.5 GB       95.1%         45n
+   huge/half                 384 GB     37.5 GB       90.2%         90hs  (ineligible)
+   gpu/full                  768 GB     37.5 GB       95.1%         47n
+   gpu/half                  384 GB     37.5 GB       90.2%         94hs  (ineligible)
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.74 days  |  Pending:    1  |  Running: 339  |  Completed:   2811
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard         853      0       875        1706         -
+   large            285      0         3         570         -
+   huge              45      0         3          90         -
+   gpu               47      0         3          94        94
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:    36  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:    4.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'large/full', 'huge/full', 'gpu/full']
+   CHOSEN -> STANDARD/FULL  optimal
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%        854n  <- chosen (optimal)
+   standard/half              48 GB     37.5 GB       22.0%       1708hs  (ineligible)
+   large/full                192 GB     37.5 GB       80.5%        285n
+   large/half                 96 GB     37.5 GB       61.0%        570hs  (ineligible)
+   huge/full                 768 GB     37.5 GB       95.1%         45n
+   huge/half                 384 GB     37.5 GB       90.2%         90hs  (ineligible)
+   gpu/full                  768 GB     37.5 GB       95.1%         47n
+   gpu/half                  384 GB     37.5 GB       90.2%         94hs  (ineligible)
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.74 days  |  Pending:    1  |  Running: 389  |  Completed:   2811
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard         803      0       925        1606         -
+   large            285      0         3         570         -
+   huge              45      0         3          90         -
+   gpu               47      0         3          94        94
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:    36  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:    4.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'large/full', 'huge/full', 'gpu/full']
+   CHOSEN -> STANDARD/FULL  optimal
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%        804n  <- chosen (optimal)
+   standard/half              48 GB     37.5 GB       22.0%       1608hs  (ineligible)
+   large/full                192 GB     37.5 GB       80.5%        285n
+   large/half                 96 GB     37.5 GB       61.0%        570hs  (ineligible)
+   huge/full                 768 GB     37.5 GB       95.1%         45n
+   huge/half                 384 GB     37.5 GB       90.2%         90hs  (ineligible)
+   gpu/full                  768 GB     37.5 GB       95.1%         47n
+   gpu/half                  384 GB     37.5 GB       90.2%         94hs  (ineligible)
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.74 days  |  Pending:    6  |  Running: 428  |  Completed:   2822
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard         764      0       964        1528         -
+   large            285      0         3         570         -
+   huge              45      0         3          90         -
+   gpu               47      0         3          94        94
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:    36  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:    4.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'large/full', 'huge/full', 'gpu/full']
+   CHOSEN -> STANDARD/FULL  optimal
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%        757n  <- chosen (optimal)
+   standard/half              48 GB     37.5 GB       22.0%       1514hs  (ineligible)
+   large/full                192 GB     37.5 GB       80.5%        285n
+   large/half                 96 GB     37.5 GB       61.0%        570hs  (ineligible)
+   huge/full                 768 GB     37.5 GB       95.1%         45n
+   huge/half                 384 GB     37.5 GB       90.2%         90hs  (ineligible)
+   gpu/full                  768 GB     37.5 GB       95.1%         47n
+   gpu/half                  384 GB     37.5 GB       90.2%         94hs  (ineligible)
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.85 days  |  Pending:    2  |  Running: 214  |  Completed:   3086
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard        1029      1       698        2059         -
+   large            285      0         3         570         -
+   huge              46      2         0          94         -
+   gpu               43      0         7          86        86
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    4  |  Cores:    36  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:   96.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'large/full', 'huge/full', 'gpu/full']
+   CHOSEN -> STANDARD/FULL  optimal
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full             384 GB     37.5 GB       90.2%       1033n  <- chosen (optimal)
+   standard/half              48 GB     37.5 GB       22.0%       2067hs  (ineligible)
+   large/full                768 GB     37.5 GB       95.1%        285n
+   large/half                 96 GB     37.5 GB       61.0%        570hs  (ineligible)
+   huge/full                3072 GB     37.5 GB       98.8%         46n
+   huge/half                 384 GB     37.5 GB       90.2%         94hs  (ineligible)
+   gpu/full                 3072 GB     37.5 GB       98.8%         43n
+   gpu/half                  384 GB     37.5 GB       90.2%         86hs  (ineligible)
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.85 days  |  Pending:    8  |  Running: 264  |  Completed:   3086
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard         829      1       898        1659         -
+   large            285      0         3         570         -
+   huge              46      2         0          94         -
+   gpu               43      0         7          86        86
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    4  |  Cores:    36  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:   96.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'large/full', 'huge/full', 'gpu/full']
+   CHOSEN -> STANDARD/FULL  optimal
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full             384 GB     37.5 GB       90.2%        833n  <- chosen (optimal)
+   standard/half              48 GB     37.5 GB       22.0%       1667hs  (ineligible)
+   large/full                768 GB     37.5 GB       95.1%        285n
+   large/half                 96 GB     37.5 GB       61.0%        570hs  (ineligible)
+   huge/full                3072 GB     37.5 GB       98.8%         46n
+   huge/half                 384 GB     37.5 GB       90.2%         94hs  (ineligible)
+   gpu/full                 3072 GB     37.5 GB       98.8%         43n
+   gpu/half                  384 GB     37.5 GB       90.2%         86hs  (ineligible)
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.85 days  |  Pending:    1  |  Running: 314  |  Completed:   3086
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard         629      1      1098        1259         -
+   large            285      0         3         570         -
+   huge              46      2         0          94         -
+   gpu               43      0         7          86        86
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    4  |  Cores:    36  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:   96.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'large/full', 'huge/full', 'gpu/full']
+   CHOSEN -> STANDARD/FULL  optimal
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full             384 GB     37.5 GB       90.2%        633n  <- chosen (optimal)
+   standard/half              48 GB     37.5 GB       22.0%       1267hs  (ineligible)
+   large/full                768 GB     37.5 GB       95.1%        285n
+   large/half                 96 GB     37.5 GB       61.0%        570hs  (ineligible)
+   huge/full                3072 GB     37.5 GB       98.8%         46n
+   huge/half                 384 GB     37.5 GB       90.2%         94hs  (ineligible)
+   gpu/full                 3072 GB     37.5 GB       98.8%         43n
+   gpu/half                  384 GB     37.5 GB       90.2%         86hs  (ineligible)
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.85 days  |  Pending:    6  |  Running: 364  |  Completed:   3086
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard         429      1      1298         859         -
+   large            285      0         3         570         -
+   huge              46      2         0          94         -
+   gpu               43      0         7          86        86
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    4  |  Cores:    36  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:   96.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'large/full', 'huge/full', 'gpu/full']
+   CHOSEN -> STANDARD/FULL  optimal
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full             384 GB     37.5 GB       90.2%        433n  <- chosen (optimal)
+   standard/half              48 GB     37.5 GB       22.0%        867hs  (ineligible)
+   large/full                768 GB     37.5 GB       95.1%        285n
+   large/half                 96 GB     37.5 GB       61.0%        570hs  (ineligible)
+   huge/full                3072 GB     37.5 GB       98.8%         46n
+   huge/half                 384 GB     37.5 GB       90.2%         94hs  (ineligible)
+   gpu/full                 3072 GB     37.5 GB       98.8%         43n
+   gpu/half                  384 GB     37.5 GB       90.2%         86hs  (ineligible)
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.87 days  |  Pending:   45  |  Running: 410  |  Completed:   3090
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard         297      3      1428         597         -
+   large            274      0        14         548         -
+   huge              46      2         0          94         -
+   gpu               43      0         7          86        86
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:     1  |  GPUs:   0  |  Mem:    79.1 GB  |  Walltime:    4.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'large/full', 'large/half', 'huge/full', 'huge/half', 'gpu/full', 'gpu/half']
+   CHOSEN -> LARGE/HALF sub-optimal  (best: standard/full)  [fills mixed node]
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     79.1 GB       17.6%        297n  <- best
+   standard/half              48 GB     79.1 GB        0.0%        597hs  (ineligible)
+   large/full                192 GB     79.1 GB       58.8%        274n
+   large/half                 96 GB     79.1 GB       17.6%        549hs  <- chosen (sub-opt)
+   huge/full                 768 GB     79.1 GB       89.7%         46n
+   huge/half                 384 GB     79.1 GB       79.4%         94hs
+   gpu/full                  768 GB     79.1 GB       89.7%         43n
+   gpu/half                  384 GB     79.1 GB       79.4%         86hs
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.89 days  |  Pending:    1  |  Running: 455  |  Completed:   3095
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard         293      3      1432         589         -
+   large            251      1        36         503         -
+   huge              46      2         0          94         -
+   gpu               43      0         7          86        86
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:    36  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:   48.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'large/full', 'huge/full', 'gpu/full']
+   CHOSEN -> STANDARD/FULL  optimal
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%        294n  <- chosen (optimal)
+   standard/half              48 GB     37.5 GB       22.0%        591hs  (ineligible)
+   large/full                192 GB     37.5 GB       80.5%        251n
+   large/half                 96 GB     37.5 GB       61.0%        503hs  (ineligible)
+   huge/full                 768 GB     37.5 GB       95.1%         46n
+   huge/half                 384 GB     37.5 GB       90.2%         94hs  (ineligible)
+   gpu/full                  768 GB     37.5 GB       95.1%         43n
+   gpu/half                  384 GB     37.5 GB       90.2%         86hs  (ineligible)
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.91 days  |  Pending:    3  |  Running: 493  |  Completed:   3107
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard         281      1      1446         563         -
+   large            246      0        42         492         -
+   huge              46      2         0          94         -
+   gpu               43      0         7          86        86
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:     1  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:    4.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'standard/half', 'large/full', 'large/half', 'huge/full', 'huge/half', 'gpu/full', 'gpu/half']
+   CHOSEN -> STANDARD/HALF  optimal
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%        282n
+   standard/half              48 GB     37.5 GB       22.0%        564hs  <- chosen (optimal)
+   large/full                192 GB     37.5 GB       80.5%        246n
+   large/half                 96 GB     37.5 GB       61.0%        492hs
+   huge/full                 768 GB     37.5 GB       95.1%         46n
+   huge/half                 384 GB     37.5 GB       90.2%         94hs
+   gpu/full                  768 GB     37.5 GB       95.1%         43n
+   gpu/half                  384 GB     37.5 GB       90.2%         86hs
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.91 days  |  Pending:    8  |  Running: 543  |  Completed:   3107
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard         257      1      1470         515         -
+   large            245      0        43         490         -
+   huge              46      2         0          94         -
+   gpu               43      0         7          86        86
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:     1  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:   15.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'standard/half', 'large/full', 'large/half', 'huge/full', 'huge/half', 'gpu/full', 'gpu/half']
+   CHOSEN -> STANDARD/HALF  optimal
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%        258n
+   standard/half              48 GB     37.5 GB       22.0%        516hs  <- chosen (optimal)
+   large/full                192 GB     37.5 GB       80.5%        245n
+   large/half                 96 GB     37.5 GB       61.0%        490hs
+   huge/full                 768 GB     37.5 GB       95.1%         46n
+   huge/half                 384 GB     37.5 GB       90.2%         94hs
+   gpu/full                  768 GB     37.5 GB       95.1%         43n
+   gpu/half                  384 GB     37.5 GB       90.2%         86hs
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.91 days  |  Pending:    7  |  Running: 593  |  Completed:   3107
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard         233      1      1494         467         -
+   large            244      0        44         488         -
+   huge              46      2         0          94         -
+   gpu               43      0         7          86        86
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:     1  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:    4.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'standard/half', 'large/full', 'large/half', 'huge/full', 'huge/half', 'gpu/full', 'gpu/half']
+   CHOSEN -> STANDARD/HALF  optimal
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%        234n
+   standard/half              48 GB     37.5 GB       22.0%        468hs  <- chosen (optimal)
+   large/full                192 GB     37.5 GB       80.5%        244n
+   large/half                 96 GB     37.5 GB       61.0%        488hs
+   huge/full                 768 GB     37.5 GB       95.1%         46n
+   huge/half                 384 GB     37.5 GB       90.2%         94hs
+   gpu/full                  768 GB     37.5 GB       95.1%         43n
+   gpu/half                  384 GB     37.5 GB       90.2%         86hs
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.91 days  |  Pending:    4  |  Running: 643  |  Completed:   3107
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard         208      1      1519         417         -
+   large            244      0        44         488         -
+   huge              46      2         0          94         -
+   gpu               43      0         7          86        86
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:     1  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:    4.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'standard/half', 'large/full', 'large/half', 'huge/full', 'huge/half', 'gpu/full', 'gpu/half']
+   CHOSEN -> STANDARD/HALF  optimal
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%        209n
+   standard/half              48 GB     37.5 GB       22.0%        418hs  <- chosen (optimal)
+   large/full                192 GB     37.5 GB       80.5%        244n
+   large/half                 96 GB     37.5 GB       61.0%        488hs
+   huge/full                 768 GB     37.5 GB       95.1%         46n
+   huge/half                 384 GB     37.5 GB       90.2%         94hs
+   gpu/full                  768 GB     37.5 GB       95.1%         43n
+   gpu/half                  384 GB     37.5 GB       90.2%         86hs
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.91 days  |  Pending:    7  |  Running: 674  |  Completed:   3126
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard         192      2      1534         386         -
+   large            244      0        44         488         -
+   huge              46      2         0          94         -
+   gpu               43      0         7          86        86
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:     1  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:    4.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'standard/half', 'large/full', 'large/half', 'huge/full', 'huge/half', 'gpu/full', 'gpu/half']
+   CHOSEN -> STANDARD/HALF  optimal  [fills mixed node]
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%        192n
+   standard/half              48 GB     37.5 GB       22.0%        387hs  <- chosen (optimal)
+   large/full                192 GB     37.5 GB       80.5%        244n
+   large/half                 96 GB     37.5 GB       61.0%        488hs
+   huge/full                 768 GB     37.5 GB       95.1%         46n
+   huge/half                 384 GB     37.5 GB       90.2%         94hs
+   gpu/full                  768 GB     37.5 GB       95.1%         43n
+   gpu/half                  384 GB     37.5 GB       90.2%         86hs
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.91 days  |  Pending:    2  |  Running: 695  |  Completed:   3155
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard         184      0      1544         368         -
+   large            243      0        45         486         -
+   huge              46      1         1          93         -
+   gpu               43      0         7          86        86
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:     1  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:    4.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'standard/half', 'large/full', 'large/half', 'huge/full', 'huge/half', 'gpu/full', 'gpu/half']
+   CHOSEN -> STANDARD/HALF  optimal  [fills mixed node]
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%        184n
+   standard/half              48 GB     37.5 GB       22.0%        369hs  <- chosen (optimal)
+   large/full                192 GB     37.5 GB       80.5%        243n
+   large/half                 96 GB     37.5 GB       61.0%        486hs
+   huge/full                 768 GB     37.5 GB       95.1%         46n
+   huge/half                 384 GB     37.5 GB       90.2%         93hs
+   gpu/full                  768 GB     37.5 GB       95.1%         43n
+   gpu/half                  384 GB     37.5 GB       90.2%         86hs
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.91 days  |  Pending:    2  |  Running: 698  |  Completed:   3202
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard         183      1      1544         367         -
+   large            242      0        46         484         -
+   huge              46      1         1          93         -
+   gpu               43      0         7          86        86
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:     1  |  GPUs:   0  |  Mem:    79.2 GB  |  Walltime:    4.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'large/full', 'large/half', 'huge/full', 'huge/half', 'gpu/full', 'gpu/half']
+   CHOSEN -> LARGE/HALF sub-optimal  (best: standard/full)  [fills mixed node]
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     79.2 GB       17.5%        183n  <- best
+   standard/half              48 GB     79.2 GB        0.0%        367hs  (ineligible)
+   large/full                192 GB     79.2 GB       58.8%        242n
+   large/half                 96 GB     79.2 GB       17.5%        485hs  <- chosen (sub-opt)
+   huge/full                 768 GB     79.2 GB       89.7%         46n
+   huge/half                 384 GB     79.2 GB       79.4%         93hs
+   gpu/full                  768 GB     79.2 GB       89.7%         43n
+   gpu/half                  384 GB     79.2 GB       79.4%         86hs
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.91 days  |  Pending:    7  |  Running: 698  |  Completed:   3252
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard         179      9      1540         367         -
+   large            242      0        46         484         -
+   huge              46      1         1          93         -
+   gpu               43      0         7          86        86
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:     1  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:    4.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'standard/half', 'large/full', 'large/half', 'huge/full', 'huge/half', 'gpu/full', 'gpu/half']
+   CHOSEN -> STANDARD/HALF  optimal  [fills mixed node]
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%        179n
+   standard/half              48 GB     37.5 GB       22.0%        368hs  <- chosen (optimal)
+   large/full                192 GB     37.5 GB       80.5%        242n
+   large/half                 96 GB     37.5 GB       61.0%        484hs
+   huge/full                 768 GB     37.5 GB       95.1%         46n
+   huge/half                 384 GB     37.5 GB       90.2%         93hs
+   gpu/full                  768 GB     37.5 GB       95.1%         43n
+   gpu/half                  384 GB     37.5 GB       90.2%         86hs
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.91 days  |  Pending:    7  |  Running: 719  |  Completed:   3281
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard         171      5      1552         347         -
+   large            241      1        46         483         -
+   huge              46      1         1          93         -
+   gpu               43      0         7          86        86
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:     1  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:    4.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'standard/half', 'large/full', 'large/half', 'huge/full', 'huge/half', 'gpu/full', 'gpu/half']
+   CHOSEN -> STANDARD/HALF  optimal  [fills mixed node]
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%        171n
+   standard/half              48 GB     37.5 GB       22.0%        348hs  <- chosen (optimal)
+   large/full                192 GB     37.5 GB       80.5%        241n
+   large/half                 96 GB     37.5 GB       61.0%        483hs
+   huge/full                 768 GB     37.5 GB       95.1%         46n
+   huge/half                 384 GB     37.5 GB       90.2%         93hs
+   gpu/full                  768 GB     37.5 GB       95.1%         43n
+   gpu/half                  384 GB     37.5 GB       90.2%         86hs
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.91 days  |  Pending:    3  |  Running: 707  |  Completed:   3343
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard         175      9      1544         359         -
+   large            241      1        46         483         -
+   huge              46      1         1          93         -
+   gpu               43      0         7          86        86
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:     1  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:    4.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'standard/half', 'large/full', 'large/half', 'huge/full', 'huge/half', 'gpu/full', 'gpu/half']
+   CHOSEN -> STANDARD/HALF  optimal  [fills mixed node]
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%        175n
+   standard/half              48 GB     37.5 GB       22.0%        360hs  <- chosen (optimal)
+   large/full                192 GB     37.5 GB       80.5%        241n
+   large/half                 96 GB     37.5 GB       61.0%        483hs
+   huge/full                 768 GB     37.5 GB       95.1%         46n
+   huge/half                 384 GB     37.5 GB       90.2%         93hs
+   gpu/full                  768 GB     37.5 GB       95.1%         43n
+   gpu/half                  384 GB     37.5 GB       90.2%         86hs
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.91 days  |  Pending:   11  |  Running: 704  |  Completed:   3396
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard         177      7      1544         361         -
+   large            241      2        45         484         -
+   huge              46      1         1          93         -
+   gpu               43      0         7          86        86
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:     1  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:    4.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'standard/half', 'large/full', 'large/half', 'huge/full', 'huge/half', 'gpu/full', 'gpu/half']
+   CHOSEN -> STANDARD/HALF  optimal  [fills mixed node]
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%        177n
+   standard/half              48 GB     37.5 GB       22.0%        356hs  <- chosen (optimal)
+   large/full                192 GB     37.5 GB       80.5%        241n
+   large/half                 96 GB     37.5 GB       61.0%        484hs
+   huge/full                 768 GB     37.5 GB       95.1%         46n
+   huge/half                 384 GB     37.5 GB       90.2%         93hs
+   gpu/full                  768 GB     37.5 GB       95.1%         43n
+   gpu/half                  384 GB     37.5 GB       90.2%         86hs
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.91 days  |  Pending:    6  |  Running: 728  |  Completed:   3422
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard         168      2      1558         338         -
+   large            241      1        46         483         -
+   huge              46      1         1          93         -
+   gpu               43      0         7          86        86
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:     1  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:    4.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'standard/half', 'large/full', 'large/half', 'huge/full', 'huge/half', 'gpu/full', 'gpu/half']
+   CHOSEN -> STANDARD/HALF  optimal  [fills mixed node]
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%        168n
+   standard/half              48 GB     37.5 GB       22.0%        339hs  <- chosen (optimal)
+   large/full                192 GB     37.5 GB       80.5%        241n
+   large/half                 96 GB     37.5 GB       61.0%        483hs
+   huge/full                 768 GB     37.5 GB       95.1%         46n
+   huge/half                 384 GB     37.5 GB       90.2%         93hs
+   gpu/full                  768 GB     37.5 GB       95.1%         43n
+   gpu/half                  384 GB     37.5 GB       90.2%         86hs
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.91 days  |  Pending:    4  |  Running: 726  |  Completed:   3474
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard         164     12      1552         340         -
+   large            241      1        46         483         -
+   huge              46      1         1          93         -
+   gpu               43      0         7          86        86
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:     1  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:    4.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'standard/half', 'large/full', 'large/half', 'huge/full', 'huge/half', 'gpu/full', 'gpu/half']
+   CHOSEN -> STANDARD/HALF  optimal  [fills mixed node]
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%        164n
+   standard/half              48 GB     37.5 GB       22.0%        341hs  <- chosen (optimal)
+   large/full                192 GB     37.5 GB       80.5%        241n
+   large/half                 96 GB     37.5 GB       61.0%        483hs
+   huge/full                 768 GB     37.5 GB       95.1%         46n
+   huge/half                 384 GB     37.5 GB       90.2%         93hs
+   gpu/full                  768 GB     37.5 GB       95.1%         43n
+   gpu/half                  384 GB     37.5 GB       90.2%         86hs
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.91 days  |  Pending:    4  |  Running: 731  |  Completed:   3519
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard         167      1      1560         335         -
+   large            241      1        46         483         -
+   huge              46      1         1          93         -
+   gpu               43      0         7          86        86
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:     1  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:    4.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'standard/half', 'large/full', 'large/half', 'huge/full', 'huge/half', 'gpu/full', 'gpu/half']
+   CHOSEN -> STANDARD/HALF  optimal  [fills mixed node]
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%        167n
+   standard/half              48 GB     37.5 GB       22.0%        336hs  <- chosen (optimal)
+   large/full                192 GB     37.5 GB       80.5%        241n
+   large/half                 96 GB     37.5 GB       61.0%        483hs
+   huge/full                 768 GB     37.5 GB       95.1%         46n
+   huge/half                 384 GB     37.5 GB       90.2%         93hs
+   gpu/full                  768 GB     37.5 GB       95.1%         43n
+   gpu/half                  384 GB     37.5 GB       90.2%         86hs
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.91 days  |  Pending:    3  |  Running: 718  |  Completed:   3582
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard         170      9      1549         349         -
+   large            241      0        47         482         -
+   huge              46      1         1          93         -
+   gpu               43      0         7          86        86
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:     1  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:    4.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'standard/half', 'large/full', 'large/half', 'huge/full', 'huge/half', 'gpu/full', 'gpu/half']
+   CHOSEN -> STANDARD/HALF  optimal  [fills mixed node]
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%        170n
+   standard/half              48 GB     37.5 GB       22.0%        350hs  <- chosen (optimal)
+   large/full                192 GB     37.5 GB       80.5%        241n
+   large/half                 96 GB     37.5 GB       61.0%        482hs
+   huge/full                 768 GB     37.5 GB       95.1%         46n
+   huge/half                 384 GB     37.5 GB       90.2%         93hs
+   gpu/full                  768 GB     37.5 GB       95.1%         43n
+   gpu/half                  384 GB     37.5 GB       90.2%         86hs
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.91 days  |  Pending:   10  |  Running: 707  |  Completed:   3643
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard         172     15      1541         359         -
+   large            241      1        46         483         -
+   huge              46      1         1          93         -
+   gpu               43      0         7          86        86
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:     1  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:    4.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'standard/half', 'large/full', 'large/half', 'huge/full', 'huge/half', 'gpu/full', 'gpu/half']
+   CHOSEN -> STANDARD/HALF  optimal  [fills mixed node]
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%        172n
+   standard/half              48 GB     37.5 GB       22.0%        360hs  <- chosen (optimal)
+   large/full                192 GB     37.5 GB       80.5%        241n
+   large/half                 96 GB     37.5 GB       61.0%        483hs
+   huge/full                 768 GB     37.5 GB       95.1%         46n
+   huge/half                 384 GB     37.5 GB       90.2%         93hs
+   gpu/full                  768 GB     37.5 GB       95.1%         43n
+   gpu/half                  384 GB     37.5 GB       90.2%         86hs
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.91 days  |  Pending:    9  |  Running: 698  |  Completed:   3702
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard         175     17      1536         367         -
+   large            241      2        45         484         -
+   huge              46      1         1          93         -
+   gpu               43      0         7          86        86
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:     1  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:    4.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'standard/half', 'large/full', 'large/half', 'huge/full', 'huge/half', 'gpu/full', 'gpu/half']
+   CHOSEN -> STANDARD/HALF  optimal  [fills mixed node]
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%        175n
+   standard/half              48 GB     37.5 GB       22.0%        368hs  <- chosen (optimal)
+   large/full                192 GB     37.5 GB       80.5%        241n
+   large/half                 96 GB     37.5 GB       61.0%        484hs
+   huge/full                 768 GB     37.5 GB       95.1%         46n
+   huge/half                 384 GB     37.5 GB       90.2%         93hs
+   gpu/full                  768 GB     37.5 GB       95.1%         43n
+   gpu/half                  384 GB     37.5 GB       90.2%         86hs
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.91 days  |  Pending:    3  |  Running: 694  |  Completed:   3756
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard         179     23      1526         381         -
+   large            237      0        51         474         -
+   huge              46      1         1          93         -
+   gpu               43      0         7          86        86
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:     1  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:    4.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'standard/half', 'large/full', 'large/half', 'huge/full', 'huge/half', 'gpu/full', 'gpu/half']
+   CHOSEN -> STANDARD/HALF  optimal  [fills mixed node]
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%        179n
+   standard/half              48 GB     37.5 GB       22.0%        382hs  <- chosen (optimal)
+   large/full                192 GB     37.5 GB       80.5%        237n
+   large/half                 96 GB     37.5 GB       61.0%        474hs
+   huge/full                 768 GB     37.5 GB       95.1%         46n
+   huge/half                 384 GB     37.5 GB       90.2%         93hs
+   gpu/full                  768 GB     37.5 GB       95.1%         43n
+   gpu/half                  384 GB     37.5 GB       90.2%         86hs
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.91 days  |  Pending:   21  |  Running: 707  |  Completed:   3793
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard         181      7      1540         369         -
+   large            236      1        51         473         -
+   huge              46      1         1          93         -
+   gpu               43      0         7          86        86
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:     1  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:    4.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'standard/half', 'large/full', 'large/half', 'huge/full', 'huge/half', 'gpu/full', 'gpu/half']
+   CHOSEN -> STANDARD/HALF  optimal  [fills mixed node]
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%        181n
+   standard/half              48 GB     37.5 GB       22.0%        370hs  <- chosen (optimal)
+   large/full                192 GB     37.5 GB       80.5%        236n
+   large/half                 96 GB     37.5 GB       61.0%        473hs
+   huge/full                 768 GB     37.5 GB       95.1%         46n
+   huge/half                 384 GB     37.5 GB       90.2%         93hs
+   gpu/full                  768 GB     37.5 GB       95.1%         43n
+   gpu/half                  384 GB     37.5 GB       90.2%         86hs
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.91 days  |  Pending:    4  |  Running: 750  |  Completed:   3800
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard         165      0      1563         330         -
+   large            234      1        53         469         -
+   huge              46      1         1          93         -
+   gpu               43      0         7          86        86
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:     1  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:    4.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'standard/half', 'large/full', 'large/half', 'huge/full', 'huge/half', 'gpu/full', 'gpu/half']
+   CHOSEN -> STANDARD/HALF  optimal  [fills mixed node]
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%        165n
+   standard/half              48 GB     37.5 GB       22.0%        331hs  <- chosen (optimal)
+   large/full                192 GB     37.5 GB       80.5%        234n
+   large/half                 96 GB     37.5 GB       61.0%        469hs
+   huge/full                 768 GB     37.5 GB       95.1%         46n
+   huge/half                 384 GB     37.5 GB       90.2%         93hs
+   gpu/full                  768 GB     37.5 GB       95.1%         43n
+   gpu/half                  384 GB     37.5 GB       90.2%         86hs
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.91 days  |  Pending:   13  |  Running: 791  |  Completed:   3809
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard         145      0      1583         290         -
+   large            234      0        54         468         -
+   huge              46      1         1          93         -
+   gpu               43      0         7          86        86
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:     1  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:    4.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'standard/half', 'large/full', 'large/half', 'huge/full', 'huge/half', 'gpu/full', 'gpu/half']
+   CHOSEN -> STANDARD/HALF  optimal  [fills mixed node]
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%        145n
+   standard/half              48 GB     37.5 GB       22.0%        291hs  <- chosen (optimal)
+   large/full                192 GB     37.5 GB       80.5%        234n
+   large/half                 96 GB     37.5 GB       61.0%        468hs
+   huge/full                 768 GB     37.5 GB       95.1%         46n
+   huge/half                 384 GB     37.5 GB       90.2%         93hs
+   gpu/full                  768 GB     37.5 GB       95.1%         43n
+   gpu/half                  384 GB     37.5 GB       90.2%         86hs
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.91 days  |  Pending:    2  |  Running: 830  |  Completed:   3820
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard         125      1      1602         251         -
+   large            234      0        54         468         -
+   huge              46      1         1          93         -
+   gpu               43      0         7          86        86
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:     1  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:    4.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'standard/half', 'large/full', 'large/half', 'huge/full', 'huge/half', 'gpu/full', 'gpu/half']
+   CHOSEN -> STANDARD/HALF  optimal
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%        126n
+   standard/half              48 GB     37.5 GB       22.0%        252hs  <- chosen (optimal)
+   large/full                192 GB     37.5 GB       80.5%        234n
+   large/half                 96 GB     37.5 GB       61.0%        468hs
+   huge/full                 768 GB     37.5 GB       95.1%         46n
+   huge/half                 384 GB     37.5 GB       90.2%         93hs
+   gpu/full                  768 GB     37.5 GB       95.1%         43n
+   gpu/half                  384 GB     37.5 GB       90.2%         86hs
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.91 days  |  Pending:    9  |  Running: 871  |  Completed:   3829
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard         105      0      1623         210         -
+   large            234      0        54         468         -
+   huge              46      1         1          93         -
+   gpu               43      0         7          86        86
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:     1  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:    4.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'standard/half', 'large/full', 'large/half', 'huge/full', 'huge/half', 'gpu/full', 'gpu/half']
+   CHOSEN -> STANDARD/HALF  optimal  [fills mixed node]
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%        105n
+   standard/half              48 GB     37.5 GB       22.0%        211hs  <- chosen (optimal)
+   large/full                192 GB     37.5 GB       80.5%        234n
+   large/half                 96 GB     37.5 GB       61.0%        468hs
+   huge/full                 768 GB     37.5 GB       95.1%         46n
+   huge/half                 384 GB     37.5 GB       90.2%         93hs
+   gpu/full                  768 GB     37.5 GB       95.1%         43n
+   gpu/half                  384 GB     37.5 GB       90.2%         86hs
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.91 days  |  Pending:   14  |  Running: 912  |  Completed:   3838
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard          85      0      1643         170         -
+   large            233      1        54         467         -
+   huge              46      1         1          93         -
+   gpu               43      0         7          86        86
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:     1  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:    4.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'standard/half', 'large/full', 'large/half', 'huge/full', 'huge/half', 'gpu/full', 'gpu/half']
+   CHOSEN -> STANDARD/HALF  optimal  [fills mixed node]
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%         85n
+   standard/half              48 GB     37.5 GB       22.0%        171hs  <- chosen (optimal)
+   large/full                192 GB     37.5 GB       80.5%        233n
+   large/half                 96 GB     37.5 GB       61.0%        467hs
+   huge/full                 768 GB     37.5 GB       95.1%         46n
+   huge/half                 384 GB     37.5 GB       90.2%         93hs
+   gpu/full                  768 GB     37.5 GB       95.1%         43n
+   gpu/half                  384 GB     37.5 GB       90.2%         86hs
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.91 days  |  Pending:    7  |  Running: 957  |  Completed:   3843
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard          62      1      1665         125         -
+   large            233      1        54         467         -
+   huge              46      1         1          93         -
+   gpu               43      0         7          86        86
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:     1  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:    4.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'standard/half', 'large/full', 'large/half', 'huge/full', 'huge/half', 'gpu/full', 'gpu/half']
+   CHOSEN -> STANDARD/HALF  optimal
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%         63n
+   standard/half              48 GB     37.5 GB       22.0%        126hs  <- chosen (optimal)
+   large/full                192 GB     37.5 GB       80.5%        233n
+   large/half                 96 GB     37.5 GB       61.0%        467hs
+   huge/full                 768 GB     37.5 GB       95.1%         46n
+   huge/half                 384 GB     37.5 GB       90.2%         93hs
+   gpu/full                  768 GB     37.5 GB       95.1%         43n
+   gpu/half                  384 GB     37.5 GB       90.2%         86hs
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.91 days  |  Pending:   17  |  Running: 1003  |  Completed:   3847
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard          40      0      1688          80         -
+   large            233      0        55         466         -
+   huge              46      1         1          93         -
+   gpu               43      0         7          86        86
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:     1  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:    4.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'standard/half', 'large/full', 'large/half', 'huge/full', 'huge/half', 'gpu/full', 'gpu/half']
+   CHOSEN -> STANDARD/HALF  optimal  [fills mixed node]
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%         40n
+   standard/half              48 GB     37.5 GB       22.0%         81hs  <- chosen (optimal)
+   large/full                192 GB     37.5 GB       80.5%        233n
+   large/half                 96 GB     37.5 GB       61.0%        466hs
+   huge/full                 768 GB     37.5 GB       95.1%         46n
+   huge/half                 384 GB     37.5 GB       90.2%         93hs
+   gpu/full                  768 GB     37.5 GB       95.1%         43n
+   gpu/half                  384 GB     37.5 GB       90.2%         86hs
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.91 days  |  Pending:    9  |  Running: 1045  |  Completed:   3855
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard          19      0      1709          38         -
+   large            233      0        55         466         -
+   huge              46      1         1          93         -
+   gpu               43      0         7          86        86
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:     1  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:    4.0h  |  Age:   0.0h
+   Eligible: ['standard/full', 'standard/half', 'large/full', 'large/half', 'huge/full', 'huge/half', 'gpu/full', 'gpu/half']
+   CHOSEN -> STANDARD/HALF  optimal  [fills mixed node]
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%         19n
+   standard/half              48 GB     37.5 GB       22.0%         39hs  <- chosen (optimal)
+   large/full                192 GB     37.5 GB       80.5%        233n
+   large/half                 96 GB     37.5 GB       61.0%        466hs
+   huge/full                 768 GB     37.5 GB       95.1%         46n
+   huge/half                 384 GB     37.5 GB       90.2%         93hs
+   gpu/full                  768 GB     37.5 GB       95.1%         43n
+   gpu/half                  384 GB     37.5 GB       90.2%         86hs
+====================================================================================================
+
+====================================================================================================
+Simulation Time:    0.91 days  |  Pending:   19  |  Running: 1086  |  Completed:   3864
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard           0      2      1726           2         -
+   large            230      1        57         461         -
+   huge              46      1         1          93         -
+   gpu               43      0         7          86        86
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:     1  |  GPUs:   0  |  Mem:    37.5 GB  |  Walltime:    4.0h  |  Age:   0.0h
+   Eligible: ['standard/half', 'large/full', 'large/half', 'huge/full', 'huge/half', 'gpu/full', 'gpu/half']
+   CHOSEN -> STANDARD/HALF  optimal  [fills mixed node]
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     37.5 GB       61.0%          0n  (ineligible)
+   standard/half              48 GB     37.5 GB       22.0%          3hs  <- chosen (optimal)
+   large/full                192 GB     37.5 GB       80.5%        230n
+   large/half                 96 GB     37.5 GB       61.0%        461hs
+   huge/full                 768 GB     37.5 GB       95.1%         46n
+   huge/half                 384 GB     37.5 GB       90.2%         93hs
+   gpu/full                  768 GB     37.5 GB       95.1%         43n
+   gpu/half                  384 GB     37.5 GB       90.2%         86hs
+====================================================================================================
+
+====================================================================================================
+Simulation Time:   10.58 days  |  Pending:    0  |  Running:   0  |  Completed:   5000
+====================================================================================================
+   Pool       full_free  mixed  occupied  half_slots  gpu_free
+   ------------------------------------------------------------
+   standard        1728      0         0        3456         -
+   large            288      0         0         576         -
+   huge              48      0         0          96         -
+   gpu               50      0         0         100       100
+
+-> FCFS HEAD Job to schedule:  [defers: 0/3]
+   Nodes:    1  |  Cores:     1  |  GPUs:   0  |  Mem:    79.2 GB  |  Walltime:    4.0h  |  Age:   0.0h
+   Eligible: ['large/full', 'large/half', 'huge/full', 'huge/half', 'gpu/full', 'gpu/half', 'defer']
+   CHOSEN -> LARGE/HALF sub-optimal  (best: standard/full)
+
+   Pool/slot             Mem alloc   Mem req  Mem waste  Available
+   -----------------------------------------------------------------
+   standard/full              96 GB     79.2 GB       17.5%          0n  <- best  (ineligible)
+   standard/half              48 GB     79.2 GB        0.0%          0hs  (ineligible)
+   large/full                192 GB     79.2 GB       58.8%        209n
+   large/half                 96 GB     79.2 GB       17.5%        418hs  <- chosen (sub-opt)
+   huge/full                 768 GB     79.2 GB       89.7%         46n
+   huge/half                 384 GB     79.2 GB       79.4%         93hs
+   gpu/full                  768 GB     79.2 GB       89.7%         43n
+   gpu/half                  384 GB     79.2 GB       79.4%         86hs
+====================================================================================================

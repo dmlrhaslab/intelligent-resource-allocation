@@ -1,0 +1,171 @@
+===== Files =====
+Eagle_Data/eagle_data.parquet
+
+===== FIRST 50 LINES =====
+    job_id      user      account     partition      qos  wallclock_req  nodes_req  processors_req  gpus_req  mem_req         submit_time          start_time            end_time  run_time      state          name          work_dir          submit_line
+0   459053  user0001  account0001  partition001  Unknown          240.0        256            9216         0      0.0 2018-11-14 13:26:16 2018-11-14 13:26:17 2018-11-14 13:28:13     116.0  CANCELLED  name00000001  work_dir00000001  submit_line00000001
+1   459058  user0001  account0001  partition001  Unknown          300.0          1               1         0      0.0 2018-11-14 13:26:16 2018-11-14 13:28:13 2018-11-14 13:28:13       0.0  CANCELLED  name00000002  work_dir00000001  submit_line00000001
+2   459059  user0001  account0001  partition002  Unknown        36000.0        180             360         0      0.0 2018-11-14 13:26:16 2018-11-14 13:26:17 2018-11-14 13:28:13     116.0  CANCELLED  name00000003  work_dir00000001  submit_line00000001
+3   459062  user0001  account0001  partition001  Unknown          300.0          1               1         0      0.0 2018-11-14 13:26:16 2018-11-14 13:28:13 2018-11-14 13:28:13       0.0  CANCELLED  name00000004  work_dir00000001  submit_line00000001
+4   459061  user0001  account0001  partition001  Unknown         3660.0        180             360         0      0.0 2018-11-14 13:26:16 2018-11-14 13:26:17 2018-11-14 13:28:13     116.0  CANCELLED  name00000003  work_dir00000001  submit_line00000001
+5   459060  user0001  account0001  partition001  Unknown          300.0          1               1         0      0.0 2018-11-14 13:26:16 2018-11-14 13:28:13 2018-11-14 13:28:13       0.0  CANCELLED  name00000004  work_dir00000001  submit_line00000001
+6   459063  user0001  account0001  partition003  Unknown          300.0          1               2         0      0.0 2018-11-14 13:26:16 2018-11-14 13:26:17 2018-11-14 13:28:13     116.0  CANCELLED  name00000005  work_dir00000001  submit_line00000001
+7   459057  user0001  account0001  partition001  Unknown         5400.0          5              35         0      0.0 2018-11-14 13:26:16 2018-11-14 13:26:17 2018-11-14 13:28:13     116.0  CANCELLED  name00000006  work_dir00000001  submit_line00000001
+8   459054  user0001  account0001  partition001  Unknown          300.0          1               1         0      0.0 2018-11-14 13:26:16 2018-11-14 13:28:13 2018-11-14 13:28:13       0.0  CANCELLED  name00000007  work_dir00000001  submit_line00000001
+9   459064  user0001  account0001  partition001  Unknown          300.0          1               1         0      0.0 2018-11-14 13:26:16 2018-11-14 13:28:13 2018-11-14 13:28:13       0.0  CANCELLED  name00000008  work_dir00000001  submit_line00000001
+10  459067  user0001  account0001  partition004  Unknown          300.0          1               2         0      0.0 2018-11-14 13:26:17 2018-11-14 13:26:17 2018-11-14 13:28:13     116.0  CANCELLED  name00000005  work_dir00000001  submit_line00000001
+11  459068  user0001  account0001  partition001  Unknown          300.0          1               1         0      0.0 2018-11-14 13:26:17 2018-11-14 13:28:13 2018-11-14 13:28:13       0.0  CANCELLED  name00000008  work_dir00000001  submit_line00000001
+12  459074  user0001  account0001  partition001  Unknown          300.0          1               1         0      0.0 2018-11-14 13:27:04 2018-11-14 13:27:32 2018-11-14 13:27:34       2.0  COMPLETED  name00000009  work_dir00000002  submit_line00000001
+13  459073  user0001  account0001  partition001  Unknown           60.0          1               2         0      0.0 2018-11-14 13:27:04 2018-11-14 13:27:05 2018-11-14 13:27:38      33.0  COMPLETED  name00000005  work_dir00000003  submit_line00000001
+14  459072  user0001  account0001  partition002  Unknown           60.0          1               2         0      0.0 2018-11-14 13:27:04 2018-11-14 13:27:05 2018-11-14 13:27:36      31.0  COMPLETED  name00000005  work_dir00000004  submit_line00000001
+15  459075  user0001  account0001  partition001  Unknown          300.0          1               1         0      0.0 2018-11-14 13:27:04 2018-11-14 13:28:02 2018-11-14 13:28:05       3.0  COMPLETED  name00000008  work_dir00000004  submit_line00000001
+16  459076  user0001  account0001  partition001  Unknown          300.0          1               1         0      0.0 2018-11-14 13:27:05 2018-11-14 13:28:02 2018-11-14 13:28:05       3.0  COMPLETED  name00000008  work_dir00000003  submit_line00000001
+17  459078  user0001  account0001  partition001  Unknown          300.0          1               1         0      0.0 2018-11-14 13:27:34 2018-11-14 13:28:02 2018-11-14 13:28:05       3.0  COMPLETED  name00000009  work_dir00000002  submit_line00000001
+18  459077  user0001  account0001  partition001  Unknown         3120.0        256            9216         0      0.0 2018-11-14 13:27:34 2018-11-14 13:27:35 2018-11-14 13:27:41       6.0  COMPLETED  name00000010  work_dir00000002  submit_line00000001
+19  459079  user0001  account0001  partition001  Unknown           60.0          1               2         0      0.0 2018-11-14 13:28:04 2018-11-14 13:28:05 2018-11-14 13:28:13       8.0  CANCELLED  name00000005  work_dir00000003  submit_line00000001
+20  459084  user0001  account0001  partition001  Unknown          300.0          1               1         0      0.0 2018-11-14 13:28:05 2018-11-14 13:28:13 2018-11-14 13:28:13       0.0  CANCELLED  name00000009  work_dir00000002  submit_line00000001
+21  459080  user0001  account0001  partition002  Unknown           60.0          1               2         0      0.0 2018-11-14 13:28:05 2018-11-14 13:28:05 2018-11-14 13:28:13       8.0  CANCELLED  name00000005  work_dir00000004  submit_line00000001
+22  459082  user0001  account0001  partition001  Unknown          300.0          1               1         0      0.0 2018-11-14 13:28:05 2018-11-14 13:28:13 2018-11-14 13:28:13       0.0  CANCELLED  name00000008  work_dir00000003  submit_line00000001
+23  459083  user0001  account0001  partition001  Unknown          300.0          1               1         0      0.0 2018-11-14 13:28:05 2018-11-14 13:28:13 2018-11-14 13:28:13       0.0  CANCELLED  name00000008  work_dir00000004  submit_line00000001
+24  459081  user0001  account0001  partition001  Unknown         3120.0        256            9216         0      0.0 2018-11-14 13:28:05 2018-11-14 13:28:05 2018-11-14 13:28:11       6.0  COMPLETED  name00000010  work_dir00000002  submit_line00000001
+25  459085  user0002  account0002  partition004  Unknown        86400.0          2               2         0      0.0 2018-11-14 13:30:09 2018-11-14 13:30:09 2018-11-14 14:09:12    2343.0  COMPLETED  name00000011  work_dir00000005  submit_line00000001
+26  459086  user0001  account0001  partition001   normal        86400.0          2               2         0      0.0 2018-11-14 13:49:41 2018-11-14 13:50:14 2018-11-14 13:50:14       0.0  CANCELLED  name00000011  work_dir00000006  submit_line00000001
+27  459087  user0001  account0001  partition001   normal        86400.0          1               1         0      0.0 2018-11-14 13:50:17 2018-11-14 13:52:02 2018-11-14 13:52:02       0.0  CANCELLED  name00000011  work_dir00000006  submit_line00000001
+28  459088  user0001  account0001  partition001   normal        86400.0          1               1         0      0.0 2018-11-14 13:52:03 2018-11-14 13:54:17 2018-11-14 13:54:17       0.0  CANCELLED  name00000011  work_dir00000006  submit_line00000001
+29  459089  user0001  account0001  partition001   normal        86400.0          1               1         0      0.0 2018-11-14 13:54:21 2018-11-14 13:55:20 2018-11-14 13:55:49      29.0  COMPLETED  name00000011  work_dir00000006  submit_line00000001
+30  459090  user0001  account0001  partition001   normal        86400.0          1               1         0      0.0 2018-11-14 13:55:50 2018-11-14 13:55:51 2018-11-14 13:55:58       7.0  COMPLETED  name00000011  work_dir00000006  submit_line00000001
+31  459091  user0001  account0001  partition001   normal        86400.0          1               1         0      0.0 2018-11-14 13:58:53 2018-11-14 13:58:54 2018-11-14 13:59:01       7.0  COMPLETED  name00000011  work_dir00000006  submit_line00000001
+32  459092  user0001  account0001  partition001   normal        86400.0          5               5         0      0.0 2018-11-14 13:59:49 2018-11-14 13:59:50 2018-11-14 13:59:57       7.0  COMPLETED  name00000011  work_dir00000006  submit_line00000001
+33  459093  user0001  account0001  partition001   normal          240.0        256            9216         0      0.0 2018-11-14 14:00:12 2018-11-14 14:00:12 2018-11-14 14:00:35      23.0  CANCELLED  name00000001  work_dir00000001  submit_line00000001
+34  459095  user0001  account0001  partition001   normal         3120.0        256            9216         0      0.0 2018-11-14 14:00:12 2018-11-14 14:00:15 2018-11-14 14:00:23       8.0  COMPLETED  name00000010  work_dir00000001  submit_line00000001
+35  459094  user0001  account0001  partition001   normal          300.0          1               1         0      0.0 2018-11-14 14:00:12 2018-11-14 14:00:35 2018-11-14 14:00:35       0.0  CANCELLED  name00000007  work_dir00000001  submit_line00000001
+36  459096  user0001  account0001  partition001   normal          300.0          1               1         0      0.0 2018-11-14 14:00:13 2018-11-14 14:00:35 2018-11-14 14:00:35       0.0  CANCELLED  name00000009  work_dir00000001  submit_line00000001
+37  459108  user0001  account0001  partition001   normal          300.0          1               1         0      0.0 2018-11-14 14:00:14 2018-11-14 14:00:35 2018-11-14 14:00:35       0.0  CANCELLED  name00000008  work_dir00000001  submit_line00000001
+38  459104  user0001  account0001  partition001   normal          300.0          1               1         0      0.0 2018-11-14 14:00:14 2018-11-14 14:00:35 2018-11-14 14:00:35       0.0  CANCELLED  name00000008  work_dir00000001  submit_line00000001
+39  459100  user0001  account0001  partition001   normal          300.0          1               1         0      0.0 2018-11-14 14:00:14 2018-11-14 14:00:35 2018-11-14 14:00:35       0.0  CANCELLED  name00000004  work_dir00000001  submit_line00000001
+40  459102  user0001  account0001  partition001   normal          300.0          1               1         0      0.0 2018-11-14 14:00:14 2018-11-14 14:00:35 2018-11-14 14:00:35       0.0  CANCELLED  name00000004  work_dir00000001  submit_line00000001
+41  459098  user0001  account0001  partition001   normal          300.0          1               1         0      0.0 2018-11-14 14:00:14 2018-11-14 14:00:35 2018-11-14 14:00:35       0.0  CANCELLED  name00000002  work_dir00000001  submit_line00000001
+42  459103  user0001  account0001  partition003   normal          300.0          1               2         0      0.0 2018-11-14 14:00:14 2018-11-14 14:00:16 2018-11-14 14:00:35      19.0  CANCELLED  name00000005  work_dir00000001  submit_line00000001
+43  459105  user0001  account0001  partition002   normal           60.0          1               2         0      0.0 2018-11-14 14:00:14 2018-11-14 14:00:16 2018-11-14 14:00:35      19.0  CANCELLED  name00000005  work_dir00000001  submit_line00000001
+44  459101  user0001  account0001  partition001   normal         3660.0        180             360         0      0.0 2018-11-14 14:00:14 2018-11-14 14:00:16 2018-11-14 14:00:35      19.0  CANCELLED  name00000003  work_dir00000001  submit_line00000001
+45  459110  user0001  account0001  partition001   normal          300.0          1               1         0      0.0 2018-11-14 14:00:14 2018-11-14 14:00:35 2018-11-14 14:00:35       0.0  CANCELLED  name00000008  work_dir00000001  submit_line00000001
+46  459106  user0001  account0001  partition001   normal          300.0          1               1         0      0.0 2018-11-14 14:00:14 2018-11-14 14:00:35 2018-11-14 14:00:35       0.0  CANCELLED  name00000008  work_dir00000001  submit_line00000001
+47  459109  user0001  account0001  partition001   normal           60.0          1               2         0      0.0 2018-11-14 14:00:14 2018-11-14 14:00:16 2018-11-14 14:00:35      19.0  CANCELLED  name00000005  work_dir00000001  submit_line00000001
+48  459099  user0001  account0001  partition002   normal        36000.0        180             360         0      0.0 2018-11-14 14:00:14 2018-11-14 14:00:16 2018-11-14 14:00:35      19.0  CANCELLED  name00000003  work_dir00000001  submit_line00000001
+49  459097  user0001  account0001  partition001   normal         5400.0          5              35         0      0.0 2018-11-14 14:00:14 2018-11-14 14:00:16 2018-11-14 14:00:35      19.0  CANCELLED  name00000006  work_dir00000001  submit_line00000001
+
+===== DIMENSION =====
+Rows: 11030377
+Columns: 18
+
+===== DATA TYPES =====
+job_id                     int64
+user                      object
+account                   object
+partition                 object
+qos                       object
+wallclock_req            float64
+nodes_req                  int64
+processors_req             int64
+gpus_req                   int64
+mem_req                  float64
+submit_time       datetime64[us]
+start_time        datetime64[us]
+end_time          datetime64[us]
+run_time                 float64
+state                     object
+name                      object
+work_dir                  object
+submit_line               object
+
+===== DESCRIPTIVE STATISTICS (Numerical) =====
+             job_id  wallclock_req     nodes_req  processors_req      gpus_req       mem_req                 submit_time                  start_time                    end_time      run_time
+count  1.103038e+07   1.103027e+07  1.103038e+07    1.103038e+07  1.103038e+07  1.103038e+07                    11030377                    11015731                    11014796  1.103038e+07
+mean   6.062009e+06   5.362467e+04  2.051313e+00    3.648752e+01  2.554999e-02  6.974345e+04  2021-04-04 06:46:06.520542  2021-04-04 08:13:27.561443  2021-04-04 09:13:23.481263  8.618411e+03
+min    4.590530e+05   6.000000e+01  0.000000e+00    0.000000e+00  0.000000e+00  0.000000e+00         2018-11-14 13:26:16         2018-11-14 13:26:17         2018-11-14 13:27:34  0.000000e+00
+25%    3.255265e+06   7.200000e+03  1.000000e+00    1.000000e+00  0.000000e+00  0.000000e+00         2020-05-26 06:42:42         2020-05-27 23:17:59  2020-05-28 00:09:40.500000  2.800000e+01
+50%    6.052494e+06   1.440000e+04  1.000000e+00    1.000000e+00  0.000000e+00  0.000000e+00         2021-03-09 14:37:11         2021-03-09 16:02:22         2021-03-09 16:08:54  3.360000e+02
+75%    8.868193e+06   7.200000e+04  1.000000e+00    3.600000e+01  0.000000e+00  8.524800e+04         2022-03-24 15:04:29         2022-03-24 08:04:02  2022-03-24 08:01:23.250000  4.187000e+03
+max    1.168476e+07   3.153600e+07  2.536000e+03    9.129600e+04  1.280000e+02  2.400000e+10         2023-02-22 00:53:55         2023-02-22 01:02:45         2023-02-22 01:04:12  5.519365e+07
+std    3.240819e+06   9.790568e+04  1.431851e+01    3.760989e+02  4.111212e-01  7.687165e+06                         NaN                         NaN                         NaN  4.137935e+04
+
+===== DESCRIPTIVE STATISTICS (All Columns) =====
+              job_id      user      account     partition       qos  wallclock_req     nodes_req  processors_req      gpus_req       mem_req                 submit_time                  start_time                    end_time      run_time      state          name          work_dir          submit_line
+count   1.103038e+07  11030377     11030377      11030377  11030377   1.103027e+07  1.103038e+07    1.103038e+07  1.103038e+07  1.103038e+07                    11030377                    11015731                    11014796  1.103038e+07   11030377      11030377          11030377             11030377
+unique           NaN       936          594            42         9            NaN           NaN             NaN           NaN           NaN                         NaN                         NaN                         NaN           NaN          8       2673933           2379659              1456340
+top              NaN  user0726  account0072  partition007    normal            NaN           NaN             NaN           NaN           NaN                         NaN                         NaN                         NaN           NaN  COMPLETED  name00011523  work_dir01139715  submit_line00000001
+freq             NaN    654013       860218       6258951   7584651            NaN           NaN             NaN           NaN           NaN                         NaN                         NaN                         NaN           NaN    7390586        470933            180861              7586885
+mean    6.062009e+06       NaN          NaN           NaN       NaN   5.362467e+04  2.051313e+00    3.648752e+01  2.554999e-02  6.974345e+04  2021-04-04 06:46:06.520542  2021-04-04 08:13:27.561443  2021-04-04 09:13:23.481263  8.618411e+03        NaN           NaN               NaN                  NaN
+min     4.590530e+05       NaN          NaN           NaN       NaN   6.000000e+01  0.000000e+00    0.000000e+00  0.000000e+00  0.000000e+00         2018-11-14 13:26:16         2018-11-14 13:26:17         2018-11-14 13:27:34  0.000000e+00        NaN           NaN               NaN                  NaN
+25%     3.255265e+06       NaN          NaN           NaN       NaN   7.200000e+03  1.000000e+00    1.000000e+00  0.000000e+00  0.000000e+00         2020-05-26 06:42:42         2020-05-27 23:17:59  2020-05-28 00:09:40.500000  2.800000e+01        NaN           NaN               NaN                  NaN
+50%     6.052494e+06       NaN          NaN           NaN       NaN   1.440000e+04  1.000000e+00    1.000000e+00  0.000000e+00  0.000000e+00         2021-03-09 14:37:11         2021-03-09 16:02:22         2021-03-09 16:08:54  3.360000e+02        NaN           NaN               NaN                  NaN
+75%     8.868193e+06       NaN          NaN           NaN       NaN   7.200000e+04  1.000000e+00    3.600000e+01  0.000000e+00  8.524800e+04         2022-03-24 15:04:29         2022-03-24 08:04:02  2022-03-24 08:01:23.250000  4.187000e+03        NaN           NaN               NaN                  NaN
+max     1.168476e+07       NaN          NaN           NaN       NaN   3.153600e+07  2.536000e+03    9.129600e+04  1.280000e+02  2.400000e+10         2023-02-22 00:53:55         2023-02-22 01:02:45         2023-02-22 01:04:12  5.519365e+07        NaN           NaN               NaN                  NaN
+std     3.240819e+06       NaN          NaN           NaN       NaN   9.790568e+04  1.431851e+01    3.760989e+02  4.111212e-01  7.687165e+06                         NaN                         NaN                         NaN  4.137935e+04        NaN           NaN               NaN                  NaN
+
+===== MISSING VALUES =====
+wallclock_req      107
+start_time       14646
+end_time         15581
+
+===== NUMBER OF UNIQUE VALUES =====
+job_id: 10665968
+user: 936
+account: 594
+partition: 42
+qos: 9
+wallclock_req: 907
+nodes_req: 278
+processors_req: 619
+gpus_req: 34
+mem_req: 891
+submit_time: 3532542
+start_time: 2641883
+end_time: 5810266
+run_time: 162140
+state: 8
+name: 2673933
+work_dir: 2379659
+submit_line: 1456340
+
+===== STATES =====
+COMPLETED: 7390586 (67.0021%)
+CANCELLED: 1813244 (16.4386%)
+FAILED: 975478 (8.8436%)
+TIMEOUT: 803002 (7.2799%)
+OUT_OF_MEMORY: 20400 (0.1849%)
+PENDING: 14646 (0.1328%)
+NODE_FAIL: 12088 (0.1096%)
+RUNNING: 933 (0.0085%)
+sum: 11030377 of 11030377
+
+===== MEM_REQ =====
+nulls: 0
+zeros (memory not specified): 6885597 (62.42%)
+total of records: 11030377
+
+as_submitted_n: 4144780
+as_submitted_mean: 181.25598751457593
+as_submitted_median: 83.25
+as_submitted_min: 0.0009765625
+as_submitted_max: 23437500.0
+as_submitted_p25: 83.25
+as_submitted_p75: 166.015625
+
+job_total_n: 4144780
+job_total_mean: 5842.00372706542
+job_total_median: 83.25
+job_total_min: 0.0009765625
+job_total_max: 760856933.59375
+job_total_p25: 83.25
+job_total_p75: 166.015625
+
+===== CORRELATION MATRIX =====
+                  job_id  wallclock_req  nodes_req  processors_req  gpus_req   mem_req  run_time
+job_id          1.000000       0.099391  -0.042624       -0.033871  0.019242  0.006697  0.008304
+wallclock_req   0.099391       1.000000   0.003390        0.012149  0.026550  0.002836  0.351323
+nodes_req      -0.042624       0.003390   1.000000        0.718222  0.005898  0.019123  0.008272
+processors_req -0.033871       0.012149   0.718222        1.000000 -0.003111  0.008440  0.017459
+gpus_req        0.019242       0.026550   0.005898       -0.003111  1.000000  0.010561  0.007505
+mem_req         0.006697       0.002836   0.019123        0.008440  0.010561  1.000000  0.000863
+run_time        0.008304       0.351323   0.008272        0.017459  0.007505  0.000863  1.000000
