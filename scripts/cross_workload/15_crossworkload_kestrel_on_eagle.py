@@ -16,9 +16,9 @@ play here and would inflate half-slot eligibility for reasons unrelated to the p
 
 USAGE
 -----
-  python scripts/cross/15_crossworkload_kestrel_on_eagle.py \
+  python scripts/cross_workload/15_crossworkload_kestrel_on_eagle.py \
       --variant base    --episode-jobs 10000 --n-periods 5 --windows-per-period 5
-  python scripts/cross/15_crossworkload_kestrel_on_eagle.py \
+  python scripts/cross_workload/15_crossworkload_kestrel_on_eagle.py \
       --variant coalloc --episode-jobs 10000 --n-periods 5 --windows-per-period 5
 """
 

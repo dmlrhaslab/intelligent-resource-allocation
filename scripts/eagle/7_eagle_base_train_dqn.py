@@ -271,7 +271,7 @@ def main():
           else "  Best reward:    N/A")
     print(f"  Checkpoint:     {best.checkpoint}")
     print()
-    print("Next step: python scripts/4_eagle_base_evaluation.py")
+    print("Next step: python scripts/eagle/4_eagle_base_evaluation.py")
     print("=" * 70)
 
     ray.shutdown()

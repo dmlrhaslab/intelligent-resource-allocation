@@ -6,13 +6,13 @@ vs baselines on the Eagle test set. Optionally also evaluates a DQN checkpoint
 side by side, in the same windows, with --dqn.
 
 Usage:
-    python scripts/4_eagle_base_evaluation.py
-    python scripts/4_eagle_base_evaluation.py --n-periods 3 --windows-per-period 3
-    python scripts/4_eagle_base_evaluation.py --episode-jobs 5000 --warmup 0.8
-    python scripts/4_eagle_base_evaluation.py --baselines-only
-    python scripts/4_eagle_base_evaluation.py --checkpoint checkpoints/my_exp
-    python scripts/4_eagle_base_evaluation.py --dqn
-    python scripts/4_eagle_base_evaluation.py --dqn --dqn-checkpoint checkpoints/dqn_eagle_v2
+    python scripts/eagle/4_eagle_base_evaluation.py
+    python scripts/eagle/4_eagle_base_evaluation.py --n-periods 3 --windows-per-period 3
+    python scripts/eagle/4_eagle_base_evaluation.py --episode-jobs 5000 --warmup 0.8
+    python scripts/eagle/4_eagle_base_evaluation.py --baselines-only
+    python scripts/eagle/4_eagle_base_evaluation.py --checkpoint checkpoints/my_exp
+    python scripts/eagle/4_eagle_base_evaluation.py --dqn
+    python scripts/eagle/4_eagle_base_evaluation.py --dqn --dqn-checkpoint checkpoints/dqn_eagle_v2
 """
 
 import sys

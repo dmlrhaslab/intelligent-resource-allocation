@@ -472,9 +472,6 @@ axes[0].set_title("CPU Cores Requests per Node",fontweight="bold", pad=45)
 axes[0].legend(loc="upper center", bbox_to_anchor=(0.5, 1.12), ncol=1,
                frameon=True, fancybox=True, framealpha=0.95, edgecolor="gray")
 
-#axes[0].text(0.7, 0.93, f"{cpu_outliers:,} jobs omitted (> {MAX_CPUS_DISPLAY} CPUs/node)",
-#             transform=axes[0].transAxes, ha="right", va="top", fontsize=10.5, bbox=BOX_KW)
-
 # Fig2: MEMORY REQUESTS PER NODE 
 axes[1].hist(mem_plot, bins=120, color="#2E8B57", edgecolor="white", log=True)
 
@@ -494,18 +491,6 @@ axes[1].set_title("Memory Requests per Node",fontweight="bold", pad=45)
 
 axes[1].legend(loc="upper center", bbox_to_anchor=(0.5, 1.12), ncol=3, 
                frameon=True, fancybox=True, framealpha=0.95, edgecolor="gray")
-
-#axes[1].text(0.7, 0.93, f"{mem_outliers:,} jobs omitted (> {MAX_MEM_DISPLAY} GB/node)",
-#             transform=axes[1].transAxes, ha="right", va="top", fontsize=10.5, bbox=BOX_KW)
-
-# Same Y scale on both plots
-# ymax = max(
-#     axes[0].get_ylim()[1],
-#     axes[1].get_ylim()[1]
-# )
-
-# for ax in axes:
-#     ax.set_ylim(1, ymax)
 
 plt.tight_layout()
 

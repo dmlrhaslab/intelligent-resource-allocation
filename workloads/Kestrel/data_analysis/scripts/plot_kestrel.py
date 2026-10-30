@@ -563,12 +563,6 @@ axes[0].legend(
     loc="upper center", bbox_to_anchor=(0.5, 1.24), ncol=1,
     frameon=True, fancybox=True, framealpha=0.95, edgecolor="gray"
 )
-# axes[0].text(
-#     0.99, 0.95,
-#     f"{cpu_outliers:,} jobs omitted\n(> {MAX_CPUS_DISPLAY} CPUs/node)",
-#     transform=axes[0].transAxes, ha="right", va="top", fontsize=7.5,
-#     bbox=BOX_KW
-# )
 
 # --- Memory requests per node ---
 axes[1].hist(mem_plot, bins=120, color="mediumseagreen", edgecolor="white", log=True)
@@ -590,12 +584,6 @@ axes[1].legend(
     loc="upper center", bbox_to_anchor=(0.5, 1.24), ncol=3,
     frameon=True, fancybox=True, framealpha=0.95, edgecolor="gray"
 )
-# axes[1].text(
-#     0.97, 0.95,
-#     f"{mem_outliers:,} jobs omitted\n(> {MAX_MEM_DISPLAY} GB/node)",
-#     transform=axes[1].transAxes, ha="right", va="top", fontsize=7.5,
-#     bbox=BOX_KW
-# )
 
 ymax = max(axes[0].get_ylim()[1], axes[1].get_ylim()[1])
 for ax in axes:

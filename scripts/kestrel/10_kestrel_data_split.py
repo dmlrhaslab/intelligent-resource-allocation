@@ -152,7 +152,7 @@ def main():
     print(f"  Train: {info['n_train']:,} jobs")
     print(f"  Test:  {info['n_test']:,} jobs")
     print()
-    print("Next step: python/11_kestrel_base_train.py")
+    print("Next step: python scripts/kestrel/11_kestrel_base_train.py")
     print("=" * 70)
 
 

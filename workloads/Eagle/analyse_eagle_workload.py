@@ -60,7 +60,7 @@ def describe_gb(f, label: str, s: pd.Series) -> None:
     s = s.dropna()
     f.write(f"{label}_n: {s.size}\n")
     if s.empty:
-        f.write(f"{label}: sem dados\n")
+        f.write(f"{label}: no data\n")
         return
     f.write(f"{label}_mean: {s.mean()}\n")
     f.write(f"{label}_median: {s.median()}\n")

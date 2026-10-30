@@ -25,7 +25,6 @@ sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
 from src.models.set_transformer_kestrel_ppo import SetTransformerScheduler
 from src.envs.kestrel_env_coalloc import KestrelHPCEnvCoalloc
-#from src.utils.curriculum_callback import CurriculumCallback
 
 ModelCatalog.register_custom_model("set_transformer_kestrel", SetTransformerScheduler)
 
@@ -202,7 +201,6 @@ def main():
             num_learners=1,
             num_gpus_per_learner=1 if torch.cuda.is_available() else 0,
         )
-        #.callbacks(CurriculumCallback)
         .debugging(log_level="WARN", seed=args.seed)
         .reporting(
             min_sample_timesteps_per_iteration=train_batch * 2,
@@ -251,7 +249,7 @@ def main():
           else "  Best reward:    N/A")
     print(f"  Checkpoint:     {best.checkpoint}")
     print()
-    print("Next step: python scripts/15_kestrel_coalloc_evaluation.py")
+    print("Next step: python scripts/kestrel/15_kestrel_coalloc_evaluation.py")
     print("=" * 70)
 
     ray.shutdown()

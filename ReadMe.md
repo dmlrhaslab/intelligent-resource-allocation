@@ -96,22 +96,22 @@ The repository includes datasets for the following workloads and configurations:
 Trains the agent on the specified environment configuration. Checkpoints are saved to `checkpoints/`.
 
 #### Eagle Base
-```bash python 
-scripts/eagle/3_eagle_base_train.py 
+```bash
+python scripts/eagle/3_eagle_base_train.py
 ```
 
 #### Eagle Co-allocation
-```bash python 
+```bash
 python scripts/eagle/5_eagle_coalloc_train.py
 ```
 
 #### Kestrel Base
-```bash python
+```bash
 python scripts/kestrel/11_kestrel_base_train.py
 ```
 
 #### Kestrel Co-allocation
-```bash python
+```bash
 python scripts/kestrel/14_kestrel_coalloc_train.py
 ```
 
@@ -121,13 +121,13 @@ The analysis generates diagnostic plots and a CSV file containing the training m
 
 
 Eagle: 
-```bash python
-python scripts/2_eagle_analyse_train.py
+```bash
+python scripts/eagle/2_eagle_analyse_train.py
 ```
 
 Kestrel:
-```bash python
- python scripts/12_kestrel_analyse_train.py
+```bash
+python scripts/kestrel/12_kestrel_analyse_train.py
 ```
 
 The analysis includes episode returns and lengths, training losses, entropy, value-function explained variance, and policy stability diagnostics.
@@ -137,26 +137,42 @@ The analysis includes episode returns and lengths, training losses, entropy, val
 Evaluate the trained PPO agents against the baseline scheduling policies. The output are stored in the `results/` directory with all the logs produced.
 
 #### Eagle Base
-```bash python
+```bash
 python scripts/eagle/4_eagle_base_evaluation.py
 ```
 #### Eagle Co-allocation
-```bash python
+```bash
 python scripts/eagle/6_eagle_coalloc_evaluation.py
 ```
 
 #### Kestrel Base
-```bash python
+```bash
 python scripts/kestrel/13_kestrel_base_evaluation.py
 ```
 #### Kestrel Co-allocation
-```bash python
+```bash
 python scripts/kestrel/15_kestrel_coalloc_evaluation.py
 ```
 
 To run an evaluation with custom parameters, pass the desired arguments to the corresponding script. For example, to evaluate the Eagle Base configuration using 5,000 jobs per episode and 80% warm-up:
-```bash python
- python scripts/4_eagle_base_evaluation.py --episode-jobs 5000 --warmup 0.8
+```bash
+python scripts/eagle/4_eagle_base_evaluation.py --episode-jobs 5000 --warmup 0.8
 ```
+
+### Cross-workload evaluation
+
+Evaluates the Kestrel-trained agents on the Eagle test workload without retraining. The Eagle test trace is streamed through the unchanged Kestrel environment and policy, so only the job-arrival and resource-request distribution changes, while the cluster model stays fixed. The same baselines are evaluated for comparison, and the results are saved to `results/cross_workload/`.
+
+#### Kestrel Base on Eagle
+```bash
+python scripts/cross_workload/15_crossworkload_kestrel_on_eagle.py --variant base
+```
+
+#### Kestrel Co-allocation on Eagle
+```bash
+python scripts/cross_workload/15_crossworkload_kestrel_on_eagle.py --variant coalloc
+```
+
+By default, each run uses 25 windows (5 periods x 5 windows) of 10,000 jobs with no warm-up. These can be changed with `--episode-jobs`, `--n-periods`, `--windows-per-period` and `--warmup`. The plain Eagle test split is used by default. `--workload eagle_coalloc` streams the Eagle co-allocation split instead, whose 0.45 memory factor is calibrated for Eagle's half slots, so it should be used only as a sanity check.
 
 ---

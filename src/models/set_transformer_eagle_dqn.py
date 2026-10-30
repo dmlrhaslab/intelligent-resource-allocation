@@ -87,5 +87,5 @@ class SetTransformerSchedulerDQN(DQNTorchModel):
         return q_values + inf_mask, state 
 
     def value_function(self):
-        # dueling=False -> RLlib nunca chama get_state_value()/isto na loss.
+        # dueling=False -> RLlib never calls get_state_value()/this in the loss.
         return torch.zeros(self._features.shape[0], device=self._features.device)

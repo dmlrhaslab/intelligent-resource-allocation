@@ -679,7 +679,6 @@ class KestrelHPCEnv(gym.Env):
 
             wait_time  = max(0.0, job["start_time"] - job["submit_sec"])
             turnaround = max(0.0, self.current_time - job["submit_sec"])
-            #slowdown   = turnaround / max(job["wallclock_req"], 1.0)
             slowdown = 1.0 + wait_time / max(job["run_time"], 10.0)
 
             self.total_wait_time  += wait_time
@@ -755,7 +754,6 @@ class KestrelHPCEnv(gym.Env):
         off = self._jw_end
         for job in self.running_jobs[:RUN_WINDOW]:
             remaining  = max(0.0, job["finish_time"] - self.current_time)
-            #pool_base  = off + 3 + self._pool_idx[job["pool"]]
             buf[off]   = min(remaining / MAX_WALLTIME_S, 1.0)
             buf[off+1] = job["nodes_req"] / max(TOTAL_NODES, 1)
             buf[off+2] = job["cores_req"] / max(MAX_CORES, 1)

@@ -80,7 +80,7 @@ print(f"    [FIX] Fixing {n_violations:,} existing wallclock < run_time violatio
 
 if n_violations > 0:
     # wallclock_req must always be >= run_time.
-    # Is addicted a small margin of 5% to simulate the cleanup time of Slurm.
+    # A 5% margin is added to simulate the Slurm cleanup time.
     df.loc[violations_mask, "wallclock_req"] = df.loc[violations_mask, "run_time"] * (1 + WALLCLOCK_MARGIN)
     
 final_violations = (df["wallclock_req"] < df["run_time"]).sum()
@@ -94,11 +94,11 @@ df = df[~impossible_mask].copy()
 print(f"Rows after removing impossible jobs: {len(df):,}")
 
 # ── Step 7: Hybrid Imputation for mem_req (0 or NaN) ──────────────────────────
-print("\n[7] Iniciando imputação híbrida de mem_req...")
+print("\n[7] Starting hybrid imputation of mem_req...")
 df["mem_req"] = df["mem_req"].replace(0, np.nan)
 missing_mask = df["mem_req"].isna()
 missing_mem_initial = missing_mask.sum()
-print(f"Jobs com mem_req em falta (NaN ou 0): {missing_mem_initial:,}")
+print(f"Jobs with missing mem_req (NaN or 0): {missing_mem_initial:,}")
 
 if missing_mem_initial > 0:
     rng = np.random.default_rng(seed=42)
@@ -161,22 +161,6 @@ print(f"Jobs with run_time > {max_runtime_seconds}s ({MAX_RUNTIME_DAYS} days): {
 df = df[df["run_time"] <= max_runtime_seconds].copy()
 
 print(f"Rows after time cleanups: {len(df):,}")
-
-# ── Step 10: Derive useful features ─────
-# wait_time: how long the job waited in the queue before starting
-#df["wait_time"] = (df["start_time"] - df["submit_time"]).dt.total_seconds()
-
-# wallclock_accuracy: ratio of actual runtime to requested wallclock
-#df["wallclock_accuracy"] = df["run_time"] / df["wallclock_req"].replace(0, np.nan)
-
-# processors_per_node: useful derived feature, more informative than raw counts
-#df["processors_per_node"] = df["processors_req"] / df["nodes_req"].replace(0, np.nan)
-
-# Sanity: negative wait_time (submit after start - data issue)
-#neg_wait = (df["wait_time"] < 0).sum()
-#print(f"\n[10] Derived features added. Jobs with negative wait_time (data issue): {neg_wait:,}")
-#df = df[df["wait_time"] >= 0].copy()
-#print(f"    Rows after removing negative wait_time: {len(df):,}")
 
 # ── Step 10: Final report ──────────────────────────────────────────────────────────────
 print(f"\n{'='*65}")

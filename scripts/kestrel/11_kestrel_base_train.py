@@ -26,7 +26,6 @@ from src.models.set_transformer_kestrel_ppo import SetTransformerScheduler
 from src.envs.kestrel_env import KestrelHPCEnv
 
 ModelCatalog.register_custom_model("set_transformer_kestrel", SetTransformerScheduler)
-#from src.utils.curriculum_callback import CurriculumCallback
 
 # ── Paths ─────────────────────────────────────────────────────────────────────
 DATA_DIR       = Path("./data/Kestrel/processed")
@@ -179,7 +178,6 @@ def main():
             lr=2e-4, #1e-4 #3e-4
             gamma=0.98, #0.97
             train_batch_size_per_learner=train_batch,
-            #minibatch_size=minibatch,
             minibatch_size=max(1000, train_batch // 8),
             num_epochs=10, #8
             entropy_coeff=0.02, #0.03
@@ -201,7 +199,6 @@ def main():
             num_learners=1,
             num_gpus_per_learner=1 if torch.cuda.is_available() else 0,
         )
-        #.callbacks(CurriculumCallback)
         .debugging(log_level="WARN", seed=args.seed)
         .reporting(
             min_sample_timesteps_per_iteration=train_batch * 2,
@@ -251,7 +248,7 @@ def main():
           else "  Best reward:    N/A")
     print(f"  Checkpoint:     {best.checkpoint}")
     print()
-    print("Next step: python scripts/12_kestrel_base_evaluation.py")
+    print("Next step: python scripts/kestrel/13_kestrel_base_evaluation.py")
     print("=" * 70)
 
     ray.shutdown()

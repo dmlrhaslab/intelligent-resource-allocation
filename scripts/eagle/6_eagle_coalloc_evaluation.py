@@ -5,11 +5,11 @@ Stratified evaluation of the SetTransformer PPO co-allocation agent (base,
 always evaluated) [+ DQN, via --dqn] vs baselines on the Eagle test set.
 
 Usage:
-    python scripts/6_eagle_coalloc_evaluation.py
-    python scripts/6_eagle_coalloc_evaluation.py --n-periods 3 --windows-per-period 3
-    python scripts/6_eagle_coalloc_evaluation.py --baselines-only
-    python scripts/6_eagle_coalloc_evaluation.py --dqn
-    python scripts/6_eagle_coalloc_evaluation.py --dqn --dqn-checkpoint checkpoints/dqn_eagle_coalloc_v2
+    python scripts/eagle/6_eagle_coalloc_evaluation.py
+    python scripts/eagle/6_eagle_coalloc_evaluation.py --n-periods 3 --windows-per-period 3
+    python scripts/eagle/6_eagle_coalloc_evaluation.py --baselines-only
+    python scripts/eagle/6_eagle_coalloc_evaluation.py --dqn
+    python scripts/eagle/6_eagle_coalloc_evaluation.py --dqn --dqn-checkpoint checkpoints/dqn_eagle_coalloc_v2
 """
 
 import sys

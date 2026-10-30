@@ -183,7 +183,6 @@ def main():
             lr=2e-4, #1e-4 #3e-4
             gamma=0.998, #0.97
             train_batch_size_per_learner=train_batch,
-            #minibatch_size=minibatch,
             minibatch_size=max(1000, train_batch // 8),
             num_epochs=10, #8
             entropy_coeff=0.02, #0.03
@@ -255,7 +254,7 @@ def main():
           else "  Best reward:    N/A")
     print(f"  Checkpoint:     {best.checkpoint}")
     print()
-    print("Next step: python scripts/4_eagle_base_evaluation.py")
+    print("Next step: python scripts/eagle/4_eagle_base_evaluation.py")
     print("=" * 70)
 
     ray.shutdown()

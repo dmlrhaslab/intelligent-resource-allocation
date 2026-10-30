@@ -769,7 +769,6 @@ class EagleHPCEnv(gym.Env):
             # Accumulate episode metrics
             wait_time  = max(0.0, job["start_time"] - job["submit_sec"])
             turnaround = max(0.0, self.current_time - job["submit_sec"])
-            #slowdown   = turnaround / max(job["wallclock_req"], 1.0)
             slowdown = 1.0 + wait_time / max(job["run_time"], 10.0)
 
             self.total_wait_time  += wait_time
@@ -927,7 +926,6 @@ class EagleHPCEnv(gym.Env):
                 (j["age"] / MAX_WAIT_REF_S) * (j["n_defers"] / max(MAX_DEFERS, 1)),
                 1.0
             )
-        # self._defer_end = self._mf_end + DEFER_FEATS
 
         # -- 7. Cluster state -------------------------------------------------
         off = self._defer_end
@@ -1043,7 +1041,6 @@ class EagleHPCEnv(gym.Env):
                     has_next, throughput = self._determine_schedulable_job()
                     reward += throughput
 
-                    #reward = reward / 10.0
                     reward = float(np.clip(reward, -5.0, 5.0))
                     terminated = (not has_next or
                                 self.jobs_started >= self.max_jobs_episode or
@@ -1127,7 +1124,6 @@ class EagleHPCEnv(gym.Env):
 
         has_next, throughput = self._determine_schedulable_job()
         reward += throughput
-        # reward  = reward / 10.0
         reward  = float(np.clip(reward, -5.0, 5.0))
 
         terminated = (not has_next or

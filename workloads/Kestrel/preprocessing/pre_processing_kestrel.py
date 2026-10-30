@@ -4,25 +4,24 @@ pre_processing_kestrel.py
 Pipeline to clean and feature engineering for the Kestrel dataset.
 
 Steps:
-    1. Load data using DuckDB
-    2. Remove unnecessary columns (hashes, redundant fields, decomposed temporal features)
+    1. Load data using DuckDB (run_time, queue_wait and wallclock_req in seconds)
+    2. Remove unnecessary columns (hashes, redundant fields, decomposed temporal
+       features and `partition`, which would leak the pool chosen by the agent)
     3. Filter relevant SLURM states
     4. Remove jobs without `start_time` / `end_time`
-    5. Calculate `run_time` (`end_time - start_time`) in seconds
-    6. Calculate `queue_wait` (`start_time - submit_time`) in seconds
-    7. Convert `wallclock_req` from nanoseconds to seconds
-    8. Convert `memory_req` from string (e.g., `"2400M"`, `"75G"`) to numeric MB
-    9. Handle missing `memory_req` values (partition-based imputation)
-    10. Handle missing `wallclock_req` values
-    11. Remove physically impossible jobs
-    12. Remove jobs with `run_time == 0`
-    13. Remove `memory_req` outliers
-    14. Remove the `partition` column (leakage, as the agent decides the pool)
-    15. Encode `state_simple` and `qos`
-    16. Handle `shared_job_count` (impute 0 where missing)
-    17. Handle `consumed_energy_raw_watt_hours` (impute -1 where missing)
-    18. Normalize numerical resource columns
-    19. Generate final report and save
+    5. Check `run_time` (`end_time - start_time`) and remove negative values
+    6. Check `queue_wait` (`start_time - submit_time`) and remove negative values
+    7. Convert `memory_req` from string (e.g., `"2400M"`, `"75G"`) to numeric MB
+    8. Handle missing `memory_req` values (global median imputation)
+    9. Remove physically impossible jobs
+    10. Remove jobs with `run_time == 0`
+    11. Remove jobs with `run_time` above `wallclock_req` x tolerance
+    12. Clip and remove `mem_req` outliers
+    13. Encode `state_simple` and `qos`
+    14. Handle `shared_job_count` (impute 0 where missing)
+    15. Handle `consumed_energy_raw_watt_hours` (impute -1 where missing)
+    16. Cast types for consistency
+    17. Generate final report and save
 
 OUTPUT:
   kestrel_cleaned.parquet
@@ -45,7 +44,7 @@ CORES_PER_NODE          = 128
 MAX_MEM_PER_NODE_MB     = 2_000 * 1024  
 WALLCLOCK_MARGIN        = 0.05
 
-# ── Step 1: Load data using via DuckDB ─────────────────────────────────────────
+# ── Step 1: Load data via DuckDB ─────────────────────────────────────────
 print("=" * 60)
 print("KESTREL PRE-PROCESSING")
 print("=" * 60)
@@ -82,8 +81,8 @@ df = con.execute(f"""
       AND end_time IS NOT NULL
 """).df()
 
-print(f"    Linhas carregadas: {len(df):,}")
-print(f"    Colunas:           {len(df.columns)}")
+print(f"    Rows loaded:    {len(df):,}")
+print(f"    Columns:        {len(df.columns)}")
 
 # ── Step 2: Remove unnecessary columns ──────────────────────────────────────────────
 DROP_COLS = [
@@ -93,14 +92,14 @@ DROP_COLS = [
     # Redundancies
     "id",               # == job_id as a string
     "state",            # equal to state_simple
-    "nodelist",         # information pos execution, no use
+    "nodelist",         # post-execution information, not used
     "nodes_shared",     # 74% missing, captured by shared_job_count
     "jobs_shared",      # same
     "array_pos",        # 93% missing
     "array_range",      # same
     "python_job",       # Almost always False
     "reframe_job",      # same
-    # Decomposed timestamps, redudant with submit_time
+    # Decomposed timestamps, redundant with submit_time
     "day", "day_of_week", "hour", "minute", "month", "year",
     # estimated Energy estimated by TDP (less reliable than the direct measurement)
     "cpu_energy_tdp_estimated_max_watt_hours",
@@ -111,10 +110,10 @@ DROP_COLS = [
     # original queue_wait in nanoseconds
     "queue_wait",
 ]
-# Only drop colunms that exist in the dataframe
+# Only drop columns that exist in the dataframe
 DROP_COLS = [c for c in DROP_COLS if c in df.columns]
 df.drop(columns=DROP_COLS, inplace=True)
-print(f"\n[2] Removidas {len(DROP_COLS)} colunas desnecessárias.")
+print(f"\n[2] Removed {len(DROP_COLS)} unnecessary columns.")
 print(f"   Remaining Columns: {list(df.columns)}")
 
 # ── Step 3: Filter SLURM States ─────────────────────────────────────────────
@@ -122,14 +121,14 @@ print(f"\n[3] state before filtering:\n{df['state_simple'].value_counts().to_str
 
 KEEP_STATES = ["COMPLETED", "TIMEOUT", "OUT_OF_MEMORY", "DEADLINE"]
 df = df[df["state_simple"].isin(KEEP_STATES)].copy()
-print(f"    Lines after keeping {KEEP_STATES}: {len(df):,}")
+print(f"    Rows after keeping {KEEP_STATES}: {len(df):,}")
 print(f"    Distribution:\n{df['state_simple'].value_counts().to_string()}")
 
 # ── Step 4: Remove jobs without start_time / end_time ────────────────────────────
 missing_times = df[["start_time", "end_time"]].isnull().sum()
 print(f"\n[4] Values missing in times:\n{missing_times.to_string()}")
 df.dropna(subset=["start_time", "end_time"], inplace=True)
-print(f"    Lines after removal: {len(df):,}")
+print(f"    Rows after removal: {len(df):,}")
 
 # Submit_time, start_time, end_time should be datetime64
 for col in ["submit_time", "start_time", "end_time"]:
@@ -148,7 +147,7 @@ print(f"\n[6] queue_wait_sec already calculated by DuckDB.")
 print(f"    Jobs with negative queue_wait: {neg_wait:,}")
 df = df[df["queue_wait_sec"] >= 0].copy()
 
-# ── Step 8: Convert memory_req from string ──────────────────
+# ── Step 7: Convert memory_req from string ──────────────────
 def parse_memory_mb(val) -> float:
     """Change string of SLURM memory to numeric MB."""
     if pd.isnull(val):
@@ -161,7 +160,7 @@ def parse_memory_mb(val) -> float:
     multipliers  = {"K": 1/1024, "M": 1, "G": 1024, "T": 1024**2, "": 1}
     return number * multipliers.get(unit, 1)
 
-print(f"\n[8] Converting memory_req from string to MB...")
+print(f"\n[7] Converting memory_req from string to MB...")
 df["mem_req"] = df["memory_req"].apply(parse_memory_mb)
 df.drop(columns=["memory_req"], inplace=True)
 
@@ -171,15 +170,15 @@ print(f"    Examples of values after conversion: "
       f"mean={df['mem_req'].mean()/1024:.1f} GB  "
       f"median={df['mem_req'].median()/1024:.1f} GB")
 
-# ── Step 9: Handle missing memory_req values ──────────────────────────────────────
+# ── Step 8: Handle missing memory_req values ──────────────────────────────────────
 nan_mem = df["mem_req"].isnull().sum()
-print(f"\n[9] mem_req NaNs: {nan_mem:,}")
+print(f"\n[8] mem_req NaNs: {nan_mem:,}")
 if nan_mem > 0:
     mem_median = df["mem_req"].median()
     df["mem_req"].fillna(mem_median, inplace=True)
     print(f"    Imputed {nan_mem:,} NaNs with global median ({mem_median/1024:.1f} GB).")
 
-# ── Step 10: Remove physically impossible jobs ─────────────────────────────────────
+# ── Step 9: Remove physically impossible jobs ─────────────────────────────────────
 # processors_req > 128 * nodes_req, so impossible on Kestrel Standard and nodes_req == 0
 zero_nodes      = (df["nodes_req"] == 0).sum()
 impossible_mask = (
@@ -188,28 +187,28 @@ impossible_mask = (
     (df["processors_req"] == 0)
 )
 n_impossible    = impossible_mask.sum()
-print(f"\n[10] jobs physically impossible"
+print(f"\n[9] Physically impossible jobs "
       f"(processors > 128 x nodes, or nodes==0): {n_impossible:,}")
 df = df[~impossible_mask].copy()
 print(f"     Rows after removal: {len(df):,}")
 
-# ── Step 11: Remove jobs with run_time == 0 ───────────────────────────────────
+# ── Step 10: Remove jobs with run_time == 0 ───────────────────────────────────
 zero_rt = (df["run_time"] == 0).sum()
-print(f"\n[11] Jobs with run_time == 0: {zero_rt:,}")
+print(f"\n[10] Jobs with run_time == 0: {zero_rt:,}")
 df = df[df["run_time"] > 0].copy()
 print(f"     Rows after removal: {len(df):,}")
 
-# ── Step 11b: Remove jobs with run_time > wallclock_req * margin ──────────────
+# ── Step 11: Remove jobs with run_time > wallclock_req * tolerance ──────────────
 # Jobs where run_time significantly exceeds wallclock_req are recording artefacts
 WALLCLOCK_TOLERANCE = 1.10
 violations_mask = df["run_time"] > df["wallclock_req"] * WALLCLOCK_TOLERANCE
 n_violations    = violations_mask.sum()
-print(f"\n[11b] Jobs with run_time > wallclock_req x {WALLCLOCK_TOLERANCE}: "
+print(f"\n[11] Jobs with run_time > wallclock_req x {WALLCLOCK_TOLERANCE}: "
       f"{n_violations:,} ({n_violations/len(df)*100:.2f}%)")
 df = df[~violations_mask].copy()
 print(f"      Rows after removal: {len(df):,}")
 
-# ── Steps 12 and 13: Clip and remove mem_req outliers ───────────────────────────
+# ── Step 12: Clip and remove mem_req outliers ───────────────────────────
 above_max     = (df["mem_req"] > MAX_MEM_PER_NODE_MB).sum()
 df["mem_req"] = df["mem_req"].clip(upper=MAX_MEM_PER_NODE_MB)
 print(f"\n[12] Jobs with mem_req above physical maximum "
@@ -222,11 +221,11 @@ df = df[df["mem_req"] <= mem_cap].copy()
 print(f"     Outliers above the 99.9th percentile after clipping "
       f"({mem_cap/1024:.0f} GB): {outliers_mem:,} → removed.")
 
-# ── Step 14: Encode state_simple and qos ──────────────────────────────────
+# ── Step 13: Encode state_simple and qos ──────────────────────────────────
 state_map = {"COMPLETED": 0, "TIMEOUT": 1, "OUT_OF_MEMORY": 2, "DEADLINE": 3}
 df["state"] = df["state_simple"].map(state_map).astype("int8")
 df.drop(columns=["state_simple"], inplace=True)
-print(f"\n[14] state_simple → state (int8): {state_map}")
+print(f"\n[13] state_simple → state (int8): {state_map}")
 
 qos_order = {"standby": 0, "normal": 1, "high": 2}
 df["qos_enc"] = df["qos"].map(qos_order)
@@ -235,22 +234,22 @@ df["qos_enc"] = df["qos_enc"].fillna(1).astype("int8")
 df.drop(columns=["qos"], inplace=True)
 print(f"     qos → qos_enc (int8): {qos_order}")
 
-# ── Step 15: shared_job_count - impute 0 ────────────────────────────────────
+# ── Step 14: shared_job_count - impute 0 ────────────────────────────────────
 n_missing_shared    = df["shared_job_count"].isnull().sum()
 df["shared_job_count"] = df["shared_job_count"].fillna(0).astype("int32")
-print(f"\n[15] shared_job_count: {n_missing_shared:,} NaNs → 0 "
+print(f"\n[14] shared_job_count: {n_missing_shared:,} NaNs → 0 "
       f"(job not shared).")
 
-# ── Step 16: consumed_energy_raw_watt_hours - impute -1 ─────────────────────
+# ── Step 15: consumed_energy_raw_watt_hours - impute -1 ─────────────────────
 # -1 indicates "unknown value", distinguishable from 0
 n_missing_energy = df["consumed_energy_raw_watt_hours"].isnull().sum()
 df["consumed_energy_raw_watt_hours"] = (
     df["consumed_energy_raw_watt_hours"].fillna(-1).astype("float32")
 )
-print(f"\n[16] consumed_energy_raw_watt_hours: {n_missing_energy:,} NaNs → -1 "
+print(f"\n[15] consumed_energy_raw_watt_hours: {n_missing_energy:,} NaNs → -1 "
       f"(unknown value).")
 
-# ── Step 18: Cast types for consistency ──────────────────────────────────────
+# ── Step 16: Cast types for consistency ──────────────────────────────────────
 for col in ["wallclock_req", "run_time", "queue_wait_sec",
             "mem_req", "wallclock_used"]:
     df[col] = df[col].astype("float32")
@@ -262,7 +261,7 @@ if "gpus_requested" in df.columns:
     df["gpus_requested"] = df["gpus_requested"].fillna(0).astype("int32")
     df.rename(columns={"gpus_requested": "gpus_req"}, inplace=True)
 
-# ── Step 19: Final report ──────────────────────────────────────────────────
+# ── Step 17: Final report ──────────────────────────────────────────────────
 print(f"\n{'='*60}")
 print(f"  FINAL DATASET: {len(df):,} rows")
 print(f"  Columns ({len(df.columns)}): {list(df.columns)}")

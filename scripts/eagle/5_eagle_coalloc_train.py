@@ -29,7 +29,6 @@ sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
 from src.envs.eagle_env_coalloc import EagleHPCEnvCoalloc
 from src.models.set_transformer_eagle_ppo import SetTransformerScheduler as EagleScheduler
-#from src.utils.curriculum_callback import CurriculumCallback
 ModelCatalog.register_custom_model("eagle_scheduler", EagleScheduler)
 
 # ── Paths ─────────────────────────────────────────────────────────────────────
@@ -213,7 +212,6 @@ def main():
             num_learners=1,
             num_gpus_per_learner=1 if torch.cuda.is_available() else 0,
         )
-        #.callbacks(CurriculumCallback)
         .debugging(log_level="WARN", seed=args.seed)
         .reporting(
             min_sample_timesteps_per_iteration=train_batch * 2,
@@ -262,7 +260,7 @@ def main():
           else "  Best reward:    N/A")
     print(f"  Checkpoint:     {best.checkpoint}")
     print()
-    print("Next step: python scripts/6_eagle_coalloc_evaluation.py")
+    print("Next step: python scripts/eagle/6_eagle_coalloc_evaluation.py")
     print("=" * 70)
 
     ray.shutdown()
